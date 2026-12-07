@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#120c0c">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -8096,6 +8096,11 @@ function mantle44(m,air){const dur=m.over?.6:(air?.3:.42)+.2*m.dh;P.yaw=Math.ata
 // en el aire: si chocas con algo a la altura de la cadera y empujas hacia allá, te subes de un jalón
 {const _ap=animPlayer;animPlayer=function(dt){_ap(dt);try{if(state!=='play'||!P.air||P.dead||P.vy>3)return;if(hyp(input.mx,input.my)<.3)return;const m=mantleTarget44(true);if(m)mantle44(m,true);}catch(e){}};}
 
+
+// v4.3.2 · la 4a luz del foco de la calle se crea desde el arranque, apagada.
+// Antes se agregaba al empezar a jugar: cambiaba el número de luces y el motor recompilaba
+// todos los materiales a la vez (tirón de varios segundos justo al saltar la cinemática).
+if(typeof LPOOL!=='undefined'&&!LPOOL.length){LPOOL.push(alleyL,streetLight,winLight,plight(0xffb070,0,12,0,-50,0));for(const l of LPOOL)l.userData.tgt=null;}
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
