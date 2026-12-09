@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.6</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.7</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -8620,19 +8620,25 @@ function carOv44(x,z,yaw,D,o){const E=carDim44(o.kind),a=[[Math.sin(yaw),Math.co
   for(const n of[a[0],a[1],b[0],b[1]]){const pa=Math.abs(n[0]*a[0][0]+n[1]*a[0][1])*D.L/2+Math.abs(n[0]*a[1][0]+n[1]*a[1][1])*D.W/2;
     const pb=Math.abs(n[0]*b[0][0]+n[1]*b[0][1])*E.L/2+Math.abs(n[0]*b[1][0]+n[1]*b[1][1])*E.W/2,ov=pa+pb-Math.abs(n[0]*dx+n[1]*dz);if(ov<=0)return 0;m=Math.min(m,ov);}
   return m;}
-function carSpotOk44(x,z,yaw,D){for(const o of CITY.cars){if(Math.abs(o.x-x)>7||Math.abs(o.z-z)>7)continue;if(carOv44(x,z,yaw,D,o)>.05)return false;}
+function carSpotOk44(x,z,yaw,D,same){for(const o of CITY.cars){if(same&&o.ch)continue;const ox=same&&o.p144?o.p144[0]:o.x,oz=same&&o.p144?o.p144[1]:o.z;
+    if(Math.abs(ox-x)>7||Math.abs(oz-z)>7)continue;if(carOv44(x,z,yaw,D,{x:ox,z:oz,yaw:o.yaw,kind:o.kind})>.05)return false;}
   // tampoco dentro de paredes o edificios
   const s=Math.abs(Math.sin(yaw)),c=Math.abs(Math.cos(yaw)),hx=(D.W*c+D.L*s)/2*.85,hz=(D.W*s+D.L*c)/2*.85;
-  for(const q of qCols(x-hx,z-hz,x+hx,z+hz)){if(q.gridOnly||q.zonly||q.car||q.id==='car'||q.h<.3||(q.y0||0)>1.2||q.branch)continue;if(x+hx>q.x1&&x-hx<q.x2&&z+hz>q.z1&&z-hz<q.z2)return false;}
+  for(const q of qCols(x-hx,z-hz,x+hx,z+hz)){if(same&&q.ch||q.gridOnly||q.zonly||q.car||q.id==='car'||q.h<.3||(q.y0||0)>1.2||q.branch)continue;if(x+hx>q.x1&&x-hx<q.x2&&z+hz>q.z1&&z-hz<q.z2)return false;}
   return true;}
-const CARFIX44={moved:0,skipped:0};
-{const _ca=carAt;carAt=function(x,z,yaw,kind){try{if(CITY&&CITY.cars&&CITY.cars.length){const D=carDim44(kind);
-    let hit=null,hv=0;for(const o of CITY.cars){if(Math.abs(o.x-x)>7||Math.abs(o.z-z)>7)continue;const v=carOv44(x,z,yaw,D,o);if(v>.05&&v>hv){hv=v;hit=o;}}
-    if(hit){const fx=Math.sin(yaw),fz=Math.cos(yaw);let done=false;
-      for(const k of[1,1.6,2.4])for(const[ax,az]of[[fx,fz],[-fx,-fz],[fz,-fx],[-fz,fx]]){const st=(hv+.3)*k,nx=x+ax*st,nz=z+az*st;
-        if(carSpotOk44(nx,nz,yaw,D)){x=nx;z=nz;done=true;CARFIX44.moved++;break;}if(done)break;}
-      if(!done){CARFIX44.skipped++;return null;}
-      const a=[...arguments];a[0]=x;a[1]=z;return _ca.apply(this,a);}}}catch(e){}
+// v4.7: en dos pasos para que la cuadra salga igual cada vez que se vuelve a armar (y lo guardado de cada coche no se cruce):
+//   1) contra lo de la misma cuadra (lo que aún no tiene .ch, en su lugar original): se recorre o, si no cabe, no se pone → siempre igual
+//   2) contra coches de otras cuadras ya armadas: solo se recorre (nunca se quita), así el número de coches de la cuadra no cambia
+const CARFIX44={moved:0,skipped:0,cross:0};
+{const _ca=carAt;carAt=function(x,z,yaw,kind){try{if(CITY&&CITY.cars){const D=carDim44(kind);
+    const worst=same=>{let hv=0;for(const o of CITY.cars){if(same&&o.ch)continue;const ox=same&&o.p144?o.p144[0]:o.x,oz=same&&o.p144?o.p144[1]:o.z;
+      if(Math.abs(ox-x)>7||Math.abs(oz-z)>7)continue;const v=carOv44(x,z,yaw,D,{x:ox,z:oz,yaw:o.yaw,kind:o.kind});if(v>.05&&v>hv)hv=v;}return hv;};
+    const shift=(hv,same)=>{const fx=Math.sin(yaw),fz=Math.cos(yaw),q=Math.SQRT1_2,dirs=[[fx,fz],[-fx,-fz],[fz,-fx],[-fz,fx]];if(!same)dirs.push([(fx+fz)*q,(fz-fx)*q],[(fx-fz)*q,(fz+fx)*q],[(-fx+fz)*q,(-fz-fx)*q],[(-fx-fz)*q,(-fz+fx)*q]);
+      for(const k of same?[1,1.6,2.4]:[1,1.6,2.4,3.4,4.6])for(const[ax,az]of dirs){const st=(hv+.3)*k,nx=x+ax*st,nz=z+az*st;
+      if(carSpotOk44(nx,nz,yaw,D,same))return[nx,nz];}return null;};
+    let hv=worst(true);if(hv>0){const p=shift(hv,true);if(!p){CARFIX44.skipped++;return null;}x=p[0];z=p[1];CARFIX44.moved++;}
+    const p1=[x,z];hv=worst(false);if(hv>0){const p=shift(hv,false);if(p){x=p[0];z=p[1];CARFIX44.cross++;}}
+    const a=[...arguments];a[0]=x;a[1]=z;const car=_ca.apply(this,a);if(car)car.p144=p1;return car;}}catch(e){}
   return _ca.apply(this,arguments);};}
 
 // ---------- 4) barda alta: colgado se queda a 30 cm de la cara (antes la pierna se metía al muro) ----------
@@ -8643,6 +8649,243 @@ const CARFIX44={moved:0,skipped:0};
   const th=clamp(S-de-.5,.05,.4);
   a.k44.path=[[0,0,G],[.12,near,G],[.25,Math.max(near,de-.45),Math.max(G,E-1.12-HY)],[.5,Math.max(near,de-.45),E-.45-HY],[.64,Math.max(near,de-.55),E-.62],[.76,de+th*.5-.38,E-.3],[.88,de+th+.25,E-.42],[1,S,E-.4-HY*.3]];
   a.k44.pose=[[0,STAND44],[.12,CL44.jump],[.25,CL44.hang],[.5,CL44.pull],[.64,CL44.press],[.76,CL44.vaultUp],[.88,CL44.vaultOver],[1,CL44.land]];}catch(e){}};}
+
+
+// =====================================================================
+//  v4.7 COCHES POR DENTRO
+//   · Los coches cercanos (hasta 3, a menos de 8.5 m) cambian a una versión hueca: piso, asientos, tablero,
+//     volante, puertas que giran en su bisagra, cajuela que se levanta y vidrios transparentes.
+//     Los demás siguen fundidos en la cuadra (rápido). Al alejarte vuelven a ser el coche fundido.
+//   · El volante va a la izquierda, como en México: el conductor está en x>0 del coche y la guantera en x<0.
+//   · Cada vidrio se rompe aparte: el que golpeas tú o el que golpean los zombis.
+//   · Meterte o salir abre y cierra la puerta; revisar la guantera deja la puerta abierta; la cajuela queda levantada.
+//   · Adentro la vista es desde el asiento del conductor (tablero, volante y parabrisas de verdad).
+//   · Coches girados (choques): en vez de una caja grande alrededor del coche girado (pared invisible
+//     en las esquinas), celdas chicas a lo largo y ancho del coche.
+// =====================================================================
+const HOL44={max:3,rin:8.5,rout:10.5,list:[],cache:{},gcache:{},spec:{},stat:{made:0,drop:0}};
+const GLASS44=new THREE.MeshStandardMaterial({color:0x7d96a3,transparent:true,opacity:.4,roughness:.04,metalness:.45,depthWrite:false});
+// parabrisas estrellado (el laminado no se cae: se queda blanco y cuarteado)
+const GLASSC44=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='rgba(205,214,220,.42)';x.fillRect(0,0,256,256);
+  let a=0x51f3;const R=()=>{a=(a*1103515245+12345)&0x7fffffff;return a/0x7fffffff;};const cx=92,cy=150;x.lineCap='round';
+  for(let k=0;k<17;k++){const t0=k/17*Math.PI*2+R()*.3;let px=cx,py=cy;x.strokeStyle='rgba(245,248,250,.9)';x.lineWidth=1.6;x.beginPath();x.moveTo(px,py);
+    for(let j=0;j<9;j++){const t=t0+(R()-.5)*.35,l=12+R()*22;px+=Math.cos(t)*l;py+=Math.sin(t)*l;x.lineTo(px,py);}x.stroke();}
+  for(const r of[16,34,58,90]){x.strokeStyle='rgba(240,244,246,.75)';x.lineWidth=1.1;x.beginPath();for(let k=0;k<=24;k++){const t=k/24*Math.PI*2,rr=r*(.8+R()*.4);k?x.lineTo(cx+Math.cos(t)*rr,cy+Math.sin(t)*rr):x.moveTo(cx+rr,cy);}x.stroke();}
+  x.fillStyle='rgba(250,252,252,.95)';x.beginPath();x.arc(cx,cy,6,0,7);x.fill();
+  const tx=new THREE.CanvasTexture(cv);return new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.45,metalness:.05,depthWrite:false,side:THREE.DoubleSide});})();
+const TORW47=new THREE.TorusGeometry(1,.14,6,16);
+const cutH44=(pts,f)=>{const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);
+  if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}
+  const r=[];for(const p of o){const q=r[r.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1e-4)r.push(p);}
+  if(r.length>2&&Math.hypot(r[0][0]-r[r.length-1][0],r[0][1]-r[r.length-1][1])<1e-4)r.pop();return r;};
+const band44=(pts,lo,hi)=>cutH44(cutH44(pts,p=>p[0]-lo),p=>hi-p[0]);
+const shp44=s=>cutH44(s.getPoints(6).map(v=>[v.x,v.y]),()=>1);
+// caja a lo largo de una línea del perfil (A→B), un poco afuera de la superficie
+function slopeB44(A,B,x,w,th,off,col,rough){const du=B[0]-A[0],dv=B[1]-A[1],L=Math.hypot(du,dv),nu=dv/L,nv=-du/L;
+  return[G.box,col,x,(A[1]+B[1])/2+nv*off,(A[0]+B[0])/2+nu*off,w,th,L,Math.atan2(-dv,du),0,rough==null?.3:rough];}
+const exP44=(poly,depth,bv,x,col,rough)=>[carEx(poly,depth,bv,1,3),col,x,0,0,1,1,1,0,0,rough==null?.3:rough];
+// patrulla: el frente azul cielo y la parte de atrás blanca (la misma línea inclinada del coche fundido)
+const fzP44=p=>p[0]-(-.35+(p[1]-.3)*.5);
+function paint44(kind,poly){if(kind!=='police')return[[poly,'B']];return[[cutH44(poly,fzP44),0x5aaee0],[cutH44(poly,p=>-fzP44(p)),'B']].filter(a=>a[0].length>2);}
+
+// ---------- la forma hueca de cada familia (coordenadas del coche: +z adelante, x a lo ancho, piso y=0) ----------
+// devuelve {S:piezas fijas, D:[{s,front,hx,hz,max,parts}], lid:{hy,hz,max,parts}|null, G:[{part,door,c}], view:[x,y,u], dropEx}
+function holSpec44(kind){if(HOL44.spec[kind]!==undefined)return HOL44.spec[kind];let H=null;
+  try{H=kind==='sedan'||kind==='taxi'||kind==='police'?holSedan44(kind):kind==='pickup'?holPickup44():kind==='van'||kind==='combi'||kind==='ambu'?holVan44(kind):null;
+    if(H)holAcc44(kind,H);}catch(e){H=null;HOL44.err=String(e&&e.stack||e);}
+  HOL44.spec[kind]=H;return H;}
+const SEAT44=0x2b2b2e,DASH44=0x1b1b1d,FLOOR44=0x1d1d1f,TRIM44=0x2c2c2f,HEAD44=0x8a8680;
+function seats44(S,y,uF,uR,xs,wF,wR){   // asientos delanteros (xs = ± separación) y banca de atrás
+  for(const s of[-1,1]){S.push([rbox(wF,.14,.5,.05),SEAT44,s*xs,y,uF,1,1,1,0,0,.92]);S.push([rbox(wF,.56,.12,.05),SEAT44,s*xs,y+.32,uF-.3,1,1,1,-.18,0,.92]);}
+  if(uR!=null){S.push([rbox(wR,.14,.5,.05),SEAT44,0,y,uR,1,1,1,0,0,.92]);S.push([rbox(wR,.5,.12,.05),SEAT44,0,y+.29,uR-.28,1,1,1,-.25,0,.92]);}}
+function wheel44(S,x,y,u,r,tilt){S.push([TORW47,0x111112,x,y,u,r,r,r,tilt,0,.6]);S.push([G.box,0x111112,x,y-.05,u+.12,.045,.045,.24,tilt,0,.6]);
+  S.push([G.box,0x161617,x,y,u,.07,.05,.02,tilt,0,.6]);}
+// puerta: lámina con su perfil (ranura de 6 mm en las orillas), repisa, forro interior y su vidrio
+function door44(H,body,kind,s,lo,hi,front,o){const g=.006,bvD=.045,D={s,front,hx:s*o.skin,hz:hi,top:o.top,max:o.max||1.12,parts:[]};const poly=cutH44(band44(body,lo+bvD+g,hi-bvD-g),p=>o.top-p[1]);
+  for(const[pp,col]of paint44(kind,poly))D.parts.push(exP44(pp,.1,bvD,s*(o.skin-.05),col));
+  D.parts.push([G.box,o.cabC,s*o.ledX,o.top+.045,(lo+hi)/2,o.ledW,.06,hi-lo-.03,0,0,.3]);
+  D.parts.push([G.box,TRIM44,s*(o.skin-.115),o.trimY,(lo+hi)/2,.02,o.trimH,hi-lo-.08,0,0,.85]);
+  H.D.push(D);return H.D.length-1;}
+function pane44(H,poly,x,di){const part=exP44(poly,.012,0,x,0xffffff,.05);let cu=0,cv=0;for(const p of poly){cu+=p[0];cv+=p[1];}
+  // lo que queda en el marco al romperse: una tira de pedazos con orilla en picos
+  const b=Math.min(...poly.map(p=>p[1])),bot=poly.filter(p=>p[1]<b+.01).map(p=>p[0]),u0=Math.min(...bot)+.03,u1=Math.max(...bot)-.03,hs=[.09,.035,.12,.05,.1,.03,.075,.045],rem=[[u0,b],[u1,b]];
+  for(let k=0;k<=7;k++)rem.push([u1-(u1-u0)*k/7,b+hs[k]]);
+  H.G.push({part,rem:exP44(rem,.014,0,x,0xffffff,.05),door:di,c:[x,cv/poly.length,cu/poly.length]});}
+function holSedan44(kind){const bw=1.78,cw=1.46,bv=.06,ar=.46,cu=1.33,yb=.30,g=.006;
+  const body=[[2.10,yb],[2.18,.38],[2.21,.52],[2.15,.64],[1.95,.71],[1.40,.79],[1.00,.82],[-1.15,.83],[-1.72,.81],[-2.06,.76],[-2.17,.62],[-2.18,.45],[-2.10,yb],...arcPts(-cu,yb,ar,6),...arcPts(cu,yb,ar,6)];
+  const cabC=kind==='taxi'||kind==='police'?0xf2f2ee:'B',H={S:[],D:[],G:[],lid:null,view:[.36,1.1,-.2],dropEx:kind==='police'?4:3};const S=H.S;
+  const xF=.98,xB=-.1,xR=-1.02;
+  // frente (cofre y salpicaderas) y atrás: abajo, el puente bajo el medallón y la tapa de la cajuela
+  for(const[pp,col]of paint44(kind,cutH44(body,p=>p[0]-(xF+bv+g))))S.push(exP44(pp,bw,bv,0,col));
+  const rear=cutH44(body,p=>(xR-bv-g)-p[0]);
+  for(const[pp,col]of paint44(kind,cutH44(rear,p=>.64-p[1])))S.push(exP44(pp,bw,bv,0,col));
+  S.push(exP44(cutH44(band44(rear,-1.21,-1.08),p=>p[1]-.76),bw,bv,0,'B'));
+  const lidP=cutH44(cutH44(rear,p=>-1.33-p[0]),p=>p[1]-.76);
+  H.lid={hy:.86,hz:-1.27,max:1.15,parts:[exP44(lidP,bw,bv,0,'B')]};
+  S.push([G.box,0x161617,0,.71,-1.66,bw-.3,.02,.86,0,0,.95]);                                       // fondo de la cajuela
+  // piso, cabina hueca: techo, postes, paneles junto a los vidrios y forro del techo
+  S.push([G.box,FLOOR44,0,.37,-.02,bw-.3,.08,2.0,0,0,.95]);
+  S.push([rbox(cw,.2,1.12,.05),cabC,0,1.27,-.11,1,1,1,0,0,.3]);S.push([G.box,HEAD44,0,1.165,-.11,cw-.12,.012,1.0,0,0,.95]);
+  for(const s of[-1,1]){S.push(slopeB44([1.0,.80],[.40,1.22],s*(cw/2-.045),.1,.08,.05,cabC));S.push(slopeB44([-.66,1.22],[-1.2,.80],s*(cw/2-.05),.11,.08,.05,cabC));
+    S.push([G.box,cabC,s*(cw/2-.01),1.04,-.12,.05,.36,.085,0,0,.3]);                                   // poste central
+    S.push(exP44([[.36,1.22],[.79,.9],[.79,.86],[1.03,.86]],.04,0,s*(cw/2-.012),cabC));                // junto al parabrisas
+    S.push(exP44([[-.5,1.215],[-.995,.9],[-1.0,.86],[-1.22,.86],[-.7,1.22]],.04,0,s*(cw/2-.012),cabC));}// junto al medallón
+  // adentro: tablero, volante (izquierda), consola, asientos y espejo
+  S.push([rbox(cw-.06,.2,.42,.05),DASH44,0,.84,.82,1,1,1,0,0,.85]);wheel44(S,.36,.86,.5,.15,.55);
+  S.push([G.box,DASH44,0,.5,.18,.18,.2,.7,0,0,.85]);seats44(S,.52,.1,-.7,.36,.5,1.36);
+  S.push([G.box,0x151516,0,1.11,.38,.2,.05,.02,0,0,.4]);
+  // puertas: adelante (bisagra en .98) y atrás (bisagra en el poste central)
+  const o={skin:bw/2,top:.83,cabC,ledX:cw/2+.04,ledW:.16,trimY:.62,trimH:.38,max:1.1};
+  for(const s of[-1,1]){const f=door44(H,body,kind,s,xB,xF,true,o),r=door44(H,body,kind,s,xR,xB,false,o);
+    pane44(H,[[.78,.905],[.345,1.195],[-.075,1.2],[-.075,.905]],s*(cw/2+.012),f);
+    pane44(H,[[-.165,.905],[-.165,1.2],[-.515,1.205],[-.995,.905]],s*(cw/2+.012),r);}
+  H.G.push({part:slopeGlass([1.0,.80],[.40,1.22],cw-.18,.1,0xffffff),door:-1,crack:1,c:[0,1.01,.7]});
+  H.G.push({part:slopeGlass([-.66,1.22],[-1.2,.80],cw-.2,.1,0xffffff),door:-1,crack:1,c:[0,1.01,-.93]});
+  return H;}
+function holPickup44(){const bw=1.86,cw=1.56,bv=.06,yb=.32,g=.006;
+  const body=[[2.32,yb],[2.40,.42],[2.43,.58],[2.37,.72],[2.14,.86],[1.55,.93],[1.18,.96],[-.3,.99],[-2.36,1.0],[-2.45,.93],[-2.46,.44],[-2.38,yb],...arcPts(-1.55,yb,.52,6),...arcPts(1.5,yb,.52,6)];
+  const H={S:[],D:[],G:[],lid:null,view:[.4,1.34,-.05],dropEx:3},S=H.S,lo=-.22,hi=1.12;
+  S.push(exP44(cutH44(body,p=>p[0]-(hi+bv+g)),bw,bv,0,'B'));S.push(exP44(cutH44(body,p=>(lo-bv-g)-p[0]),bw,bv,0,'B'));
+  S.push([G.box,FLOOR44,0,.5,.45,bw-.3,.08,1.3,0,0,.95]);
+  S.push([rbox(cw,.12,1.0,.04),'B',0,1.48,.14,1,1,1,0,0,.32]);S.push([G.box,HEAD44,0,1.415,.14,cw-.12,.012,.9,0,0,.95]);
+  // pared de atrás de la cabina: marco alrededor del medallón
+  S.push([G.box,'B',0,1.0,-.37,cw,.14,.06,0,0,.32]);S.push([G.box,'B',0,1.41,-.37,cw,.1,.06,0,0,.32]);
+  for(const s of[-1,1]){S.push([G.box,'B',s*(cw/2-.075),1.22,-.37,.15,.34,.06,0,0,.32]);
+    S.push(slopeB44([1.18,.94],[.56,1.42],s*(cw/2-.05),.1,.08,.05,'B'));
+    S.push(exP44([[.58,1.43],[1.0,1.04],[1.0,.98],[1.21,.98]],.04,0,s*(cw/2-.012),'B'));
+    S.push(exP44([[-.04,1.43],[-.2,1.04],[-.22,.98],[-.38,.98],[-.38,1.43]],.04,0,s*(cw/2-.012),'B'));}
+  S.push([rbox(cw-.08,.2,.36,.05),DASH44,0,1.03,.98,1,1,1,0,0,.85]);wheel44(S,.4,1.02,.66,.15,.55);
+  S.push([rbox(1.36,.14,.48,.05),SEAT44,0,.66,.14,1,1,1,0,0,.92]);S.push([rbox(1.36,.5,.12,.05),SEAT44,0,.96,-.17,1,1,1,-.2,0,.92]);
+  const o={skin:bw/2,top:.97,cabC:'B',ledX:cw/2+.04,ledW:.16,trimY:.74,trimH:.38,max:1.1};
+  for(const s of[-1,1]){const d=door44(H,body,'pickup',s,lo,hi,true,o);pane44(H,[[.99,1.045],[.6,1.425],[-.08,1.425],[-.19,1.045]],s*(cw/2+.012),d);}
+  H.G.push({part:slopeGlass([1.18,.94],[.56,1.42],cw-.18,.09,0xffffff),door:-1,crack:1,c:[0,1.2,.9]});
+  H.G.push({part:[G.box,0xffffff,0,1.22,-.405,cw-.3,.3,.012,0,0,.05],door:-1,c:[0,1.22,-.4]});
+  return H;}
+function holVan44(kind){const bw=1.95,bv=.07,yb=.32,g=.006;const s0=new THREE.Shape();s0.moveTo(2.4,yb);s0.lineTo(2.48,.42);s0.lineTo(2.5,.62);s0.lineTo(2.46,.8);s0.quadraticCurveTo(2.4,.94,2.2,.98);s0.lineTo(1.92,1.02);
+  s0.lineTo(1.42,1.62);s0.quadraticCurveTo(1.32,1.8,1.12,1.8);s0.lineTo(-2.28,1.82);s0.quadraticCurveTo(-2.44,1.82,-2.46,1.66);s0.lineTo(-2.48,.42);s0.lineTo(-2.4,yb);
+  for(const q of[...arcPts(-1.62,yb,.5,6),...arcPts(1.62,yb,.5,6)])s0.lineTo(q[0],q[1]);s0.lineTo(2.4,yb);
+  const body=shp44(s0),H={S:[],D:[],G:[],lid:null,view:[.45,1.5,.98],dropEx:2},S=H.S,lo=.72,hi=1.88;
+  // frente (nariz bajo el parabrisas) y la caja de carga entera; la cabina queda hueca
+  S.push(exP44(cutH44(cutH44(body,p=>p[0]-(hi+bv+g)),p=>1.04-p[1]),bw,bv,0,'B'));
+  S.push(exP44(cutH44(body,p=>(lo-bv-g)-p[0]),bw,bv,0,'B'));
+  S.push(exP44(cutH44(cutH44(body,p=>p[0]-(lo+bv+g+.012)),p=>p[1]-1.67),bw,bv,0,'B'));                       // techo de la cabina
+  S.push([G.box,HEAD44,0,1.585,1.1,bw-.16,.012,.7,0,0,.95]);
+  S.push([G.box,FLOOR44,0,.55,1.3,bw-.3,.08,1.15,0,0,.95]);S.push([G.box,TRIM44,0,1.05,lo+.02,bw-.2,1.0,.02,0,0,.85]);
+  for(const s of[-1,1]){S.push(slopeB44([1.92,1.02],[1.42,1.62],s*(bw/2-.07),.14,.08,.05,'B'));
+    S.push(exP44([[1.93,1.15],[1.47,1.64],[1.36,1.64],[1.77,1.15]],.04,0,s*(bw/2-.02),'B'));
+    S.push(exP44([[.83,1.64],[.83,1.15],[lo-.04,1.15],[lo-.04,1.64]],.04,0,s*(bw/2-.02),'B'));}
+  S.push([rbox(bw-.2,.22,.4,.05),DASH44,0,1.12,1.72,1,1,1,0,0,.85]);wheel44(S,.45,1.2,1.42,.17,.95);
+  seats44(S,.82,1.06,null,.45,.55,0);
+  const o={skin:bw/2,top:1.1,cabC:'B',ledX:bw/2-.06,ledW:.1,trimY:.86,trimH:.42,max:1.2};
+  for(const s of[-1,1]){const d=door44(H,body,kind,s,lo,hi,true,o);pane44(H,[[1.77,1.125],[1.36,1.62],[.84,1.62],[.84,1.125]],s*(bw/2-.03),d);}
+  H.G.push({part:slopeGlass([1.92,1.02],[1.4,1.66],bw-.24,.08,0xffffff),door:-1,crack:1,c:[0,1.34,1.7]});
+  return H;}
+// lo demás del coche fundido (llantas, defensas, faros, letreros, franjas…): lo que va pegado a una puerta se va con ella
+function holAcc44(kind,H){const L=carParts(kind).L,isEx=q=>q[0]&&/Extrude/.test(q[0].type||'')&&q[2]===0&&q[3]===0&&q[4]===0&&q[5]===1;
+  const R=H.D.map((d,i)=>{let lo=1e9,hi=-1e9;for(const p of d.parts)if(p[0]===G.box){lo=Math.min(lo,p[4]-p[7]/2);hi=Math.max(hi,p[4]+p[7]/2);}return{i,s:d.s,lo:lo-.02,hi:hi+.02,front:d.front};});
+  let nEx=0;
+  for(const q of L){if(isEx(q)){if(nEx++<H.dropEx)continue;H.S.push(q);continue;}
+    if(q[0]===G.box&&q[1]===0x0b1014&&(Math.abs(q[8])>.01||q[5]>1))continue;                     // parabrisas y medallones (ahora transparentes)
+    if(q[0]===G.box&&q[5]>1.2&&Math.abs(q[3]-1.05)<.02)continue;                                    // poste central de lado a lado
+    const side=Math.abs(q[2])>.8&&q[0]===G.box,s=Math.sign(q[2]);
+    if(side&&q[1]==='D'&&q[5]<=.012){if(R.some(r=>r.s===s&&q[4]>r.lo-.08&&q[4]<r.hi+.08))continue;H.S.push(q);continue;}   // ranuras de puerta: ya hay ranura de verdad
+    if(!side||q[3]<.25){H.S.push(q);continue;}
+    if(q[8]||q[5]>.05){const r=R.find(r=>r.s===s&&q[4]>=r.lo&&q[4]<=r.hi&&(q[5]<=.05||r.front));(r?H.D[r.i].parts:H.S).push(q);continue;}   // espejos y franjas inclinadas: con la puerta donde está su centro
+    if(q[3]>H.D[0].top+.05){H.S.push(q);continue;}                                                  // franjas arriba de la puerta: se quedan
+    const a=q[4]-q[7]/2,b=q[4]+q[7]/2,cuts=[a,b];for(const r of R)if(r.s===s){for(const u of[r.lo+.02,r.hi-.02])if(u>a&&u<b)cuts.push(u);}cuts.sort((x,y)=>x-y);
+    for(let k=0;k<cuts.length-1;k++){const u0=cuts[k],u1=cuts[k+1];if(u1-u0<.012)continue;const m=(u0+u1)/2,r=R.find(r=>r.s===s&&m>=r.lo&&m<=r.hi),p=q.slice();p[4]=m;p[7]=u1-u0-.008;(r?H.D[r.i].parts:H.S).push(p);}}
+  // piezas de puerta y vidrios de puerta: relativas a su bisagra
+  for(const d of H.D)d.parts=d.parts.map(p=>{const c=p.slice();c[2]-=d.hx;c[4]-=d.hz;return c;});
+  for(const gp of H.G)if(gp.door>=0){const d=H.D[gp.door],sh=q=>{const c=q.slice();c[2]-=d.hx;c[4]-=d.hz;return c;};gp.part=sh(gp.part);if(gp.rem)gp.rem=sh(gp.rem);}
+  if(H.lid)H.lid.parts=H.lid.parts.map(p=>{const c=p.slice();c[3]-=H.lid.hy;c[4]-=H.lid.hz;return c;});}
+
+// ---------- mallas (guardadas por tipo y color) y el coche hueco puesto en el mundo ----------
+function geoOf44(parts,col){const list=[];for(const q of parts){PTR=q[10];list.push(pt(q[0],carCol(q[1],col),q[2],q[3],q[4],q[5],q[6],q[7],q[8],0,q[9]));}PTR=.8;return mergeG(list);}
+function holMeshes44(kind,col){const key=kind+':'+col;let M=HOL44.cache[key];if(M)return M;const H=holSpec44(kind);
+  M=HOL44.cache[key]={S:geoOf44(H.S,col),D:H.D.map(d=>geoOf44(d.parts,col)),lid:H.lid?geoOf44(H.lid.parts,col):null};
+  for(const g of[M.S,...M.D,M.lid])if(g)g.computeBoundingSphere();
+  if(!HOL44.gcache[kind])HOL44.gcache[kind]=H.G.map(p=>{const g=geoOf44([p.part],0xffffff),r=p.rem?geoOf44([p.rem],0xffffff):null;g.computeBoundingSphere();if(r)r.computeBoundingSphere();return{g,r};});return M;}
+const carC044=(kind,col)=>kind==='taxi'?0x3fa83a:kind==='police'?0xf2f2f0:kind==='ambu'||kind==='combi'?0xeeeeea:kind==='fire'?0x9a1010:col;
+// esconder / regresar el coche fundido de la cuadra (se guardan sus vértices y se regresan tal cual)
+function vHide44(car,on){if(car.mesh){car.mesh.visible=!on;return true;}const ch=car.ch;if(!ch||!ch.vMesh||!ch.vOff||!car.vr)return false;
+  const v0=ch.vOff[car.vr[0]],v1=ch.vOff[car.vr[1]];if(!(v1>v0))return false;const p=ch.vMesh.geometry.attributes.position,A=p.array;
+  if(on){if(car.vSav44)return true;car.vSav44=A.slice(v0*3,v1*3);const x=A[v0*3],z=A[v0*3+2];for(let v=v0;v<v1;v++){A[v*3]=x;A[v*3+1]=-60;A[v*3+2]=z;}}
+  else{if(!car.vSav44)return true;A.set(car.vSav44,v0*3);car.vSav44=null;}
+  p.needsUpdate=true;return true;}
+function holAdd44(car){const H=holSpec44(car.kind);if(!H||car.hol44)return car.hol44||null;if(!vHide44(car,true))return null;
+  const M=holMeshes44(car.kind,car.col44!=null?car.col44:0x8a8a8a),Gm=HOL44.gcache[car.kind],g=new THREE.Group();
+  const sm=new THREE.Mesh(M.S,VC);sm.castShadow=sm.receiveShadow=true;g.add(sm);
+  const doors=H.D.map((d,i)=>{const pv=new THREE.Group();pv.position.set(d.hx,0,d.hz);const m=new THREE.Mesh(M.D[i],VC);m.castShadow=m.receiveShadow=true;pv.add(m);g.add(pv);return pv;});
+  let lid=null;if(H.lid){lid=new THREE.Group();lid.position.set(0,H.lid.hy,H.lid.hz);const m=new THREE.Mesh(M.lid,VC);m.castShadow=m.receiveShadow=true;lid.add(m);g.add(lid);}
+  const panes=H.G.map((p,i)=>{const m=new THREE.Mesh(Gm[i].g,GLASS44);m.renderOrder=3;const par=p.door>=0?doors[p.door]:g;par.add(m);
+    if(Gm[i].r){const r=new THREE.Mesh(Gm[i].r,GLASS44);r.renderOrder=3;r.visible=false;par.add(r);m.userData.rem=r;}
+    if(p.crack){const q=p.part,c=new THREE.Mesh(new THREE.PlaneGeometry(q[5],q[7]),GLASSC44);c.position.set(q[2],q[3],q[4]);c.rotation.x=q[8]-Math.PI/2;c.renderOrder=3;c.visible=false;par.add(c);m.userData.rem=c;}return m;});
+  const h={car,H,g,doors,lid,panes,ang:H.D.map(()=>0),la:0};car.hol44=h;HOL44.list.push(h);scene.add(g);HOL44.stat.made++;
+  holAnim44(h,0,true);return h;}
+function holDrop44(h,restore){scene.remove(h.g);h.g.traverse(o=>{if(o.geometry&&o.geometry.type==='PlaneGeometry')o.geometry.dispose();});h.car.hol44=null;if(restore)vHide44(h.car,false);const i=HOL44.list.indexOf(h);if(i>=0)HOL44.list.splice(i,1);HOL44.stat.drop++;}
+// qué puertas van abiertas: la del conductor al entrar/salir (un momento), la de la guantera ya revisada, la que quedó abierta en un choque
+function doorTgt44(car,d,i){let t=0;if(car.dp44&&car.dp44[i]>0)t=d.max*.9;
+  if(d.front&&d.s<0&&(car.gb||car.gbO44))t=d.max;if(d.front&&d.s>0&&car.openF44)t=d.max;return t;}
+function holAnim44(h,dt,snap){const car=h.car;h.g.position.set(car.x,car.y44||0,car.z);h.g.rotation.y=car.yaw;
+  for(let i=0;i<h.doors.length;i++){const d=h.H.D[i];if(car.dp44&&car.dp44[i]>0)car.dp44[i]-=dt;const tg=doorTgt44(car,d,i),a=h.ang[i],na=snap?tg:a+clamp(tg-a,-dt*3.4,dt*3.4);
+    if(na!==a||snap){h.ang[i]=na;h.doors[i].rotation.y=-d.s*na;}}
+  if(h.lid){const tg=car.tr||car.trO44?h.H.lid.max:0,na=snap?tg:h.la+clamp(tg-h.la,-dt*2.2,dt*2.2);if(na!==h.la||snap){h.la=na;h.lid.rotation.x=na;}}
+  const pb=car.pane44||0;for(let i=0;i<h.panes.length;i++){const m=h.panes[i],br=!!(pb>>i&1);
+    m.visible=!br;if(m.userData.rem)m.userData.rem.visible=br;}}
+// local del coche ↔ mundo
+const c2w44=(car,lx,ly,lz)=>{const s=Math.sin(car.yaw),c=Math.cos(car.yaw);return[car.x+lx*c+lz*s,ly+(car.y44||0),car.z-lx*s+lz*c];};
+const w2c44=(car,x,z)=>{const s=Math.sin(car.yaw),c=Math.cos(car.yaw),dx=x-car.x,dz=z-car.z;return[dx*c-dz*s,dx*s+dz*c];};
+function frontDoor44(car,s){const H=holSpec44(car.kind);if(!H)return-1;return H.D.findIndex(d=>d.front&&d.s===s);}
+function doorPulse44(car,wx,wz,t){const[lx]=w2c44(car,wx,wz),i=frontDoor44(car,lx>=0?1:-1);if(i<0)return;car.dp44=car.dp44||[];car.dp44[i]=t||.7;}
+// romper el vidrio más cercano a un punto (mundo)
+function paneBreak44(car,wx,wz){const H=holSpec44(car.kind);if(!H)return-1;const[lx,lz]=w2c44(car,wx,wz);let bi=-1,bd=1e9;
+  for(let i=0;i<H.G.length;i++){if((car.pane44||0)>>i&1)continue;const c=H.G[i].c,d=Math.hypot(c[0]-lx,c[2]-lz);if(d<bd){bd=d;bi=i;}}
+  if(bi>=0){car.pane44=(car.pane44||0)|(1<<bi);carSave(car);}return bi;}
+
+// ---------- cuáles coches van huecos (los más cercanos; uno nuevo por cuadro para no dar tirones) ----------
+function holTick44(dt){if(!P||!CITY||!CITY.cars)return;const px=P.x,pz=P.z,inCar=P.hidden&&P.hideSpot&&P.hideSpot.car;
+  for(let i=HOL44.list.length-1;i>=0;i--){const h=HOL44.list[i],car=h.car;if(!car.ch||!car.ch.built){holDrop44(h,false);continue;}
+    if(car!==inCar&&hyp(car.x-px,car.z-pz)>HOL44.rout)holDrop44(h,true);}
+  let best=null,bd=HOL44.rin;for(const car of CITY.cars){if(car.hol44||!CAR_IN[car.kind]||Math.abs(car.x-px)>bd||Math.abs(car.z-pz)>bd)continue;const d=hyp(car.x-px,car.z-pz);if(d<bd){bd=d;best=car;}}
+  if(best){if(HOL44.list.length>=HOL44.max){let far=null,fd=0;for(const h of HOL44.list){if(h.car===inCar)continue;const d=hyp(h.car.x-px,h.car.z-pz);if(d>fd){fd=d;far=h;}}
+      if(far&&fd>bd+1.5)holDrop44(far,true);}
+    if(HOL44.list.length<HOL44.max)holAdd44(best);}
+  for(const h of HOL44.list)holAnim44(h,dt,false);}
+{const _uc=updateCamera;updateCamera=function(dt){try{holTick44(dt||0);}catch(e){}return _uc.apply(this,arguments);};}
+
+// ---------- enganches con lo que ya había ----------
+// color de la carrocería y puerta abierta de los chocados
+{const _ca=carAt;carAt=function(x,z,yaw,kind,col,o){const car=_ca.apply(this,arguments);if(car){car.col44=carC044(kind,col);if(o&&o.open)car.openF44=1;}return car;};}
+// conductor a la izquierda (x>0 del coche), guantera del lado del copiloto
+{const _cp=carPts;carPts=function(car){const p=_cp(car),t=p.drv;p.drv=p.pas;p.pas=t;return p;};}
+// entrar: la puerta se abre y se cierra; adentro, la vista desde el asiento del conductor
+{const _hc=hideInCar;hideInCar=function(car,at){_hc(car,at);try{doorPulse44(car,at[0],at[1],.75);const h=holAdd44(car),H=holSpec44(car.kind);
+    if(h&&H&&P.hideSpot&&P.hideSpot.car===car){const v=c2w44(car,H.view[0],H.view[1],H.view[2]);P.hideSpot.view={x:v[0],y:v[1],z:v[2],yaw:car.yaw,type:'car2'};$('hideV').className='on car2';}}catch(e){}};}
+{const _uh=unhide;unhide=function(){const s=P.hideSpot,car=s&&s.car,ex=P.enterX,ez=P.enterZ;_uh.apply(this,arguments);try{if(car&&ex!=null)doorPulse44(car,ex,ez,.8);}catch(e){}};}
+{const st=document.createElement('style');st.textContent='#hideV.car2{background:linear-gradient(90deg,rgba(5,6,8,.55) 0,transparent 9% 91%,rgba(5,6,8,.55) 100%),radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72) 100%)}';document.head.appendChild(st);}
+// revisar la guantera abre la puerta del copiloto; la cajuela se levanta (y así se quedan)
+{const _ss=searchSpot;searchSpot=function(s){if(s&&s.car){if(s.slot==='gb')s.car.gbO44=1;else if(s.slot==='tr')s.car.trO44=1;}return _ss.apply(this,arguments);};}
+// vidrios: el que golpeas tú o el que golpean ellos
+{const _sm=carSmash;carSmash=function(car,mv){const w0=car.winB||0;_sm(car,mv);try{if((car.winB||0)>w0){paneBreak44(car,P.x+Math.sin(P.yaw)*.9,P.z+Math.cos(P.yaw)*.9);}}catch(e){}};}
+{const _cb=carBang;carBang=function(z,s,dt){const r=_cb(z,s,dt);try{if(r&&s&&s.car){paneBreak44(s.car,z.x,z.z);}}catch(e){}return r;};}
+// empujar un coche hueco: primero regresa su malla fundida para que se separe completa
+{const _cd=carDetach;carDetach=function(car){if(car.vSav44&&!car.mesh)vHide44(car,false);const r=_cd(car);if(r&&car.hol44&&car.mesh)car.mesh.visible=false;return r;};}
+// lo que se guarda por cuadra: vidrios rotos, guantera/cajuela abiertas
+{const _cs=carSave;carSave=function(car){_cs(car);const st=car.ch&&car.ch.st;if(st&&st.cars[car.ci])Object.assign(st.cars[car.ci],{pane44:car.pane44,gbO44:car.gbO44,trO44:car.trO44});};}
+{const _dc=dropChunk;dropChunk=function(c){const keep=[];for(const car of CITY.cars)if(car.ch===c){keep.push([car.ci,{pane44:car.pane44,gbO44:car.gbO44,trO44:car.trO44}]);if(car.hol44)holDrop44(car.hol44,false);car.vSav44=null;}
+  _dc.apply(this,arguments);for(const[ci,o]of keep)if(c.st.cars[ci])Object.assign(c.st.cars[ci],o);};}
+{const _bc=buildChunk;buildChunk=function(c){const r=_bc.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===c){const s=c.st.cars[car.ci];if(s){car.pane44=s.pane44;car.gbO44=s.gbO44;car.trO44=s.trO44;}}}catch(e){}return r;};}
+// los apilados por un choque (se levantan): la versión hueca va a su altura
+if(typeof shiftCar42==='function'){const _sh=shiftCar42;shiftCar42=function(c,car,dx,dz,dy){_sh.apply(this,arguments);if((dy||0)>0)car.y44=(car.y44||0)+dy;};}
+
+// ---------- coches girados: celdas chicas en vez de una caja grande ----------
+carSegs44=function(car){const S=CARSEG44[car.kind];if(!S||!car.c||car.cs)return;const C=carParts(car.kind),w=C.wid/2*.92,sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);car.cs=[];
+  const rot=Math.min(Math.abs(sn),Math.abs(cs))>.06,CL=.55;
+  for(const[f,b,h]of S){const F=f*.96,B=b*.96,nu=rot?Math.max(1,Math.ceil((F-B)/CL)):1,nw=rot?Math.max(1,Math.ceil(2*w/CL)):1;
+    for(let i=0;i<nu;i++)for(let j=0;j<nw;j++){const u0=B+(F-B)*i/nu,u1=B+(F-B)*(i+1)/nu,x0=-w+2*w*j/nw,x1=-w+2*w*(j+1)/nw;let X1=1e9,X2=-1e9,Z1=1e9,Z2=-1e9;
+      for(const lx of[x0,x1])for(const lz of[u0,u1]){const X=car.x+lx*cs+lz*sn,Z=car.z-lx*sn+lz*cs;X1=Math.min(X1,X);X2=Math.max(X2,X);Z1=Math.min(Z1,Z);Z2=Math.max(Z2,Z);}
+      car.cs.push(ccol(X1,Z1,X2,Z2,h,{id:'car',car,seg:h>1.1?'cab':'low',sight:h>1.3,cell44:rot}));}}
+  car.c.gridOnly=true;};
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
