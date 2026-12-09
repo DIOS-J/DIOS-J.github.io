@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.3.3</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.3.4</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -1933,7 +1933,7 @@ function pollPad(dt){const gps=navigator.getGamepads?navigator.getGamepads():[];
   const ed=i=>now[i]&&!pad.prev[i],up=i=>!now[i]&&pad.prev[i];const ax=i=>g.axes[i]||0;
   if(!pad.on&&(now.some(x=>x)||Math.abs(ax(0))>.4||Math.abs(ax(1))>.4)){pad.on=true;document.body.classList.add('pad');hint('Mando conectado',2);}
   if(state==='cine'){if(now.some((v,i)=>v&&!pad.prev[i]))endCine();pad.prev=now;return;}
-  if(state!=='play'){if(state==='phone'){if(ed(8)||ed(1)||ed(9)||ed(0))phToggle();else if(ed(14)||ed(15))phTab(PH.tab==='msg'?'map':'msg');else if(ed(2)||ed(12))phTab('lamp');else if(ed(3))phReply();pad.prev=now;return;}if(ed(0)||ed(9)){const sc=[...document.querySelectorAll('.screen')].find(e=>!e.hidden);const btn=sc&&sc.querySelector('.go');if(btn)btn.click();}pad.prev=now;return;}
+  if(state!=='play'){if(state==='phone'){if(ed(8)||ed(1)||ed(9)||ed(0))phToggle();else if(ed(14)||ed(15))phTab(phNext44(ed(15)?1:-1));else if(ed(2)||ed(12))phTab('lamp');else if(ed(3))phReply();pad.prev=now;return;}if(ed(0)||ed(9)){const sc=[...document.querySelectorAll('.screen')].find(e=>!e.hidden);const btn=sc&&sc.querySelector('.go');if(btn)btn.click();}pad.prev=now;return;}
   if(ed(9)){togglePause();pad.prev=now;return;}if(ed(8)){phToggle();pad.prev=now;return;}
   if(ed(0))press('jump');if(ed(2))press('light');if(ed(4))press('crouch');if(ed(5))press('dodge');if(ed(7))press('grab');
   if(ed(1)){input.kickHeld=true;press('kick');}if(up(1))input.kickHeld=false;
@@ -2969,14 +2969,16 @@ function updateCamera(dt){if(state==='cine')return;
   const inside=tx>-.2&&tx<30.3&&tz>-.3&&tz<20.3;
   if(inside){const room=2.7-.2-ty;if(Math.sin(pitch)*dist>room){const pm=Math.asin(clamp(room/dist,0,1));if(pm>=.12)pitch=pm;else{pitch=.12;dist=Math.max(1.05,room/Math.sin(.12));}}}
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
-  for(let k=1;k<=14;k++){const t=k/14*dist;const x=tx+Math.sin(camCtl.yaw)*cp*t,y=ty+sp*t+.2,z=tz+Math.cos(camCtl.yaw)*cp*t;
-    let hit=camSolid(x,y,z);if(!hit)for(const c of qCols(x-.2,z-.2,x+.2,z+.2,1)){if(c.h<1.8||(c.y0||0)>y||c.gridOnly||c.zonly)continue;if(x>c.x1-.15&&x<c.x2+.15&&z>c.z1-.15&&z<c.z2+.15&&y<c.h+.1){hit=true;break;}}
-    if(hit){dist=Math.max(.8,t-.35);break;}}
-  const want=new THREE.Vector3(tx+Math.sin(camCtl.yaw)*cp*dist,Math.max(ty+sp*dist+.2,P.y+.35),tz+Math.cos(camCtl.yaw)*cp*dist);
+  const D44=_cD44.set(Math.sin(camCtl.yaw)*cp*dist,sp*dist+.2,Math.cos(camCtl.yaw)*cp*dist),mL=D44.length()||1;D44.multiplyScalar(1/mL);
+  const fr44=camFree44(tx,ty,tz,D44.x,D44.y,D44.z,mL);let tL44=fr44>=mL-.001?mL:Math.max(.8,fr44-.3);
+  const cap=camCtl.cap44;if(cap&&Math.abs(cap.yaw-camCtl.yaw)<.012&&Math.abs(cap.pi-camCtl.pitch)<.012&&Math.abs(cap.x-tx)+Math.abs(cap.y-ty)+Math.abs(cap.z-tz)<.04)tL44=Math.min(tL44,cap.v);else camCtl.cap44=null;
+  if(!camInit||camCtl.L44==null||tL44<camCtl.L44)camCtl.L44=tL44;else camCtl.L44+=(tL44-camCtl.L44)*Math.min(1,dt*2.5);
+  const want=new THREE.Vector3(tx+D44.x*camCtl.L44,Math.max(ty+D44.y*camCtl.L44,P.y+.35),tz+D44.z*camCtl.L44);if(inside&&want.y>2.78)want.y=2.78;
   if(!camInit){camPos.copy(want);camInit=true;}camPos.lerp(want,Math.min(1,dt*7));
-  // el suavizado no puede cruzar paredes: se revisa el tramo del personaje a la cámara
+  // el suavizado no puede cruzar paredes; si ya se topó aquí, no vuelve a estirarse (sin vaivén)
   {const ex=camPos.x-tx,ey=camPos.y-ty,ez=camPos.z-tz,L=Math.hypot(ex,ey,ez)||1;
-   for(let k=1;k<=12;k++){const t=k/12,x=tx+ex*t,y=ty+ey*t,z=tz+ez*t;if(camSolid(x,y,z)){const b=Math.max(.5,t*L-.3)/L;camPos.set(tx+ex*b,ty+ey*b,tz+ez*b);break;}}
+   if((ex*D44.x+ey*D44.y+ez*D44.z)/L<.9995||L>fr44+.001){const f=camFree44(tx,ty,tz,ex/L,ey/L,ez/L,L);
+    if(f<L-.001){const b=Math.max(.5,f-.3);camPos.set(tx+ex/L*b,ty+ey/L*b,tz+ez/L*b);camCtl.L44=Math.min(camCtl.L44,b);camCtl.cap44={v:camCtl.L44,yaw:camCtl.yaw,pi:camCtl.pitch,x:tx,y:ty,z:tz};}}
    if(inside&&camPos.y>2.78)camPos.y=2.78;}
   if(shake>0){shake-=dt;camPos.x+=rnd(-1,1)*shake*.13;camPos.y+=rnd(-1,1)*shake*.13;}
   if(P.inf&&P.inf.v>60){camPos.x+=Math.sin(performance.now()/700)*.05;}
@@ -3507,7 +3509,7 @@ const dkc=(c,k)=>{const C=new THREE.Color(c);C.multiplyScalar(k);return C.getHex
 // casa con patio delantero, barda y reja frente a la puerta
 function houseLot(lx1,lz1,lx2,lz2,face,o){o=o||{};const yard=3,col=o.col||colPick();let hx1=lx1,hz1=lz1,hx2=lx2,hz2=lz2;
   if(face==='S')hz1+=yard;else if(face==='N')hz2-=yard;else if(face==='W')hx1+=yard;else hx2-=yard;
-  const B=bldg(hx1,hz1,hx2,hz2,face,o.floors||(crand()<.55?1:2),{col,fac:o.fac!=null?o.fac:(crand()<.3?1:crand()<.5?2:0),door:false});if(!o.home)houseDeco(B,face,lx1,lz1,lx2,lz2,yard,col);
+  const B=bldg(hx1,hz1,hx2,hz2,face,o.floors||(o.home&&hfl44(o.who))||(crand()<.55?1:2),{col,fac:o.fac!=null?o.fac:(crand()<.3?1:crand()<.5?2:0),door:false});if(!o.home)houseDeco(B,face,lx1,lz1,lx2,lz2,yard,col);
   const along=face==='N'||face==='S',w=along?lx2-lx1:lz2-lz1,off=o.home?0:cr(-w*.22,w*.22),ch=BUILD;
   const dx=along?B.fc[0]+off:B.fc[0],dz=along?B.fc[1]:B.fc[1]+off;
   if(o.home&&o.who==='chef')panelA(ch.HOME,dx,dz,face,1.15,0,2.25,0,0,1,1);else{const v=Math.floor(crand()*4);panelA(ch.HOUSE,dx,dz,face,v===2?2.8:1.1,0,v===2?2.4:2.2,v/4,0,(v+1)/4,1);}
@@ -8263,6 +8265,79 @@ function vozTick44(dt){VOZ44.tk=(VOZ44.tk||0)-dt;if(VOZ44.tk>0)return;VOZ44.tk=1
 {const _hh=homeHints;homeHints=function(dt){_hh(dt);vozTick44(dt);};}
 // las de "voy bien / me estoy alejando": solo cuando cambia el rumbo, o muy de vez en cuando
 function hhOk44(tr){const now=performance.now()/1000;if(tr!==HH.tr44||now-(HH.st44||0)>90){HH.tr44=tr;HH.st44=now;return true;}return false;}
+
+// =====================================================================
+//  v4.3.3 · CELULAR → FOTOS: una selfie de tu personaje frente a su casa (la misma casa que vas a encontrar:
+//  su color, sus pisos, su puerta, su detalle y el coche rojo enfrente). Se toma la primera vez que abres Fotos.
+// =====================================================================
+// pisos fijos de cada casa (antes salían al azar y el perro del policía podía quedar flotando)
+function hfl44(w){return{chef:1,maestro:1,bombero:1,policia:2,oficinista:2}[w];}
+const CHEF_LOOK44={skin:0xd2a07c,shirt:0xeeece6,pants:0x24242c,shoes:0x111111,hair:0x2a1810,hairStyle:'short',eyes:0x2a1a10,brow:0x2a1810,beard:null};
+function selfie44(){const C=CHARS[CHAR];if(!C||!renderer)return null;
+  const S=new THREE.Scene(),own=[],mat=c=>{const m=new THREE.MeshLambertMaterial({color:c});own.push(m);return m;},
+    B=(w,h,d,c,x,y,z,ry)=>{const g=new THREE.BoxGeometry(w,h,d);own.push(g);const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);if(ry)m.rotation.y=ry;S.add(m);return m;},
+    Sph=(r,c,x,y,z,sx,sy,sz)=>{const g=new THREE.SphereGeometry(r,10,8);own.push(g);const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);S.add(m);return m;},
+    Cyl=(r,h,c,x,y,z)=>{const g=new THREE.CylinderGeometry(r,r*.85,h,10);own.push(g);const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);S.add(m);return m;};
+  S.background=new THREE.Color(0x9fc8ea);S.fog=new THREE.Fog(0xb8d4ea,25,70);
+  S.add(new THREE.HemisphereLight(0xdfeaf8,0x6a5e4a,.62));const sun=new THREE.DirectionalLight(0xfff0d8,.95);sun.position.set(-7,12,14);S.add(sun);
+  const col=C.houseCol||0xd8d0c0,fl=hfl44(CHAR)||1,H=fl*3+.5,dk=c=>{const k=new THREE.Color(c).multiplyScalar(.82);return k.getHex();};
+  // calle, banqueta y la casa (fachada en z=0, la barda a 2.6 m)
+  B(60,.02,30,0x4a4a4c,0,-.01,10);B(60,.06,2.2,0x9a948a,0,.03,3.7);B(60,.18,.18,0xd8c040,0,.09,4.85);
+  B(8.4,H,6,col,0,H/2,-3);B(8.6,.18,6.2,dk(col),0,H+.09,-3);
+  for(let f=0;f<fl;f++)for(const x of[-2.6,2.6]){B(1.3,1.1,.06,0x2a3a48,x,f*3+1.6,.02);B(1.42,.08,.1,0xe8e4dc,x,f*3+1.0,.05);}
+  if(fl>1)B(1.3,1.1,.06,0x2a3a48,0,4.6,.02);
+  B(1.1,2.2,.08,CHAR==='chef'?0x2a5ab8:0x5a3a22,0,1.1,.04);Sph(.05,0xd8c070,.38,1.05,.1);
+  B(3.2,1.6,.18,dk(col),-2.5,.8,2.6);B(3.2,1.6,.18,dk(col),2.5,.8,2.6);
+  for(let k=0;k<8;k++)B(.03,1.6,.03,0x1c1c1c,-.7+k*.2,.8,2.6);B(1.6,.04,.04,0x1c1c1c,0,1.58,2.6);
+  // las casas de al lado
+  B(7,6.5,6,0xc8b8a0,-8.6,3.25,-3);B(7,3.5,6,0x9ab0c0,8.6,1.75,-3);
+  // el detalle de cada casa
+  if(CHAR==='chef'){for(let k=0;k<14;k++){const x=(k<7?-4.1:.9)+(k%7)*.5;Sph(rnd(.26,.36),k%3?0xc0207a:0x8a1a5a,x,1.85+Math.random()*.3,2.6+Math.random()*.2-.1,1,.8,1);}}
+  else if(CHAR==='maestro'){Cyl(.13,2.6,0x3a2a1c,1.9,1.3,1.4);for(let k=0;k<4;k++)Sph(1,0x2a4a1e,1.9+rnd(-.6,.6),2.8+rnd(0,1),1.4+rnd(-.5,.5),1.1,.85,1.1);for(let k=0;k<10;k++)Sph(.09,0xe8d020,1.9+rnd(-.9,.9),rnd(2.4,3.7),1.4+rnd(-.2,.9));}
+  else if(CHAR==='bombero'){for(const x of[-3.8,-3.1,-2.4,-1.7,1.7,2.4,3.1,3.8]){Cyl(.16,.24,0xa8502a,x,1.75,2.6);Sph(.18,pick([0xc0207a,0xd8d020,0xd84020,0x2a8a2a]),x,1.98,2.6,1,.8,1);}}
+  else if(CHAR==='policia'){const y=H+.18;B(.7,.3,.32,0x7a5a3a,1.5,y+.32,-.6,0);B(.26,.22,.22,0x7a5a3a,1.9,y+.52,-.6);B(.04,.12,.06,0x5a3a2a,1.95,y+.66,-.55);for(const a of[-.25,.25])for(const b of[-.12,.12])B(.06,.2,.06,0x7a5a3a,1.5+a,y+.1,-.6+b);}
+  else if(CHAR==='oficinista'){B(4,.15,1.2,0x8a8680,0,3.1,.6);B(4,.05,.04,0x2a2a2a,0,3.65,1.15);for(let k=0;k<4;k++)B(.04,.55,.04,0x2a2a2a,-1.9+k*1.27,3.4,1.15);for(let k=0;k<7;k++)Sph(.25,pick([0x2a6a2a,0x3a8a3a,0xc0207a]),rnd(-1.6,1.6),3.45,rnd(.2,1),1,1.2,1);}
+  // el coche rojo de la casa
+  let car=null;try{car=carMesh('sedan',0x9a1818);car.castShadow=car.receiveShadow=false;car.position.set(-3.1,0,6.2);car.rotation.y=Math.PI/2;S.add(car);}catch(e){}
+  // tu personaje, con el brazo estirado sosteniendo el celular
+  const lk=Object.assign({},C.look||CHEF_LOOK44);delete lk.toque;delete lk.fhelmet;delete lk.helmet;delete lk.zombie;const h=makeHuman(lk);
+  h.g.position.set(2.16,0,10.2);h.g.rotation.y=-.3;S.add(h.g);h.g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});
+  try{h.aR.p.rotation.set(-1.12,0,-.12);h.aR.e.rotation.set(-.15,0,0);h.aL.p.rotation.set(0,0,.1);h.aL.e.rotation.set(-.3,0,0);h.head.rotation.set(-.05,.22,.05);h.chest.rotation.set(0,-.08,0);}catch(e){}
+  const cam=new THREE.PerspectiveCamera(52,4/3,.05,120);cam.position.set(2.2,1.72,11.5);cam.lookAt(-.6,1.9+fl*.55,0);
+  // se dibuja en una esquina del lienzo del juego y se copia al instante (mismos colores que el juego)
+  const R=renderer,cv=R.domElement,pr=R.getPixelRatio(),ph=Math.min(cv.height,Math.round(cv.width*.75),Math.round(480*pr)),pw=Math.round(ph*4/3),vp=new THREE.Vector4(),sc=new THREE.Vector4(),st=R.getScissorTest();
+  R.getViewport(vp);R.getScissor(sc);const fog=scene.fog;
+  R.setScissorTest(true);R.setViewport(0,0,pw/pr,ph/pr);R.setScissor(0,0,pw/pr,ph/pr);R.render(S,cam);
+  const oc=document.createElement('canvas');oc.width=pw;oc.height=ph;oc.getContext('2d').drawImage(cv,0,cv.height-ph,pw,ph,0,0,pw,ph);
+  R.setScissorTest(st);R.setViewport(vp);R.setScissor(sc);
+  // limpiar (los materiales compartidos del cuerpo y del coche no se tocan)
+  h.g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry!==shadowGeo)o.geometry.dispose();});if(car)car.geometry.dispose();for(const o of own)o.dispose();
+  let url='';try{url=oc.toDataURL('image/jpeg',.86);}catch(e){}return url;}
+// ---------- la pestaña ----------
+{const _ui=phUI;phUI=function(){const first=!PH.el;_ui();if(!first||!PH.el)return;const S=PH.el;
+  const st=document.createElement('style');st.textContent=`#phFoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 14px;overflow:auto}
+#phFoto[hidden]{display:none}#phFoto img{height:100%;max-height:420px;max-width:calc(100% - 190px);aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:3px solid #e8e4da;box-shadow:0 4px 18px #000;background:#22252b}
+#phFoto .fx{max-width:170px;font:400 13px/1.4 var(--body);color:#cfcac0}#phFoto .fx b{display:block;font:700 12px/1.2 var(--display);letter-spacing:.08em;text-transform:uppercase;color:#e8e4da;margin-bottom:6px}
+#phFoto.big img{max-height:none;max-width:100%;height:100%}#phFoto.big .fx{display:none}`;document.head.appendChild(st);
+  const lamp=S.querySelector('.phtabs [data-t="lamp"]'),b=document.createElement('button');b.dataset.t='foto';b.textContent='Fotos';lamp.parentNode.insertBefore(b,lamp);
+  b.addEventListener('click',e=>{e.preventDefault();phTab('foto');});
+  const d=document.createElement('div');d.id='phFoto';d.hidden=true;d.innerHTML='<img alt="Selfie frente a la casa"><div class="fx"><b>Fotos · 1</b><span id="phFotoT"></span><br><br><small style="color:#8a857c">Toca la foto para verla grande.</small></div>';
+  S.querySelector('.phbody').appendChild(d);d.querySelector('img').addEventListener('click',()=>d.classList.toggle('big'));};}
+{const _pr=phRender;phRender=function(){_pr();if(!PH.el)return;try{zoneEl.style.opacity=0;}catch(e){}const d=PH.el.querySelector('#phFoto');if(!d)return;const on=PH.tab==='foto';d.hidden=!on;
+  const b=PH.el.querySelector('.phtabs [data-t="foto"]');if(b)b.classList.toggle('s',on);if(!on)return;
+  if(!PH.foto44){try{PH.foto44=selfie44()||'';}catch(e){PH.foto44='';}const H=CITY.home,C=CHARS[CHAR];
+    PH.el.querySelector('#phFotoT').textContent='Yo, enfrente de la casa. '+(C?C.homeDesc:'')+(H&&H.lm?' Queda cerca '+deL(H.lm.name)+'.':'');}
+  const im=d.querySelector('img');if(PH.foto44&&im.getAttribute('src')!==PH.foto44)im.src=PH.foto44;};}
+function phNext44(dir){const T=['msg','map','foto'];let i=T.indexOf(PH.tab);if(i<0)i=0;return T[(i+dir+T.length)%T.length];}
+
+// =====================================================================
+//  v4.3.3 · CÁMARA SIN TEMBLOR: un solo revisor (fino) para "¿hay algo entre tú y la cámara?".
+//  Si algo la tapa se acerca de inmediato; para alejarse lo hace despacio. Antes dos revisores distintos
+//  se peleaban en cada cuadro junto a orillas de paredes y la cámara iba y venía.
+// =====================================================================
+const _cO44=new THREE.Vector3(),_cD44=new THREE.Vector3();
+function camHit44(x,y,z){if(camSolid(x,y,z))return true;for(const c of qCols(x-.2,z-.2,x+.2,z+.2,1)){if(c.h<1.8||(c.y0||0)>y||c.gridOnly||c.zonly)continue;if(x>c.x1-.15&&x<c.x2+.15&&z>c.z1-.15&&z<c.z2+.15&&y<c.h+.1)return true;}return false;}
+function camFree44(x,y,z,ux,uy,uz,L){const n=Math.max(8,Math.ceil(L/.2));let a=0;for(let k=1;k<=n;k++){const t=k/n*L;if(camHit44(x+ux*t,y+uy*t,z+uz*t)){let b=t;for(let i=0;i<5;i++){const m=(a+b)/2;if(camHit44(x+ux*m,y+uy*m,z+uz*m))b=m;else a=m;}return a;}a=t;}return L;}
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
