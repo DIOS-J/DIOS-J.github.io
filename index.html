@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.0</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.3.3</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -1572,7 +1572,7 @@ function animPlayer(dt){
   updateFlash();}
 
 // ---------- Colisión con altura: se puede subir a mesas y barras ----------
-function collideP(){if(chairMesh)pushChairs(P,.3,hyp(P.vx,P.vz),true);for(let pass=0;pass<2;pass++)for(const c of qCols(P.x-1.2,P.z-1.2,P.x+1.2,P.z+1.2,1)){if(P.y>=c.h-.05||c.zonly||c.gridOnly||P.y+1.75<=(c.y0==null?-99:c.y0))continue;const top=c.h-P.y,r=top>.78?.36:top>.45?.34:.3;
+function collideP(){if(!P.air)P.gnd44=P.y;if(chairMesh)pushChairs(P,.3,hyp(P.vx,P.vz),true);for(let pass=0;pass<2;pass++)for(const c of qCols(P.x-1.2,P.z-1.2,P.x+1.2,P.z+1.2,1)){if((P.y>=c.h-.05&&!wallUp44(c))||c.zonly||c.gridOnly||P.y+1.75<=(c.y0==null?-99:c.y0))continue;const top=c.h-P.y,r=top>.78?.36:top>.45?.34:.3;
   const cx=clamp(P.x,c.x1,c.x2),cz=clamp(P.z,c.z1,c.z2),dx=P.x-cx,dz=P.z-cz,d=hyp(dx,dz);
   if(d<r){if(c.id==='car'&&!P.air&&hyp(P.vx,P.vz)>4.6&&Math.random()<.04)carAlarm(carByCol(c),false);if(P.air&&c.h>=1.4&&d>1e-5){P.wallNx=dx/d;P.wallNz=dz/d;P.wallT=.2;}if(d>1e-5){P.x=cx+dx/d*r;P.z=cz+dz/d*r;}else{const l=P.x-c.x1,rr=c.x2-P.x,u=P.z-c.z1,b=c.z2-P.z,m=Math.min(l,rr,u,b);
     if(m===l)P.x=c.x1-r;else if(m===rr)P.x=c.x2+r;else if(m===u)P.z=c.z1-r;else P.z=c.z2+r;}}}
@@ -2749,8 +2749,8 @@ function updateZombie(z,dt){
     if(beam<.42&&LOS(P.x,P.z,z.x,z.z)){z.alert+=dt*(z.feeding?.25:.55);if(z.alert>.35&&z.state==='wander'){z.state='suspicious';z.tx=P.x;z.tz=P.z;z.susT=0;z.path=null;z.idle=false;z.feeding=false;}}}
   if(!P.hidden&&!P.dead){if(zCanSee(z,d,toP))sees=true;
     if(!sees&&d<3.4&&LOS(z.x,z.z,P.x,P.z)){const cov=P.crouch&&P.y<.3&&coverBetween(z.x,z.z,P.x,P.z);
-      if(d<1.0||(d<1.3&&!cov))sees=true;   // pegado a ti: te toca o te oye respirar
-      else if(P.bleeding){if(!cov)sees=true;else{z.smellT=(z.smellT||0)-dt;if(z.smellT<=0){z.smellT=1.6;   // la sangre se huele: viene a olfatear cerca, no sabe dónde estás exacto
+      const snk=sneak44(z,toP);if(d<(snk?.5:1.0)||(d<1.3&&!cov&&!snk))sees=true;   // pegado a ti: te toca o te oye respirar
+      else if(P.bleeding){if(!cov&&!snk)sees=true;else{z.smellT=(z.smellT||0)-dt;if(z.smellT<=0){z.smellT=1.6;   // la sangre se huele: viene a olfatear cerca, no sabe dónde estás exacto
         if(z.state==='wander'||z.state==='suspicious'){z.state='suspicious';z.tx=P.x+rnd(-1.4,1.4);z.tz=P.z+rnd(-1.4,1.4);z.susT=0;z.path=null;z.idle=false;z.feeding=false;z.alert=Math.max(z.alert,.4);}
         say('Estoy sangrando… me huelen. Tengo que vendarme.',3,'smell');}}}}}
   z.heardT=(z.heardT||0)-dt;
@@ -3017,22 +3017,22 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   updateParticles(dt);updateHeads(dt);
   if(state==='dead'&&P)animPlayer(dt);
   if(P)updateCamera(dt||.016);
-  todTick(dt||.016);
-  renderer.render(scene,camera);}
+  if(!FRZ44()){todTick(dt||.016);
+  renderer.render(scene,camera);}}
 
 // =====================================================================
 //  FLUJO DEL JUEGO
 // =====================================================================
 let amb=null,tension=0;
 function initAmbient(){if(!AC)return;
-  const src=AC.createBufferSource();src.buffer=nbuf;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;const g=AC.createGain();g.gain.value=.06;src.connect(f);f.connect(g);g.connect(master);src.start();
+  const src=AC.createBufferSource();src.buffer=nbuf;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;const g=AC.createGain();g.gain.value=.035;src.connect(f);f.connect(g);g.connect(master);src.start();
   const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type=o2.type='sawtooth';o1.frequency.value=55;o2.frequency.value=55.7;
   const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=150;const tg=AC.createGain();tg.gain.value=0;o1.connect(lf);o2.connect(lf);lf.connect(tg);tg.connect(master);o1.start();o2.start();
   const rs=AC.createBufferSource();rs.buffer=nbuf;rs.loop=true;const rf=AC.createBiquadFilter();rf.type='bandpass';rf.frequency.value=2600;rf.Q.value=.6;const rg=AC.createGain();rg.gain.value=.03;rs.connect(rf);rf.connect(rg);rg.connect(master);rs.start();
   amb={tg,lf,rg,evT:5,hbT:0};}
 function updateAudio(dt){let ten=0;for(const z of zombies){if(z.dead||z.state!=='chase')continue;ten=Math.max(ten,1-hyp(z.x-P.x,z.z-P.z)/12);}
   if(P.act&&P.act.type==='grabbed')ten=1;tension=lerp(tension,ten,Math.min(1,dt*2));if(!amb||!AC)return;
-  if(amb.rg)amb.rg.gain.setTargetAtTime(P.x>30||P.x<0?.09:.03,AC.currentTime,.6);const t=AC.currentTime;amb.tg.gain.setTargetAtTime(ten*.09,t,.5);amb.lf.frequency.setTargetAtTime(140+ten*300,t,.5);
+  if(amb.rg)amb.rg.gain.setTargetAtTime(rainVol44(),AC.currentTime,.6);const t=AC.currentTime;amb.tg.gain.setTargetAtTime(ten*.09,t,.5);amb.lf.frequency.setTargetAtTime(140+ten*300,t,.5);
   amb.evT-=dt;if(amb.evT<=0){amb.evT=rnd(8,16);sfx(pick(['siren','scream','glassFar','siren','scream']),.6);}
   if(P.hp<35&&!P.dead){amb.hbT-=dt;if(amb.hbT<=0){amb.hbT=P.hp<20?.55:.8;sfx('heart');}}}
 function show(id,on){$(id).hidden=!on;}
@@ -3111,7 +3111,7 @@ function endCine(){if(PANC.on){endPanCine(false);return;}if(CINE2.on){endCine2()
   if(!cine.door)setDoor(kitchenDoor,false);kitchenDoor.t=0;P.x=19.1;P.z=7.85;P.yaw=Math.atan2(20.4-19.1,6.1-7.85);P.vx=P.vz=0;P.act=null;
   camCtl.yaw=P.yaw+Math.PI;camCtl.pitch=.3;camInit=false;camera.fov=60;camera.updateProjectionMatrix();
   $('cine').classList.remove('on');$('cineT').classList.remove('on');show('hud',true);show('touch',true);state='play';last=performance.now();
-  say('Están comiendo… si me acerco agachado por la espalda, no me van a oír.',4.5);hint('LB = agacharte · por la espalda, X = remate silencioso',5,'hstealth0');}
+  if(CHAR==='chef'){say('Están comiendo… si me acerco agachado por la espalda, no me van a oír.',4.5);hint('LB = agacharte · por la espalda, X = remate silencioso',5,'hstealth0');}}
 $('cine').addEventListener('pointerdown',e=>{e.preventDefault();endCine();});
 function begin(){initAudio();initAmbient();show('menu',false);show('hud',true);show('touch',true);state='play';last=performance.now();resize();applyChar();planPan();
   for(const id in CHARS)if(id!==CHAR){const C=CHARS[id];if(id==='chef')survSpawn('chef',46,4.5);else if(C.sx!=null)survSpawn(id,C.sx+rnd(-3,3),C.sz-.5);}
@@ -4676,6 +4676,7 @@ function finishSearch(s){const K=SPK[s.kind];if(s.done)return;
   if(K.fn){K.fn(s);if(!K.again)spotDone(s);return;}
   if(K.rip){spotDone(s);sfx('crack');noise(P.x,P.z,9,true);giveW('sign');say('Lo arranqué. Pesa… pero los mantengo lejos.',3,'sign1');return;}
   let left=s.left;if(!left){left=[];if(K.lid)left.push(['tapa',1]);if(K.bag&&!P.bag)left.push(['mochila',1]);for(const e of K.L)if(Math.random()<e[1]&&left.length<K.max+(K.lid?1:0)+(K.bag&&!P.bag?1:0))left.push(e);}
+  if(left.length&&lootOpen44(s,left))return;
   const got=[],keep=[];
   for(const e of left){const r=giveLoot(e[0],s);if(r)got.push(e[2]||r);else keep.push(e);}
   if(keep.length){s.left=keep;popText(got.length?'Encontraste: '+got.join(', '):'Ya no me cabe nada');hint(P.bag?'La mochila va llena':'Sin mochila no cabe más. Busca una mochila',3,'hfull');}
@@ -4937,7 +4938,7 @@ function schoolBlock2(ch){const{x0,z0,x1,z1}=ch.r,V=ch.V,w=x1-x0;groundQ(ch.PAVE
 //  BOMBEROS: la estación ya tiene adentro. Cochera con el camión y el equipo, oficina del capitán, cocina, dormitorio y taller
 // =====================================================================
 function bomberosBlock2(ch){const{x0,z0,x1,z1}=ch.r,w=x1-x0,V=ch.V,sx1=x0+Math.max(22,Math.min(w-14,w*.62)),sz1=z0+16,gxw=x0+(sx1-x0)*.58,bay=x0+3.4;
-  const S=shell(ch,x0,z0,sx1,sz1,{floors:2,col:0xa83a2c,fac:1,doors:[{s:'S',a:bay,w:4.2,open:true},{s:'S',a:(gxw+sx1)/2,w:1.1,name:'puerta de la estación'},{s:'W',a:z0+12,w:1.1,name:'puerta lateral de la estación'},{s:'E',a:z0+4.5,w:1.1,name:'puerta al patio'}]});
+  const S=shell(ch,x0,z0,sx1,sz1,{floors:2,col:0xa83a2c,fac:1,doors:[{s:'S',a:bay,w:4.2,open:true},{s:'S',a:(gxw+3*sx1)/4-.15,w:1.1,name:'puerta de la estación'},{s:'W',a:z0+12,w:1.1,name:'puerta lateral de la estación'},{s:'E',a:z0+4.5,w:1.1,name:'puerta al patio'}]});
   const n=Math.max(2,Math.floor((gxw-x0-4)/5.4));for(let k=0;k<n;k++){const rx=x0+2+(gxw-x0-4)*(k+.5)/n;if(Math.abs(rx-bay)<3)continue;rollUp(rx,z0,'S',4,2.8,0xb01a12);}
   PTR=.6;V.push(pt(G.box,0x2a2a2a,bay,2.4,z0-.08,4.4,.2,.2));PTR=.8;
   const[s0,s1]=SGN(17);panelA(ch.SIGN,(x0+sx1)/2,z0,'S',Math.min(9,sx1-x0-2),4.6,5.5,0,s0,1,s1,.08);
@@ -4955,7 +4956,7 @@ function bomberosBlock2(ch){const{x0,z0,x1,z1}=ch.r,w=x1-x0,V=ch.V,sx1=x0+Math.m
   pwall(ch,qx,iz1,qx,zm,[{a:z0+5.5,w:1,door:{name:'puerta de la cocina'}}],0xd8c8b8);pwall(ch,qx,zm,qx,iz2,[{a:zm+3.5,w:1}],0xd8c8b8);
   carAt(bay+.2,z0+7,Math.PI,'fire',0);
   for(let k=0;k<4;k++){const z=iz2-.4,x=ix1+5.8+k*1.2;if(x>gxw-.8)break;fbox(ch,0x2e2a20,x,1.1,z,.7,1.4,.35,true,true);fbox(ch,0xa81a12,x,1.95,z,.4,.25,.35,false);fbox(ch,0xd8d040,x,.9,z+.18,.6,.06,.02,false);}
-  addSpot('equipo',ix1+6.6,iz2-1.2,{r:1.4});for(let k=0;k<3;k++)cone(ch,bay-1.6+k*1.6,iz1+.6);pegboard(ch,ix1+.07,1.6,z0+4.2,2.4,1,0);addSpot('casillero_b',gxw-.9,iz2-1.6,{r:1.2});lockers(ch,gxw-.35,iz2-3.6,4,false,0x8a2a1a,-1);
+  addSpot('equipo',ix1+6.6,iz2-1.2,{r:1.4});for(let k=0;k<3;k++)cone(ch,bay-1.6+k*1.6,iz1+.6);pegboard(ch,ix1+.07,1.6,z0+4.2,2.4,1,0);addSpot('casillero_b',gxw-.9,iz2-1.6,{r:1.2});lockers(ch,gxw-.35,iz2-2.45,3,false,0x8a2a1a,-1);
   for(let k=0;k<3;k++){PTR=.6;V.push(pt(G.cyl,0xc8b040,ix1+.5,1+k*.55,z0+7.6+k*.2,.32,.18,.32,0,0,Math.PI/2));PTR=.8;}ccol(ix1+.2,z0+7.1,ix1+.8,z0+8.6,.6,{sight:false});
   PTR=.5;V.push(pt(G.cyl,0xc8c8c8,ix1+1.2,1.5,iz1+1.2,.05,3,.05));PTR=.8;
   for(let k=0;k<3;k++)lamp(ch,ix1+(gxw-ix1)*(k+.5)/3,zm,0xf0f0e0,1.4);
@@ -5012,10 +5013,10 @@ function climbTarget(){if(P.carry||P.hidden||P.air)return null;const fx=Math.sin
     const cx=clamp(P.x,c.x1,c.x2),cz=clamp(P.z,c.z1,c.z2),d=hyp(P.x-cx,P.z-cz);if(d>.8||d>=bd)continue;
     if(d>.05&&Math.abs(angDiff(Math.atan2(cx-P.x,cz-P.z),P.yaw))>.95)continue;
     const thin=Math.min(c.x2-c.x1,c.z2-c.z1)<.4;let lx,lz,top=c.h,over=false;
-    if(thin){if(dh>2.75)continue;over=true;if(c.x2-c.x1<.4){lx=P.x<c.x1?c.x2+.5:c.x1-.5;lz=clamp(P.z+fz*.2,c.z1,c.z2);}else{lz=P.z<c.z1?c.z2+.5:c.z1-.5;lx=clamp(P.x+fx*.2,c.x1,c.x2);}
+    if(thin){if(dh>2.75||full44(c))continue;over=true;if(c.x2-c.x1<.4){lx=P.x<c.x1?c.x2+.5:c.x1-.5;lz=clamp(P.z+fz*.2,c.z1,c.z2);}else{lz=P.z<c.z1?c.z2+.5:c.z1-.5;lx=clamp(P.x+fx*.2,c.x1,c.x2);}
       // del otro lado tiene que haber piso libre
       let bad=false;for(const o of qCols(lx,lz,lx,lz,1))if(lx>o.x1-.25&&lx<o.x2+.25&&lz>o.z1-.25&&lz<o.z2+.25&&o.h>.5&&!o.gridOnly&&!o.zonly){bad=true;break;}if(bad)continue;}
-    else{lx=clamp(cx+fx*.55,c.x1+.28,c.x2-.28);lz=clamp(cz+fz*.55,c.z1+.28,c.z2-.28);if(c.x2-c.x1<.6)lx=(c.x1+c.x2)/2;if(c.z2-c.z1<.6)lz=(c.z1+c.z2)/2;
+    else{if(ceil44(c))continue;lx=clamp(cx+fx*.55,c.x1+.28,c.x2-.28);lz=clamp(cz+fz*.55,c.z1+.28,c.z2-.28);if(c.x2-c.x1<.6)lx=(c.x1+c.x2)/2;if(c.z2-c.z1<.6)lz=(c.z1+c.z2)/2;
       let bad=false;for(const o of qCols(lx,lz,lx,lz,1)){if(o===c||o.gridOnly||o.zonly)continue;if(lx>o.x1&&lx<o.x2&&lz>o.z1&&lz<o.z2&&o.h>top+.05&&(o.y0||0)<top+1.7){bad=true;break;}}if(bad)continue;}
     bd=d;best={c,top,lx,lz,over,dh};}
   return best;}
@@ -7010,8 +7011,8 @@ function homeHints(dt){const H=CITY.home;if(!H||P.dead||P.pk)return;const inRest
       say('Ya estoy afuera… Dios mío. Toda la ciudad está así.',3.5);say('Mi casa está cerca '+deL(H.lm.name)+', '+H.lm.desc+(H.colonia?', en la colonia '+H.colonia:'')+'. '+CHARS[CHAR].homeDesc,6);
       hint('No hay mapa: guíate por lo que dice tu personaje, por las luces que se ven en lo alto y por los letreros de las calles',6,'hnomap');}return;}
   const d=hyp(P.x-H.x,P.z-H.z),busy=threatNear();HH.t-=dt;
-  if(HH.t<=0&&!busy){HH.t=24;const dd=d-HH.last;if(dd<-14)say(pick(['Voy bien… ya falta menos.','Por aquí es. Ya me voy acercando.','Sí, por aquí. Aguanten, ya voy.']),2.8);
-    else if(dd>14)say(pick(['Me estoy alejando de casa…','No… por aquí no es. Me estoy yendo lejos.','Esto ya no es mi rumbo.']),2.8);HH.last=d;}
+  if(HH.t<=0&&!busy){HH.t=24;const dd=d-HH.last;if(dd<-14&&hhOk44(1))say(pick(['Voy bien… ya falta menos.','Por aquí es. Ya me voy acercando.','Sí, por aquí. Aguanten, ya voy.']),2.8);
+    else if(dd>14&&hhOk44(-1))say(pick(['Me estoy alejando de casa…','No… por aquí no es. Me estoy yendo lejos.','Esto ya no es mi rumbo.']),2.8);HH.last=d;}
   if(!HH.saidLm&&hyp(P.x-H.lm.x,P.z-H.lm.z)<45){HH.saidLm=true;
     say('Ahí está '+H.lm.name+'… '+(H.lm2?'de aquí, mi casa queda hacia donde está '+H.lm2.name:'mi casa queda a unas '+H.blocksAway+' cuadras de aquí')+', sobre la '+H.street+'.',5);}
   if(!HH.saidStreet){const s=H.st;let on=false;if(s.ns!=null){const L=PL.ns[s.ns];on=Math.abs(P.x-L.p)<L.w/2+1&&Math.abs(P.z-H.z)<160;}else{const L=PL.ew[s.ew];on=Math.abs(P.z-L.p)<L.w/2+1&&Math.abs(P.x-H.x)<160;}
@@ -8080,9 +8081,9 @@ function mantleTarget44(air){if(P.carry||P.hidden||(P.act&&P.act.type!=='dodge')
     const cx=clamp(P.x,c.x1,c.x2),cz=clamp(P.z,c.z1,c.z2),d=hyp(P.x-cx,P.z-cz);if(d>bd)continue;
     if(d>.05&&Math.abs(angDiff(Math.atan2(cx-P.x,cz-P.z),dir))>(air?.8:.9))continue;
     const thin=Math.min(c.x2-c.x1,c.z2-c.z1)<.4;let lx,lz,over=false;
-    if(thin){over=true;if(c.x2-c.x1<.4){lx=P.x<c.x1?c.x2+.5:c.x1-.5;lz=clamp(P.z+fz*.2,c.z1,c.z2);}else{lz=P.z<c.z1?c.z2+.5:c.z1-.5;lx=clamp(P.x+fx*.2,c.x1,c.x2);}
+    if(thin){if(full44(c))continue;over=true;if(c.x2-c.x1<.4){lx=P.x<c.x1?c.x2+.5:c.x1-.5;lz=clamp(P.z+fz*.2,c.z1,c.z2);}else{lz=P.z<c.z1?c.z2+.5:c.z1-.5;lx=clamp(P.x+fx*.2,c.x1,c.x2);}
       let bad=false;for(const o of qCols(lx,lz,lx,lz,1))if(lx>o.x1-.25&&lx<o.x2+.25&&lz>o.z1-.25&&lz<o.z2+.25&&o.h>.5&&!o.gridOnly&&!o.zonly){bad=true;break;}if(bad)continue;}
-    else{lx=clamp(cx+fx*.55,c.x1+.28,c.x2-.28);lz=clamp(cz+fz*.55,c.z1+.28,c.z2-.28);if(c.x2-c.x1<.6)lx=(c.x1+c.x2)/2;if(c.z2-c.z1<.6)lz=(c.z1+c.z2)/2;
+    else{if(ceil44(c))continue;lx=clamp(cx+fx*.55,c.x1+.28,c.x2-.28);lz=clamp(cz+fz*.55,c.z1+.28,c.z2-.28);if(c.x2-c.x1<.6)lx=(c.x1+c.x2)/2;if(c.z2-c.z1<.6)lz=(c.z1+c.z2)/2;
       let bad=false;for(const o of qCols(lx,lz,lx,lz,1)){if(o===c||o.gridOnly||o.zonly)continue;if(lx>o.x1&&lx<o.x2&&lz>o.z1&&lz<o.z2&&o.h>top+.05&&(o.y0||0)<top+1.7){bad=true;break;}}if(bad)continue;}
     bd=d;best={c,top,lx,lz,over,dh:Math.max(.2,dh)};}
   return best;}
@@ -8101,6 +8102,167 @@ function mantle44(m,air){const dur=m.over?.6:(air?.3:.42)+.2*m.dh;P.yaw=Math.ata
 // Antes se agregaba al empezar a jugar: cambiaba el número de luces y el motor recompilaba
 // todos los materiales a la vez (tirón de varios segundos justo al saltar la cinemática).
 if(typeof LPOOL!=='undefined'&&!LPOOL.length){LPOOL.push(alleyL,streetLight,winLight,plight(0xffb070,0,12,0,-50,0));for(const l of LPOOL)l.userData.tgt=null;}
+
+// =====================================================================
+//  v4.3.3 · arreglos de lo que reportaste jugando
+//  - sigilo: por la espalda, agachado y despacio, el zombi no "te siente" hasta que lo tocas
+//  - el siseo de lluvia solo suena junto a la lluvia (ya no es estática en toda la ciudad)
+//  - muros que llegan al techo: no se brincan desde un mueble ni saltando
+//  - nada de muebles en el paso de una puerta
+//  - vigilante de zombis invisibles
+//  - la pausa deja de dibujar el mundo (responde rápido en el celular)
+//  - al revisar algo: eliges qué tomar y qué dejar (y ves lo que traes)
+// =====================================================================
+
+// ---------- sigilo ----------
+function sneak44(z,toP){return !!(P&&P.crouch&&!P.air&&hyp(P.vx,P.vz)<2.3&&z.state!=='chase'&&!z.dog&&Math.abs(angDiff(toP,z.yaw))>1.9);}
+
+// ---------- lluvia: solo cerca de donde llueve (afuera del restaurante); adentro se oye apagada ----------
+const RAINZ44=[[-7,-.4,-2,22],[30.4,42,-1,9],[42.4,50,-5,15]];
+function rainVol44(){if(!P)return 0;let d=1e9;for(const r of RAINZ44){const dx=Math.max(r[0]-P.x,0,P.x-r[1]),dz=Math.max(r[2]-P.z,0,P.z-r[3]);d=Math.min(d,Math.hypot(dx,dz));}
+  if(P.x>=0&&P.x<=30&&P.z>=0&&P.z<=22)return .015;return d<=0?.055:Math.max(0,.055*(1-d/18));}
+
+// ---------- muros hasta el techo ----------
+// pared delgada de 2.85 m o más = llega al techo: no se brinca por encima (sí se trepan bardas, coches, techos por escalera)
+function full44(c){return !c.pret&&!c.roof&&c.h>=2.85&&Math.min(c.x2-c.x1,c.z2-c.z1)<.4;}
+// el cuerpo choca con ella aunque el salto te suba más alto, si despegaste desde más abajo de su borde
+function wallUp44(c){return full44(c)&&(P.gnd44==null?0:P.gnd44)<c.h-.3;}
+// adentro de un edificio el techo está a 3 m: no hay espacio para subirte a algo de más de 2 m
+function ceil44(c){if(P.y>2.6||c.h<=2.0||c.h>3.3)return false;const x=(c.x1+c.x2)/2,z=(c.z1+c.z2)/2;for(const b of CITY.camBoxes)if(x>b.x1&&x<b.x2&&z>b.z1&&z<b.z2&&b.y1<=3.05)return true;return false;}
+
+// ---------- puertas libres: zona de paso = ancho de la puerta × 0.8 m de cada lado ----------
+function dzAdd44(ch,x1,z1,x2,z2){if(!ch)return;const alongX=(x2-x1)>=(z2-z1),k=[x1,z1,x2,z2].map(n=>n.toFixed(2)).join('|');ch.dzk44=ch.dzk44||new Set();if(ch.dzk44.has(k))return;ch.dzk44.add(k);
+  const cx=(x1+x2)/2,cz=(z1+z2)/2,D=.8;(ch.dz44=ch.dz44||[]).push(alongX?[x1+.05,cz-D,x2-.05,cz+D]:[cx-D,z1+.05,cx+D,z2-.05]);}
+function inDoor44(ch,x1,z1,x2,z2){if(!ch||!ch.dz44)return false;for(const q of ch.dz44)if(x1<q[2]&&x2>q[0]&&z1<q[3]&&z2>q[1])return true;return false;}
+{const _cd=cityDoor;cityDoor=function(x1,z1,x2,z2,mat,name,o){const d=_cd(x1,z1,x2,z2,mat,name,o);try{dzAdd44(BUILD,Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2));}catch(e){}return d;};}
+{const _pw=pwall;pwall=function(ch,x1,z1,x2,z2,gaps,col){const r=_pw(ch,x1,z1,x2,z2,gaps,col);try{const ax=Math.abs(x2-x1)>Math.abs(z2-z1),c0=ax?z1:x1;
+    for(const g of gaps||[])if(!g.door){const g0=g.a-g.w/2,g1=g.a+g.w/2;if(ax)dzAdd44(ch,g0,c0-.07,g1,c0+.07);else dzAdd44(ch,c0-.07,g0,c0+.07,g1);}}catch(e){}return r;};}
+{const _fb=fbox;fbox=function(ch,c,x,y,z,w,h,d,col,sight){if(col&&y-h/2<1.4&&h>.25&&inDoor44(ch,x-w/2,z-d/2,x+w/2,z+d/2))return;return _fb(ch,c,x,y,z,w,h,d,col,sight);};}
+lockers=function(ch,x,z,n,alongX,c,face){for(let k=0;k<n;k++){const px=alongX?x+k*.6:x,pz=alongX?z:z+k*.6,hw=alongX?.28:.25,hd=alongX?.25:.28;if(inDoor44(ch,px-hw,pz-hd,px+hw,pz+hd))continue;
+    fbox(ch,c||0x5a6a7a,px,.95,pz,alongX?.56:.5,1.9,alongX?.5:.56,true,true);ch.V.push(pt(G.box,0x2a2e32,px+(alongX?0:face*.26),1.55,pz+(alongX?face*.26:0),alongX?.3:.02,.04,alongX?.02:.3));}};
+{const _dk=deskAt;deskAt=function(ch,x,z,yaw,c){if(inDoor44(ch,x-.8,z-.8,x+.8,z+.8))return;return _dk(ch,x,z,yaw,c);};}
+
+// ---------- zombis invisibles: si debe verse y no se ve, se arregla ----------
+const WD44={n:0,last:''};
+{const _zt=zTick;zTick=function(z,dt){_zt(z,dt);const h=z.h;if(!h||z.dead||z.state==='dormant'||z.scripted||z.cineHid)return;
+  if((typeof PANC!=='undefined'&&PANC.on)||(typeof CINE2!=='undefined'&&CINE2.on))return;
+  if(z.baked){rgUnbake(z);WD44.n++;WD44.last='horneado';}
+  if(!h.g.parent){scene.add(h.g);WD44.n++;WD44.last='sin escena';}
+  if(z._vis&&!h.g.visible){h.g.visible=true;WD44.n++;WD44.last='oculto';}};}
+
+// ---------- pausa: el mundo se queda quieto y no se vuelve a dibujar ----------
+let frz44=0;function FRZ44(){const f=state==='pause'||state==='loot';if(!f){frz44=0;return false;}frz44++;return frz44>2;}
+addEventListener('resize',()=>{frz44=0;});
+
+// ---------- BOTÍN: eliges qué tomar y qué dejar ----------
+const LOOTN44={botella:'Botella',venda:'Venda',cinta:'Cinta plateada',linterna:'Linterna',mochila:'Mochila',balas:'Balas',pepper:'Gas pimienta','item:charola':'Charola','item:antimotin':'Escudo antimotines'};
+function lootName44(e){const c=e[0];if(c.startsWith('w:')){const w=c.slice(2);return WEAP[w]?WEAP[w].name:(e[2]||w);}if(c.startsWith('llave:'))return 'Llave';if(MAT[c])return MAT[c].n;return LOOTN44[c]||e[2]||c;}
+function lootTag44(c){if(c.startsWith('w:'))return 'Arma · a la mano';if(c==='comida')return 'Comida · 1 lugar';if(MAT[c])return 'Material · 1 lugar';if(c==='botella')return 'Para lanzar · 1 lugar';if(c==='venda')return 'Curar';if(c==='mochila')return 'Más espacio';return 'Equipo';}
+const LOOT44={s:null,got:[],f:0,prev:[]};
+{const st=document.createElement('style');st.textContent=`
+#loot44{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(8,9,11,.78);padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#loot44[hidden]{display:none}
+#loot44 .lw{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px;background:#16181c;border:1px solid #3a3d44;border-radius:12px;padding:12px 14px;color:#e8e4dc;font:500 14px/1.3 var(--body,system-ui)}
+#loot44 .lh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#loot44 .lh b{font-size:16px}
+#loot44 .cap{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;font-size:12px;color:#b8b2a6}#loot44 .cap i{flex:1;height:8px;border-radius:4px;background:#2a2d33;overflow:hidden;position:relative}
+#loot44 .cap i u{position:absolute;inset:0 auto 0 0;background:#d8a040;border-radius:4px}#loot44 .cap.full i u{background:#d84a3a}#loot44 .cap.shake{animation:sh44 .35s}
+@keyframes sh44{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#loot44 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0;flex:1}
+#loot44 .col{display:flex;flex-direction:column;min-height:0}#loot44 h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b8b2a6}
+#loot44 .ls{overflow:auto;display:flex;flex-direction:column;gap:6px;max-height:46vh;padding-right:2px}
+#loot44 .it{display:flex;align-items:center;gap:8px;text-align:left;background:#22252b;border:1px solid #33363d;border-radius:8px;color:inherit;padding:8px 10px;font:inherit;cursor:pointer;min-height:44px}
+#loot44 .it small{display:block;color:#9a958c;font-size:11px}#loot44 .it .a{margin-left:auto;font-size:12px;color:#d8a040;white-space:nowrap}
+#loot44 .it.f44,#loot44 .bt.f44{outline:2px solid #f0c060;outline-offset:1px}#loot44 .it.no{opacity:.55}
+#loot44 .em{color:#8a857c;font-size:13px;padding:8px 2px}
+#loot44 .ft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#loot44 .ft .tip{flex:1;font-size:12px;color:#9a958c;min-width:160px}
+#loot44 .bt{background:#d8a040;color:#16181c;border:0;border-radius:8px;padding:10px 16px;font:700 14px var(--body,system-ui);cursor:pointer;min-height:44px}#loot44 .bt.gh{background:#2a2d33;color:#e8e4dc}
+body.pad #loot44 .kb{display:inline}#loot44 .kb{display:none;font-size:11px;opacity:.75;margin-left:4px}`;document.head.appendChild(st);
+ const el=document.createElement('div');el.id='loot44';el.hidden=true;el.innerHTML='<div class="lw"><div class="lh"><b id="l44t">Revisando</b><div class="cap" id="l44c"><span id="l44n"></span><i><u id="l44b"></u></i></div></div><div class="cols"><div class="col"><h4>Aquí hay · toca para tomar</h4><div class="ls" id="l44a"></div></div><div class="col"><h4>Traes · toca para dejarlo aquí</h4><div class="ls" id="l44m"></div></div></div><div class="ft"><span class="tip" id="l44tip"></span><button class="bt gh" id="l44all">Tomar todo<span class="kb">(Y)</span></button><button class="bt" id="l44ok">Listo<span class="kb">(B)</span></button></div></div>';
+ document.body.appendChild(el);}
+function lootGroup44(L){const m=new Map();for(const e of L){const k=e[0];if(!m.has(k))m.set(k,{e,n:0});m.get(k).n++;}return[...m.values()];}
+function lootTake44(code){const s=LOOT44.s;if(!s)return false;const i=s.left.findIndex(e=>e[0]===code);if(i<0)return false;const e=s.left[i];let r=null;
+  if(code.startsWith('w:')&&WEAP[code.slice(2)]){giveW(code.slice(2));r=WEAP[code.slice(2)].name.toLowerCase();}else r=giveLoot(code,s);
+  if(!r){const c=$('l44c');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');LOOT44.msg=P.bag?'La mochila va llena: deja algo para que quepa.':'Sin mochila no cabe más: deja algo o busca una mochila.';return false;}
+  s.left.splice(i,1);LOOT44.got.push(e[2]||r);sfx('pick',.5);return true;}
+function lootLeave44(k){const s=LOOT44.s;if(!s)return;if(k==='botella'){if(!(P.bottles>0))return;P.bottles--;}else if(!invUse(k,1))return;s.left.push([k,1]);sfx('scrape',.25);}
+function lootRender44(){const s=LOOT44.s;if(!s)return;const K=SPK[s.kind]||{};{const t=(K.v||'Revisando').replace(/^Revisar (el |la |los |las )?/,'');$('l44t').textContent=t.charAt(0).toUpperCase()+t.slice(1);}
+  const u=invUsed(),c=invCap();$('l44n').textContent=(P.bag?'Mochila ':'Bolsillos ')+u+' / '+c;$('l44b').style.width=Math.min(100,u/c*100)+'%';$('l44c').classList.toggle('full',u>=c);
+  const A=$('l44a'),M=$('l44m');let h='';for(const g of lootGroup44(s.left)){const c0=g.e[0],usesSlot=MAT[c0]||c0==='botella';const fits=!usesSlot||u<c;
+    h+=`<button class="it${fits?'':' no'}" data-t="${c0}"><span><b>${lootName44(g.e)}${g.n>1?' ×'+g.n:''}</b><small>${lootTag44(c0)}</small></span><span class="a">${fits?'Tomar':'No cabe'}</span></button>`;}
+  A.innerHTML=h||'<div class="em">Ya no queda nada.</div>';
+  h='';if(P.inv)for(const k in P.inv)if(MAT[k])h+=`<button class="it" data-l="${k}"><span><b>${MAT[k].n} ×${P.inv[k]}</b><small>${k==='comida'?'Comida':'Material'}</small></span><span class="a">Dejar</span></button>`;
+  if(P.bottles>0)h+=`<button class="it" data-l="botella"><span><b>Botellas ×${P.bottles}</b><small>Para lanzar</small></span><span class="a">Dejar</span></button>`;
+  const eq=[];if(P.vendas)eq.push('vendas ×'+P.vendas);if(P.tape)eq.push('cinta');if(P.hasTorch)eq.push('linterna');if(P.weapon&&WEAP[P.weapon]&&P.weapon!=='fists')eq.push(WEAP[P.weapon].name.toLowerCase()+' en la mano');if(P.alt&&WEAP[P.alt])eq.push(WEAP[P.alt].name.toLowerCase()+' al cinturón');
+  M.innerHTML=(h||'<div class="em">No traes materiales.</div>')+(eq.length?`<div class="em">También: ${eq.join(' · ')}</div>`:'');
+  for(const b of A.querySelectorAll('[data-t]'))b.onclick=()=>{lootTake44(b.dataset.t);lootRender44();};
+  for(const b of M.querySelectorAll('[data-l]'))b.onclick=()=>{lootLeave44(b.dataset.l);lootRender44();};
+  let tip='';try{const{O}=impOpts();if(O&&O.length)tip='Con lo que traes puedes improvisar: '+O.slice(0,3).map(o=>o.n.toLowerCase()).join(', ')+(O.length>3?'…':'')+' (☰ Pausa → Improvisar)';}catch(e){}
+  $('l44tip').textContent=LOOT44.msg||tip||'Lo que juntas se combina en ☰ Pausa → Improvisar.';LOOT44.msg='';
+  const F=lootFoc44();LOOT44.f=Math.min(LOOT44.f,F.length-1);F.forEach((b,i)=>b.classList.toggle('f44',pad.on&&i===LOOT44.f));}
+function lootFoc44(){return[...document.querySelectorAll('#loot44 .it, #loot44 .bt')];}
+function lootOpen44(s,left){s.left=left;LOOT44.s=s;LOOT44.got=[];LOOT44.f=0;LOOT44.prev=[];input.mx=input.my=0;P.vx=P.vz=0;state='loot';show('loot44',true);lootRender44();
+  P.stats.searched=(P.stats.searched||0)+1;return true;}
+function lootClose44(){const s=LOOT44.s;if(!s)return;show('loot44',false);LOOT44.s=null;state='play';last=performance.now();
+  if(!s.left.length){s.left=null;spotDone(s);}
+  if(LOOT44.got.length)popText('Tomaste: '+LOOT44.got.join(', '));}
+function lootAll44(){const s=LOOT44.s;if(!s)return;for(const g of lootGroup44(s.left.slice()))for(let k=0;k<g.n;k++)if(!lootTake44(g.e[0]))break;lootRender44();}
+$('l44ok').onclick=lootClose44;$('l44all').onclick=lootAll44;
+$('loot44').addEventListener('pointerdown',e=>{if(e.target.id==='loot44')lootClose44();});
+addEventListener('keydown',e=>{if(state!=='loot')return;if(e.code==='Escape'||e.code==='KeyE'||e.code==='Tab'){e.preventDefault();lootClose44();}else if(e.code==='KeyT'){lootAll44();}},true);
+// mando: cruceta para moverte, A = tomar/dejar, Y = tomar todo, B = listo
+{const _pp=pollPad;pollPad=function(dt){if(state!=='loot')return _pp(dt);const gps=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of gps)if(p&&p.connected){g=p;break;}if(!g)return;
+  const now=[];for(let i=0;i<17;i++){const b=g.buttons[i];now[i]=!!b&&(b.pressed||b.value>.45);}const pv=LOOT44.prev,ed=i=>now[i]&&!pv[i];
+  const ay=g.axes[1]||0;now[20]=ay>.6;now[21]=ay<-.6;const F=lootFoc44();let f=LOOT44.f;
+  if(ed(13)||ed(20))f=Math.min(F.length-1,f+1);if(ed(12)||ed(21))f=Math.max(0,f-1);
+  if(ed(15)||ed(14)){const col=ed(15)?'#l44m':'#l44a',first=document.querySelector(col+' .it');if(first)f=F.indexOf(first);}
+  if(f!==LOOT44.f){LOOT44.f=f;F.forEach((b,i)=>b.classList.toggle('f44',i===f));if(F[f])F[f].scrollIntoView({block:'nearest'});}
+  if(ed(0)&&F[LOOT44.f])F[LOOT44.f].click();else if(ed(3))lootAll44();else if(ed(1)||ed(9))lootClose44();LOOT44.prev=now;};}
+
+// ---------- en la pausa: tocar un material lo tira al piso (se puede volver a tomar) ----------
+function drop44(k){if(!P||!invUse(k,1))return;const a=P.yaw+rnd(-.6,.6),r=rnd(.45,.7);matPickup(k,P.x+Math.sin(a)*r,P.z+Math.cos(a)*r);sfx('scrape',.25);renderEquip();}
+{const _ri=renderImpro;renderImpro=function(){_ri();const b=$('eqI');if(!b)return;for(const e of b.querySelectorAll('[data-drop44]'))e.onclick=()=>drop44(e.dataset.drop44);};}
+
+// =====================================================================
+//  v4.3.3 · VOZ: lo que dice tu personaje sale de lo que acaba de pasar, no de un reloj
+//  (matar a alguien en particular, una horda encima, perros, perderlos, sangrar, esconderse)
+//  Cada tipo de frase tiene su propio descanso y nunca repite la última.
+// =====================================================================
+const VOZ44={t:0,cd:{},last:{},chase:0,calm:0,hpLow:false,lostT:0,hadChase:false,nextFam:150};
+// fam del personaje sin el "tu": "mi esposa y mi hija"
+const famMi44=()=>{const f=(CHARS[CHAR]&&CHARS[CHAR].fam)||'mi familia';return f.replace(/\btus\b/g,'mis').replace(/\btu\b/g,'mi');};
+function voz44(cat,lines,cd,force){const now=performance.now()/1000;if(!P||P.dead||state!=='play')return false;
+  if(!force&&(now-VOZ44.t<6||(VOZ44.cd[cat]||0)>now||thoughtQ.length>0))return false;
+  let L=lines.filter(l=>l!==VOZ44.last[cat]);if(!L.length)L=lines;const t=pick(L);VOZ44.last[cat]=t;VOZ44.cd[cat]=now+(cd||20);VOZ44.t=now;say(t,Math.min(4.5,2.2+t.length*.03));return true;}
+// ---- al matar: depende de quién era ----
+{const _kz=killZ;killZ=function(z,silent){const was=!z.dead;_kz(z,silent);if(!was||!P||P.dead)return;
+  const k=P.stats.kills,lk=z.look||{},T=z.type;
+  if(k===1){voz44('k1',['Lo maté… no, ya no era nadie. Ya no era nadie.','Nunca había… ya. Ya no era una persona.'],999,true);return;}
+  if(k===10||k===25||k===50){voz44('kn',['Ya perdí la cuenta… ¿cuántos van?','¿Cuántos más va a haber?','Ya ni tiemblo… eso me asusta más.'],60,true);return;}
+  if(z.dog){voz44('kdog',['Pobre animal… perdóname.','Era el perro de alguien…','Perdón, perro. Ya no eras tú.'],40);return;}
+  if(P.act&&P.act.type==='stealth'||silent){if(Math.random()<.6)voz44('ksil',['Shh… ya descansa.','Perdón. Ni te diste cuenta.','Ya, ya pasó. Descansa.'],30);return;}
+  if(T==='police'){voz44('kpol',CHAR==='policia'?['Perdóname, compañero…','Era de los nuestros… perdón.']:['Hasta los policías… ya no hay quién nos cuide.','Un policía… si ellos cayeron, ¿qué nos queda?'],45);return;}
+  if(T==='fireman'){voz44('kfire',CHAR==='bombero'?['Perdóname, hermano… eras de los nuestros.','Descansa, compañero. Yo sigo.']:['Un bombero… venía a ayudar y mira.'],45);return;}
+  if(T==='medic'){voz44('kmed',['Un paramédico… estos vinieron a salvarnos.','Perdón… usted venía a ayudar.'],45);return;}
+  if(T==='teacher'){voz44('ktea',CHAR==='maestro'?['Un colega… perdóname.','Era maestro… como yo.']:['Perdón, profe…'],45);return;}
+  if(T==='elder'){voz44('kold',lk.female?['Perdóneme, abuelita… ya no era usted.','Perdón, señora… Dios la tenga en su gloria.']:['Perdóneme, abuelo… ya no era usted.','Ni a los viejitos perdonó esto.'],35);return;}
+  if(T==='obese'){if(Math.random()<.5)voz44('kbig',['Uf… este sí aguantaba.','No caía… por fin.'],45);return;}
+  if(lk.female){if(Math.random()<.45)voz44('kfem',['Perdóneme, señora… pero ya no era humana.','Lo siento, señora. Ya no era usted.','Perdón… alguien la estaba esperando, ¿verdad?'],35);return;}
+  if(Math.random()<.3)voz44('kgen',['Uno menos.','Perdón, amigo. Ya no eras tú.','No me dejaste opción.','Ya no eras nadie… ya no.'],30);};}
+// ---- lo que pasa alrededor (una revisión por segundo) ----
+function vozTick44(dt){VOZ44.tk=(VOZ44.tk||0)-dt;if(VOZ44.tk>0)return;VOZ44.tk=1;if(!P||P.dead||state!=='play'||P.pk)return;
+  let ch=0,dogs=0,near=0;for(const z of zombies){if(z.dead||z.state==='dormant'||z.scripted)continue;const d=hyp(z.x-P.x,z.z-P.z);if(d<16)near++;if(z.state==='chase'&&d<15){ch++;if(z.dog)dogs++;}}
+  if(ch>=7)voz44('horde',['¡Dios mío, es una horda!','¡Son demasiados, son demasiados!','No… no, no, no. ¡Corre!'],45);
+  else if(ch>=4)voz44('many',['No puede ser… hay demasiados zombis.','¡Son muchísimos! Tengo que salir de aquí.','No voy a poder con todos… ¡muévete!','Esto se está llenando… no me puedo quedar.'],40);
+  if(dogs>0)voz44('dogs',['¿Perros? No, no, no…','¡Los perros también! Corriendo no les gano.','Perros… tengo que subirme a algo.'],60);
+  if(ch>0){VOZ44.hadChase=true;VOZ44.lostT=0;VOZ44.calm=0;}else if(VOZ44.hadChase){VOZ44.lostT++;if(VOZ44.lostT>=5){VOZ44.hadChase=false;if(!P.hidden)voz44('lost',['Creo que los perdí…','Ya no me siguen. Respira… respira.','Se fueron. Por ahora.'],45);}}
+  if(P.hidden&&near>0&&ch===0)voz44('hide',['No respires… no respires.','Quieto… ya se va.','Que no me oiga… que no me oiga.'],40);
+  if(P.hp<30&&!VOZ44.hpLow){VOZ44.hpLow=true;voz44('hp',['No aguanto mucho más… tengo que curarme.','Me duele todo… necesito vendarme.','Así no llego a casa… tengo que curarme.'],50);}else if(P.hp>55)VOZ44.hpLow=false;
+  // calma de verdad (nadie cerca un buen rato): a veces piensa en su familia
+  if(ch===0&&near===0){VOZ44.calm++;if(VOZ44.calm>=VOZ44.nextFam){VOZ44.calm=0;VOZ44.nextFam=120+Math.random()*90;const f=famMi44();
+      voz44('fam',['Aguanten… ya voy. Ya voy.','Ojalá hayan cerrado la puerta…','Tengo que llegar con '+f+'.','¿Y si ya no…? No. No pienses eso. Camina.','Ojalá alguien les haya avisado…'],100);}}else VOZ44.calm=Math.max(0,VOZ44.calm-3);}
+{const _hh=homeHints;homeHints=function(dt){_hh(dt);vozTick44(dt);};}
+// las de "voy bien / me estoy alejando": solo cuando cambia el rumbo, o muy de vez en cuando
+function hhOk44(tr){const now=performance.now()/1000;if(tr!==HH.tr44||now-(HH.st44||0)>90){HH.tr44=tr;HH.st44=now;return true;}return false;}
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
@@ -8427,7 +8589,7 @@ const ICAT=[['cortar','Para cortar · rápido'],['armas','Armas'],['fuego','Fueg
 renderImpro=function(){const host=$('eqP')&&$('eqP').parentNode;if(!host||!P)return;let box2=$('eqI');
   if(!box2){box2=document.createElement('div');box2.id='eqI';host.appendChild(box2);}
   let h=`<h3 style="margin-top:10px">Bolsillos</h3><div class="erow"><button class="eq" disabled><small>${P.bag?'Mochila':'Sin mochila'}</small>${invUsed()} / ${invCap()}</button>`;
-  if(P.inv)for(const k in P.inv)h+=k==='comida'?`<button class="eq" data-use="comida"><small>Tocar para comer</small>${MAT[k].n} ×${P.inv[k]}</button>`:`<button class="eq" disabled><small>${k==='encendedor'||k==='cerillos'?'Para prender':'Material'}</small>${MAT[k].n} ×${P.inv[k]}</button>`;
+  if(P.inv)for(const k in P.inv)h+=k==='comida'?`<button class="eq" data-use="comida"><small>Tocar para comer</small>${MAT[k].n} ×${P.inv[k]}</button>`:`<button class="eq" data-drop44="${k}"><small>${k==='encendedor'||k==='cerillos'?'Para prender':'Material'} · tocar = tirar 1</small>${MAT[k].n} ×${P.inv[k]}</button>`;
   if(P.vendas)h+=`<button class="eq" disabled><small>▼ para usar</small>Vendas ×${P.vendas}</button>`;if(P.tape)h+=`<button class="eq" disabled><small>Material</small>Cinta plateada (${tapeN()})</button>`;
   if(P.shield)h+=`<button class="eq" disabled><small>Brazo izquierdo</small>Escudo ${Math.round(P.shield.hp/P.shield.max*100)}%</button>`;if(P.armG>0)h+=`<button class="eq" disabled><small>Antebrazos</small>Protector (${P.armG})</button>`;
   if(P.legG>0)h+=`<button class="eq" disabled><small>Espinillas</small>Espinilleras (${P.legG})</button>`;if(P.crutch)h+=`<button class="eq" disabled><small>Para caminar</small>${P.crutch.n}</button>`;
