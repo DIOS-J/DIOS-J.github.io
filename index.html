@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.3.5</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.5</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -2648,8 +2648,8 @@ function updatePlayer(dt){
   else if(consume('swap')){if(P.off){if(P.taped.izq)say('La izquierda tiene la hoja amarrada.',2);else toggleDual();}else if((P.alt||P.weapon==='chair')&&!P.act){P.act={type:'swap',t:0,dur:.45};setTimeout(()=>showSel('w'),470);}else showSel('w');}
   if(slicks.length&&!P.air&&!P.act&&hyp(P.vx,P.vz)>4.3&&inSlick(P.x,P.z)){P.act={type:'stagger',t:0,dur:.9};P.hp-=3;P.stats.dmg+=3;hurtFx();popText('¡Me resbalé!');P.vx*=.3;P.vz*=.3;}
   // sobre una mesa o barra: entre varios la sacuden hasta tirarte
-  if(P.y>.45&&!P.air&&!P.dead){let n=0,nz=null;for(const z of zombies){if(z.dead||z.state!=='chase'||z.fall>0||z.downed)continue;if(hyp(z.x-P.x,z.z-P.z)<1.7){n++;nz=z;}}
-    P.wob=Math.max(0,(P.wob||0)+(n>=2?dt*(n-1)*.6:-dt*.6));if(P.wob>.2){shake=Math.max(shake,.04+P.wob*.05);hint('¡Están sacudiendo la mesa!',2,'hwob');}
+  if(P.y>.45&&!P.air&&!P.dead){let n=0,nz=null;const S44w=typeof surf44==='function'?surf44():null,hv44=!!(S44w&&S44w.car);for(const z of zombies){if(z.dead||z.dog||z.state!=='chase'||z.fall>0||z.downed||z.cl44||z.up44||P.y-zY(z)<.45)continue;if(hyp(z.x-P.x,z.z-P.z)<1.7){n++;nz=z;}}
+    P.wob=Math.max(0,(P.wob||0)+(n>=(hv44?3:2)?dt*(n-(hv44?2:1))*(hv44?.35:.6):-dt*.6));if(P.wob>.2){shake=Math.max(shake,.04+P.wob*.05);hint(hv44?'¡Están meciendo el coche!':'¡Están sacudiendo la mesa!',2,'hwob');}
     if(P.wob>1.7&&nz)pullDown(nz,'¡Perdiste el equilibrio!');}else P.wob=0;
   // mirada hacia el enemigo más cercano
   {const lt=aimTarget(P.yaw,7,2.2),want=lt?angDiff(Math.atan2(lt.x-P.x,lt.z-P.z),P.yaw):0;P.lookYaw=lerp(P.lookYaw,want,1-Math.exp(-8*dt));}
@@ -2782,7 +2782,7 @@ function updateZombie(z,dt){
     if(z.gasp>0){z.gasp-=dt;speed=0;z.atkCd=Math.max(z.atkCd,.4);}}
   // Ataque
   if(z.state==='chase'&&!P.hidden&&!P.dead){
-    const onF=P.y>.45&&!P.air,reach=z.downed?1.05:onF?1.55:1.45;if(onF&&z.atkCd>1.1)z.atkCd=1.1;
+    const onF=P.y-zY(z)>.45&&!P.air,reach=z.downed?1.05:onF?1.55:1.45;if(onF&&z.atkCd>1.1)z.atkCd=1.1;
     if(z.atk==='none'&&z.stun<=0&&z.knock<=0&&z.fall<=0&&z.rise<=0&&z.atkCd<=0&&d<reach&&LOS(z.x,z.z,P.x,P.z)&&reach44(z.x,z.z,P.x,P.z,zY(z))&&!(P.act&&P.act.type==='grabbed'&&P.act.by===z)){const gr=P.act&&P.act.type==='grabbed';z.atk='windup';z.atkT=0;atkBusy++;
       z.akind=gr||z.downed?'swipe':(z.type==='runner'&&d>1.15&&Math.random()<.5)?'tackle':Math.random()<((z.armOff||0)>0?.85:.5)?'swipe':'grab';z.windK=z.akind==='swipe'?.62:z.akind==='tackle'?.8:1;}
     if(z.atk==='windup'){z.atkT+=dt;z.yaw+=angDiff(toP,z.yaw)*Math.min(1,dt*6);if(z.atkT>=z.wind*(z.downed?1.3:1)*(z.windK||1)){z.atk='lunge';z.atkT=0;zStrike(z,d,toP);}}
@@ -2874,10 +2874,10 @@ function pullDown(z,why){const ang=Math.atan2(P.x-z.x,P.z-z.z),g0=terrH(z.x,z.z,
   P.x=z.x+Math.sin(ang)*.62;P.z=z.z+Math.cos(ang)*.62;collideP();P.yaw=ang+Math.PI;P.crouch=false;P.wob=0;P.chain='';
   P.act={type:'stagger',t:0,dur:.8};P.hp-=7;P.stats.dmg+=7;hurtFx();shake=.35;sfx('thud',.75);popText(why);buzz(60);
   if(z.atk!=null){z.atk='recover';z.atkT=0;z.atkCd=.8;}say('No me puedo quedar arriba… me jalan de los pies.',3,'ankle');}
-function zStrike(z,d,toP){if(P.hidden||P.dead||!LOS(z.x,z.z,P.x,P.z))return;if(P.y-zY(z)>1.75||zY(z)-P.y>1.3)return;
-  const onF=P.y>.45&&!P.air,rm=onF?1.05:P.y>.45?.6:1;
+function zStrike(z,d,toP){if(P.hidden||P.dead||!LOS(z.x,z.z,P.x,P.z))return;if(P.y-zY(z)>1.0||zY(z)-P.y>1.3)return;
+  const onF=P.y-zY(z)>.45&&!P.air,rm=onF?1.05:P.y>.45?.6:1;
   if(d>(z.downed?1.25:1.8)*rm||Math.abs(angDiff(toP,z.yaw))>.9)return;
-  if(P.iframe>0||(P.y>.55&&!onF)){popText('Esquivado');return;}
+  if(P.iframe>0||(P.y-zY(z)>.55&&!onF)){popText('Esquivado');return;}
   if(P.act&&P.act.type==='grabbed'){if(P.act.by!==z)scratchHit(z,true);return;}
   if(onF){if(P.blocking&&P.blockT<.25){z.stun=1.3;z.atk='none';sfx('thud',.6);popText('¡Pisotón a la mano!');hitstop=.06;return;}pullDown(z,'¡Te jaló del tobillo!');return;}
   if(P.act&&P.act.type==='grabbed')return;
@@ -3428,7 +3428,7 @@ function lampAt(x,z,dx,dz,on,white){const ch=CHK(x,z),L=ch.V;PTR=.5;L.push(pt(G.
   ccol(x-.13,z-.13,x+.13,z+.13,5.2,{sight:false,nogrid:false});}
 function treeAt(x,z,big){const L=CHK(x,z).V,s=big?cr(1.2,1.6):cr(.85,1.15);PTR=.9;L.push(pt(G.cyl,0x3a2a1c,x,1.3*s,z,.14*s,2.6*s,.14*s));
   const gc=[0x1c2a16,0x223318,0x182414];for(let k=0;k<4;k++)L.push(pt(G.sphLo,cpick(gc),x+cr(-.7,.7)*s,(2.7+cr(0,1.2))*s,z+cr(-.7,.7)*s,cr(.9,1.4)*s,cr(.75,1.1)*s,cr(.9,1.4)*s));PTR=.8;
-  ccol(x-.2*s,z-.2*s,x+.2*s,z+.2*s,2.4,{sight:false});}
+  ccol(x-.2*s,z-.2*s,x+.2*s,z+.2*s,2.4,{sight:false,tree:true,noClimb:true});}
 function poleAt(x,z){const L=CHK(x,z).V;PTR=.9;L.push(pt(G.cyl,0x4a3a2a,x,4,z,.13,8,.13),pt(G.box,0x4a3a2a,x,7.6,z,1.6,.1,.1),pt(G.cyl,0x3a3a3a,x+.5,7.3,z,.12,.35,.12));PTR=.8;
   ccol(x-.15,z-.15,x+.15,z+.15,8,{sight:false});}
 function cableBetween(ax,az,bx,bz){const L=CHK((ax+bx)/2,(az+bz)/2).V,len=hyp(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
@@ -6218,7 +6218,7 @@ treeAt=function(x,z,big){burn41(29);const ch=CHK(x,z),L=ch.V,k=ch.kind,t=colTipo
   else if(t==='fracc')sty=q<.45?'ficus':q<.85?'fresno':'laurel';
   else sty=q<.36?'fresno':q<.7?'laurel':q<.84?'ficus':'seco';
   const white=sty==='ficus'?(k!=='parque'&&h41(x,z,7)<.85):(t==='popular'||t==='barrio'||k==='escuela')&&h41(x,z,7)<.45;
-  treeShape(L,x,z,sty,s,big,white);ccol(x-.2*s,z-.2*s,x+.2*s,z+.2*s,2.4,{sight:false});};
+  treeShape(L,x,z,sty,s,big,white);ccol(x-.2*s,z-.2*s,x+.2*s,z+.2*s,2.4,{sight:false,tree:true,noClimb:true});};
 // palmera de abanico (las de los bulevares): tronco con anillos, faldón de pencas secas y la corona
 function palmShape(L,x,z,hh,lean,la){const q=h41(x,z,8),tx=x+Math.sin(la)*lean*hh,tz=z+Math.cos(la)*lean*hh;
   withF((px,py)=>{const m=(.8+.2*Math.sin(py*22))*clamp(.6+py*1.2,.6,1);_pf[0]*=m;_pf[1]*=m;_pf[2]*=m;},()=>{PTR=.95;
@@ -7177,7 +7177,7 @@ function updateDog(z,dt){const h=z.h;z.stun-=dt;z.atkCd-=dt;z.flash-=dt;z.heardT
   if(z.state==='chase'&&!busy&&!P.hidden&&!P.dead){
     if(z.atk==='none'&&z.atkCd<=0&&d<1.5&&LOS(z.x,z.z,P.x,P.z)){z.atk='windup';z.atkT=0;}
     if(z.atk==='windup'){z.atkT+=dt;speed=0;z.yaw+=angDiff(toP,z.yaw)*Math.min(1,dt*10);if(z.atkT>.32){z.atk='lunge';z.atkT=0;z.vx=Math.sin(z.yaw)*6;z.vz=Math.cos(z.yaw)*6;
-      if(d<1.9&&Math.abs(angDiff(toP,z.yaw))<.8){if(P.iframe>0||P.air)popText('Esquivado');
+      if(d<1.9&&P.y-zY(z)<=.9&&Math.abs(angDiff(toP,z.yaw))<.8){if(P.iframe>0||P.air)popText('Esquivado');
         else if(P.blocking&&Math.abs(angDiff(Math.atan2(z.x-P.x,z.z-P.z),P.yaw))<1.2){z.vx=-z.vx*.6;z.vz=-z.vz*.6;z.stun=.9;sfx('thud',.5);popText('Bloqueado');}
         else if(guardSaves(z,true)){}else{const dm=Math.round(rnd(6,9));P.hp-=dm;P.stats.dmg+=dm;hurtFx();bloodyPlayer(.01);burst(P.x,.5,P.z,6,0x8a0b0b,1.1);sfx('bite',.8);popText('¡Mordida en la pierna!');
           if(!P.bleeding&&Math.random()<.35){P.bleeding=true;say('Me mordió la pierna… estoy sangrando.',2.5,'dogbleed');}
@@ -8106,6 +8106,98 @@ function mantle44(m,air){const dur=m.over?.6:(air?.3:.42)+.2*m.dh;P.yaw=Math.ata
 if(typeof LPOOL!=='undefined'&&!LPOOL.length){LPOOL.push(alleyL,streetLight,winLight,plight(0xffb070,0,12,0,-50,0));for(const l of LPOOL)l.userData.tgt=null;}
 
 // =====================================================================
+//  v4.3.2 COCHES CON SU FORMA Y TREPAR DE VERDAD
+//   · El coche ya no es un bloque de 1.3 m: cofre, cabina (techo) y cajuela con su altura.
+//     Saltando corriendo de frente o por detrás caes en el cofre o la cajuela; el techo es trepando
+//     (o saltando desde el cofre). Pickup: cofre, cabina y caja; camioneta: cofre y caja alta.
+//   · Trepar por fases: manos al borde, impulso, rodilla arriba y pararse; bardas altas colgándose y
+//     jalándose; bardas delgadas brincándolas con apoyo; árboles abrazando el tronco; escaleras mano-pie.
+// =====================================================================
+const CARSEG44={sedan:[[2.2,.72,.8],[.72,-.98,1.24],[-.98,-2.2,.82]],pickup:[[2.45,1.0,.96],[1.0,-.36,1.46],[-.36,-2.47,1.04]],
+  van:[[2.5,1.55,1.0],[1.55,-2.5,1.82]]};
+CARSEG44.taxi=CARSEG44.sedan;CARSEG44.police=[[2.2,.72,.8],[.72,-.98,1.27],[-.98,-2.2,.82]];CARSEG44.combi=CARSEG44.van;CARSEG44.ambu=[[2.5,1.55,1.0],[1.55,-2.5,1.86]];
+function carSegs44(car){const S=CARSEG44[car.kind];if(!S||!car.c||car.cs)return;const C=carParts(car.kind),w=C.wid/2*.92,s=Math.sin(car.yaw),c=Math.cos(car.yaw);car.cs=[];
+  for(const[f,b,h]of S){let x1=1e9,x2=-1e9,z1=1e9,z2=-1e9;
+    for(const lx of[-w,w])for(const lz of[f*.96,b*.96]){const X=car.x+lx*c+lz*s,Z=car.z-lx*s+lz*c;x1=Math.min(x1,X);x2=Math.max(x2,X);z1=Math.min(z1,Z);z2=Math.max(z2,Z);}
+    car.cs.push(ccol(x1,z1,x2,z2,h,{id:'car',car,seg:h>1.1?'cab':'low',sight:h>1.3}));}
+  car.c.gridOnly=true;}
+{const _ca=carAt;carAt=function(){const car=_ca.apply(this,arguments);try{if(car)carSegs44(car);}catch(e){}return car;};}
+carByCol=function(c){return c&&c.car||CITY.cars.find(o=>o.c===c);};
+{const _mv=carMoveTo;carMoveTo=function(car,x,z){const dx=x-car.x,dz=z-car.z;_mv(car,x,z);if(car.cs)for(const q of car.cs){q.x1+=dx;q.x2+=dx;q.z1+=dz;q.z2+=dz;}};}
+carFree=function(car,x,z){const c=car.c,hx=(c.x2-c.x1)/2,hz=(c.z2-c.z1)/2;for(const o of qCols(x-hx,z-hz,x+hx,z+hz)){if(o===c||o.car===car||o.h<.25||o.gridOnly)continue;if(x+hx>o.x1&&x-hx<o.x2&&z+hz>o.z1&&z-hz<o.z2)return false;}
+  for(const zz of zombies)if(!zz.dead&&Math.abs(zz.x-x)<hx+.2&&Math.abs(zz.z-z)<hz+.2&&zz.fall<=0&&!zz.downed)return false;return true;};
+if(typeof shiftCar42==='function'){const _sh=shiftCar42;shiftCar42=function(c,car,dx,dz,dy){const L=car.cs;_sh(c,car,dx,dz,dy);if(!L)return;
+  if((dy||0)<0){for(const q of L)colDel41(q);car.cs=null;}else for(const q of L){q.x1+=dx;q.x2+=dx;q.z1+=dz;q.z2+=dz;}};}
+// de dónde saltó: desde el piso no se alcanza el techo de un coche de un brinco (sí desde el cofre)
+{const _dj=doJump;doJump=function(){P.jy44=P.y;return _dj();};}
+
+// ---------------------------------------------------------------------
+//  TREPAR POR FASES
+// ---------------------------------------------------------------------
+const STAND44=Object.assign(Object.fromEntries(PF.map(k=>[k,0])),mk({sp:[.04,0],nk:[-.06,0],aR:[.06,0,.1],eR:-.18,gR:.35,aL:[.06,0,.1],eL:-.18,gL:.35,kR:.04,kL:.04}));
+const ss44c=t=>t*t*(3-2*t);
+function kfPose44(K,u){let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],t=ss44c(clamp((u-a[0])/Math.max(1e-4,b[0]-a[0]),0,1)),o={};
+  for(const f of PF){const va=a[1][f]!=null?a[1][f]:STAND44[f],vb=b[1][f]!=null?b[1][f]:STAND44[f];o[f]=va+(vb-va)*t;}return o;}
+function kfPath44(K,u){let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],t=ss44c(clamp((u-a[0])/Math.max(1e-4,b[0]-a[0]),0,1));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+const P44=o=>mk(o);
+// poses clave (la cadera queda a HIPY+by sobre el origen del cuerpo)
+const CL44={
+  reach:P44({bd:[.32,0,-.1],sp:[.2,0],ch:[.15,0],nk:[-.35,0],aR:[-1.15,0,.12],eR:-.25,gR:.2,aL:[-1.15,0,.12],eL:-.25,gL:.2,lgR:[-.5,0,.06],kR:.85,fR:.3,lgL:[-.5,0,.06],kL:.85,fL:.3}),
+  press:P44({bd:[.72,0,0],sp:[.28,0],ch:[.22,0],nk:[-.55,0],aR:[.55,0,.16],eR:-1.25,gR:.1,aL:[.55,0,.16],eL:-1.25,gL:.1,lgR:[-1.05,0,.1],kR:1.75,fR:.45,lgL:[-.55,0,.08],kL:1.35,fL:.35}),
+  knee:P44({bd:[.5,0,0],sp:[.18,0],ch:[.12,0],nk:[-.45,0],aR:[.42,0,.18],eR:-.35,gR:.1,aL:[.42,0,.18],eL:-.35,gL:.1,lgR:[-1.95,0,.12],kR:2.35,fR:.5,lgL:[.15,0,.05],kL:.55,fL:.2}),
+  rise:P44({bd:[.32,0,-.18],sp:[.15,0],ch:[.08,0],nk:[-.25,0],aR:[-.45,0,.25],eR:-.5,aL:[-.35,0,.25],eL:-.5,lgR:[-1.05,0,.08],kR:1.55,fR:.2,lgL:[-.45,0,.06],kL:1.05,fL:.3}),
+  hang:P44({bd:[.05,0,0],sp:[-.05,0],ch:[-.1,0],nk:[-.5,0],aR:[-3.0,0,.18],eR:-.1,gR:.1,aL:[-3.0,0,.18],eL:-.1,gL:.1,lgR:[-.15,0,.05],kR:.35,fR:.35,lgL:[.05,0,.05],kL:.25,fL:.35}),
+  pull:P44({bd:[.12,0,0],sp:[.05,0],ch:[.0,0],nk:[-.45,0],aR:[-1.0,0,.35],eR:-2.2,gR:.1,aL:[-1.0,0,.35],eL:-2.2,gL:.1,lgR:[-.8,0,.08],kR:1.5,fR:.4,lgL:[-.2,0,.05],kL:.9,fL:.35}),
+  jump:P44({bd:[.1,0,0],nk:[-.45,0],aR:[-2.7,0,.15],eR:-.25,aL:[-2.7,0,.15],eL:-.25,lgR:[-.25,0,.05],kR:.4,fR:.4,lgL:[-.1,0,.05],kL:.3,fL:.4}),
+  vaultUp:P44({bd:[.55,0,0],sp:[.2,0],ch:[.15,0],nk:[-.4,0],aR:[-.2,0,.2],eR:-.4,aL:[.4,0,.2],eL:-.3,lgR:[-1.35,0,.55],kR:1.9,fR:.4,lgL:[-1.2,0,.6],kL:1.8,fL:.4}),
+  vaultOver:P44({bd:[.35,.35,0],sp:[.1,0],ch:[.1,0],nk:[-.3,0],aR:[.3,0,.3],eR:-.2,aL:[-.8,0,.5],eL:-.3,lgR:[-.9,0,.85],kR:1.2,fR:.3,lgL:[-.8,0,.9],kL:1.1,fL:.3}),
+  land:P44({bd:[.25,0,-.2],sp:[.12,0],nk:[-.2,0],aR:[-.6,0,.35],eR:-.6,aL:[-.6,0,.35],eL:-.6,lgR:[-.7,0,.06],kR:1.2,fR:.3,lgL:[-.55,0,.06],kL:1.1,fL:.3}),
+  hug:P44({bd:[.08,0,0],sp:[.06,0],nk:[-.35,0],aR:[-1.45,-.35,-.25],eR:-1.55,gR:.85,aL:[-1.45,-.35,-.25],eL:-1.55,gL:.85,lgR:[-.35,0,.25],kR:.6,fR:.3,lgL:[-.35,0,.25],kL:.6,fL:.3}),
+  hugUp:P44({bd:[.05,0,0],sp:[.04,0],nk:[-.5,0],aR:[-2.3,-.3,-.2],eR:-.9,gR:.85,aL:[-2.3,-.3,-.2],eL:-.9,gL:.85,lgR:[-1.35,0,.35],kR:1.9,fR:.4,lgL:[-1.3,0,.35],kL:1.85,fL:.4}),
+  perch:P44({bd:[.15,0,-.35],sp:[.15,0],nk:[-.2,0],aR:[-1.2,-.3,-.15],eR:-1.3,gR:.85,aL:[-.4,0,.3],eL:-.6,lgR:[-1.1,0,.2],kR:1.9,fR:.3,lgL:[-.6,0,.15],kL:1.4,fL:.3})};
+// arma el plan (pose y camino) de cada trepada
+function plan44(a){const G=a.y0,E=a.top,H=E-G,S=hyp(a.lx-a.x0,a.lz-a.z0)||.01,de=clamp(a.de!=null?a.de:Math.min(.6,S*.5),0,1.2),HY=HIPY;
+  a.fx=(a.lx-a.x0)/S;a.fz=(a.lz-a.z0)/S;const near=Math.max(0,de-.38);let path,pose;
+  if(a.tree){const steps=3,top=E-.95;path=[[0,0,G],[.12,Math.max(0,de-.3),G+.1]];pose=[[0,STAND44],[.12,CL44.hug]];
+    for(let k=0;k<steps;k++){const u0=.12+k*.22,y0=G+.1+(top-G-.1)*k/steps,y1=G+.1+(top-G-.1)*(k+1)/steps;
+      path.push([u0+.1,Math.max(0,de-.3),y0+.05],[u0+.22,Math.max(0,de-.3),y1]);pose.push([u0+.1,CL44.hugUp],[u0+.22,CL44.hug]);}
+    path.push([.9,de-.1,E-.55],[1,S,E]);pose.push([.9,CL44.pull],[1,CL44.perch]);a.endPose=CL44.perch;}
+  else if(a.lad){const n=Math.max(2,Math.round(Math.abs(H)/.32));a.cyc=n;path=a.down?[[0,0,G],[.12,.25,G-.1],[.9,S-.1,E+.2],[1,S,E]]:[[0,0,G],[.85,0,E-.9],[1,S,E]];pose=null;}
+  else if(a.over){const hi=H>1.35;
+    if(!hi){path=[[0,0,G],[.2,near,G],[.5,de+.05,E+.32-HY],[.72,de+.45,E+.1-HY],[1,S,E-.35-HY*.25]];
+      pose=[[0,STAND44],[.2,CL44.reach],[.5,CL44.vaultUp],[.72,CL44.vaultOver],[1,CL44.land]];}
+    else{path=[[0,0,G],[.12,near,G],[.25,de-.25,Math.max(G,E-1.12-HY)],[.5,de-.2,E-.45-HY],[.66,de,E+.2-HY],[.82,de+.35,E+.15-HY],[1,S,E-.4-HY*.3]];
+      pose=[[0,STAND44],[.12,CL44.jump],[.25,CL44.hang],[.5,CL44.pull],[.66,CL44.press],[.82,CL44.vaultOver],[1,CL44.land]];}}
+  else if(a.air){path=[[0,0,G],[.35,Math.max(0,de-.2),Math.max(G,E+.15-HY)],[.68,de+.15,E+.3-HY],[1,S,E]];
+    pose=[[0,CL44.jump],[.35,CL44.press],[.68,CL44.knee],[.86,CL44.rise],[1,STAND44]];}
+  else if(H>1.35){path=[[0,0,G],[.12,near,G],[.26,de-.3,Math.max(G,E-1.12-HY)],[.52,de-.25,E-.45-HY],[.7,de-.2,E+.18-HY],[.84,de+.15,E+.3-HY],[.93,de+.4,E-.06],[1,S,E]];
+    pose=[[0,STAND44],[.12,CL44.jump],[.26,CL44.hang],[.52,CL44.pull],[.7,CL44.press],[.84,CL44.knee],[.93,CL44.rise],[1,STAND44]];}
+  else{path=[[0,0,G],[.2,near,G],[.48,de-.22,E+.16-HY],[.72,de+.12,E+.3-HY],[.88,de+.4,E-.05],[1,S,E]];
+    pose=[[0,STAND44],[.2,CL44.reach],[.48,CL44.press],[.72,CL44.knee],[.88,CL44.rise],[1,STAND44]];}
+  a.k44={path,pose};}
+// duración según lo alto (antes era casi instantáneo y parecía escalera invisible)
+function climbDur44(a){const H=a.top-a.y0;if(a.lad)return Math.max(1.1,.5+Math.abs(H)*.42);if(a.tree)return 2.4;if(a.air)return .45+.3*Math.max(0,H);
+  if(a.over)return H>1.35?1.35+.2*H:.75;return H>1.35?.85+.38*H:.6+.32*H;}
+function prep44(a,c){if(!a)return;const ex=c?clamp(a.x0,c.x1,c.x2):null,ez=c?clamp(a.z0,c.z1,c.z2):null;if(c)a.de=hyp(ex-a.x0,ez-a.z0);
+  if(c&&c.tree){a.tree=1;a.over=false;const dx=a.lx-a.x0,dz=a.lz-a.z0,l=hyp(dx,dz)||1;const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;a.lx=cx+dx/l*.05;a.lz=cz+dz/l*.05;a.top=(c.br||2.45)+.02;}
+  a.dur=climbDur44(a);plan44(a);}
+{const _sc=startClimb;startClimb=function(ct){_sc(ct);try{if(P.act&&P.act.type==='climb')prep44(P.act,ct.c);}catch(e){}};}
+{const _ml=mantle44;mantle44=function(m,air){_ml(m,air);try{if(P.act&&P.act.type==='climb'){if(air)P.act.air=1;prep44(P.act,m.c);}}catch(e){}};}
+{const _cl=climbLadder;climbLadder=function(L,up){_cl(L,up);try{if(P.act&&P.act.type==='climb'){P.act.lad=1;if(!up){P.act.y0=P.y;}prep44(P.act,null);}}catch(e){}};}
+{const _cs=climbStep;climbStep=function(a,dt){if(!a.k44)return _cs(a,dt);const u=clamp(a.t/a.dur,0,1);P.vy=0;P.air=false;
+  if(a.lad){const s=kfPath44(a.k44.path,u);P.y=s[1];if(u>.85){const k=(u-.85)/.15;P.x=a.x0+a.fx*s[0];P.z=a.z0+a.fz*s[0];}return;}
+  const s=kfPath44(a.k44.path,u);P.x=a.x0+a.fx*s[0];P.z=a.z0+a.fz*s[0];P.y=s[1];};}
+// mientras trepa, el cuerpo pasa por encima de la orilla: no lo empujes hacia afuera
+{const _cp=collideP;collideP=function(){if(P.act&&P.act.type==='climb'&&P.act.k44)return;return _cp();};}
+{const _tp=targetPose;targetPose=function(dt){const T=_tp(dt),a=P.act;if(!a||a.type!=='climb'||!a.k44)return T;const u=clamp(a.t/a.dur,0,1);let o;
+  if(a.lad){const ph=u*a.cyc*Math.PI*(a.down?-1:1),s=Math.sin(ph);
+    o=Object.assign({},STAND44,P44({bd:[.06,0,0],nk:[-.4,0],aR:[-2.45+s*.45,0,.18],eR:-.6-Math.max(0,-s)*.6,gR:.9,aL:[-2.45-s*.45,0,.18],eL:-.6-Math.max(0,s)*.6,gL:.9,
+      lgR:[-.75-Math.max(0,s)*.7,0,.08],kR:.9+Math.max(0,s)*.9,fR:.3,lgL:[-.75-Math.max(0,-s)*.7,0,.08],kL:.9+Math.max(0,-s)*.9,fL:.3}));
+    if(u>.85){const k=(u-.85)/.15;for(const f of PF)o[f]=o[f]+(CL44.knee[f]!=null?CL44.knee[f]-o[f]:0)*k*(1-k)*2+(STAND44[f]-o[f])*k*k;}}
+  else o=kfPose44(a.k44.pose,u);
+  for(const f of PF)T[f]=o[f];T.direct=true;return T;};}
+
+// =====================================================================
 //  v4.3.3 · arreglos de lo que reportaste jugando
 //  - sigilo: por la espalda, agachado y despacio, el zombi no "te siente" hasta que lo tocas
 //  - el siseo de lluvia solo suena junto a la lluvia (ya no es estática en toda la ciudad)
@@ -8356,12 +8448,95 @@ rgCollide=function(R,i){const p=R.p,q=R.q,r=RG_R[i],k=i*3;let x=p[k],y=p[k+1],zz
   for(const c of R.cols){const X1=c.x1-r,X2=c.x2+r,Z1=c.z1-r,Z2=c.z2+r,H=c.h+r;if(x<=X1||x>=X2||zz<=Z1||zz>=Z2||y>=H)continue;
     if(oy>=H-.001){y=H;touch=true;continue;}
     if(ox<=X1){x=X1;continue;}if(ox>=X2){x=X2;continue;}if(oz<=Z1){zz=Z1;continue;}if(oz>=Z2){zz=Z2;continue;}
-    const l=x-X1,rr=X2-x,b=zz-Z1,f=Z2-zz,up=H-y,m=Math.min(l,rr,b,f,up);
-    if(m===up){y=H;touch=true;}else if(m===l)x=X1;else if(m===rr)x=X2;else if(m===b)zz=Z1;else zz=Z2;}
+    const l=x-X1,rr=X2-x,b=zz-Z1,f=Z2-zz,up=H-y,m=Math.min(l,rr,b,f,up),px=x,py=y,pz=zz;
+    if(m===up){y=H;touch=true;}else if(m===l)x=X1;else if(m===rr)x=X2;else if(m===b)zz=Z1;else zz=Z2;
+    // ya estaba adentro: se saca sin darle velocidad (si no, sale disparado decenas de metros)
+    q[k]+=x-px;q[k+1]+=y-py;q[k+2]+=zz-pz;}
   p[k]=x;p[k+1]=y;p[k+2]=zz;
   if(touch){q[k]=x-(x-q[k])*.6;q[k+2]=zz-(zz-q[k+2])*.6;if(q[k+1]<y)q[k+1]=y-(y-q[k+1])*.3;}};
 // la lista de paredes cercanas se renueva en cuanto el cuerpo se mueve un metro (antes cada 0.4 s: uno lanzado rápido salía de la lista)
-{const _s=rgStep;rgStep=function(z,dt){const R=z.rag;if(R&&!R.asleep){const p=R.p;if(R.cx44==null||Math.abs(p[0]-R.cx44)+Math.abs(p[2]-R.cz44)>1){rgCols(R,p[0],p[2]);R.cx44=p[0];R.cz44=p[2];}}_s(z,dt);};}
+{const _s=rgStep;rgStep=function(z,dt){const R=z.rag;if(R&&!R.asleep){const p=R.p;if(R.cx44==null||Math.abs(p[0]-R.cx44)+Math.abs(p[2]-R.cz44)>1){rgCols(R,p[0],p[2]);R.cx44=p[0];R.cz44=p[2];}}_s(z,dt);
+  // ninguna parte del cuerpo va a más de 16 m/s
+  if(R&&!R.asleep){const n=Math.min(6,Math.max(1,Math.ceil(dt/.0085))),mx=16*dt/n,p=R.p,q=R.q;for(let i=0;i<45;i+=3){const dx=p[i]-q[i],dy=p[i+1]-q[i+1],dz=p[i+2]-q[i+2],L=Math.hypot(dx,dy,dz);if(L>mx){const k=mx/L;q[i]=p[i]-dx*k;q[i+1]=p[i+1]-dy*k;q[i+2]=p[i+2]-dz*k;}}}};}
+// red de seguridad: un cuerpo lanzado nunca termina del otro lado de una pared respecto a donde empezó
+{const _sr=startRagdoll;startRagdoll=function(z){const ok=_sr.apply(this,arguments);
+  // el muñeco siempre empieza donde está el zombi (si la malla venía de otro lado, se trae completa sin darle velocidad)
+  if(ok&&z.rag){const p=z.rag.p,q=z.rag.q,dx=z.x-p[0],dz=z.z-p[2];if(dx*dx+dz*dz>2.25){for(let i=0;i<45;i+=3){p[i]+=dx;q[i]+=dx;p[i+2]+=dz;q[i+2]+=dz;}rgCols(z.rag,p[0],p[2]);z.rag.cx44=null;}}
+  if(ok)z.rg0={x:z.x,z:z.z};return ok;};}
+{const _re=rgEnd;rgEnd=function(z){const r=_re.apply(this,arguments);try{const o=z.rg0;z.rg0=null;if(o&&!z.dead){const dx=z.x-o.x,dz=z.z-o.z,L=hyp(dx,dz);
+  if(L>.05){const w=wallHit(o.x,o.z,dx/L,dz/L,L+.35);if(w&&w.t<L+.3){const b=Math.max(0,w.t-.45);z.x=o.x+dx/L*b;z.z=o.z+dz/L*b;collide(z,.3);if(z.h)z.h.g.position.set(z.x,z.yo||0,z.z);}}}}catch(e){}return r;};}
+// cuerpo con piel (SkinnedMesh): su esfera de visibilidad está fija en el origen del modelo; durante el muñeco de trapo
+// el modelo se pone en (0,0,0) y los huesos van en coordenadas del mundo → Three.js creía que estaba fuera de cámara y no lo dibujaba
+// (solo se veía la cabeza flotando). Mientras es muñeco, el cuerpo no se descarta por esa prueba.
+function skinCull44(h,on){if(!h||!h.g)return;h.g.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=on;});}
+{const _sr=startRagdoll;startRagdoll=function(z){const ok=_sr.apply(this,arguments);if(ok&&z&&z.h)skinCull44(z.h,false);return ok;};}
+{const _re=rgEnd;rgEnd=function(z){const h=z&&z.h;const r=_re.apply(this,arguments);if(h&&z.h===h&&!z.rag)skinCull44(h,true);return r;};}
+
+// =====================================================================
+//  v4.5 · ARRIBA DE ALGO (techo de un coche, contenedor, barda baja): perros y zombis
+//  - Perro: muerde hasta 0.9 m de altura (en el cofre sí te alcanza; en el techo no). Abajo brinca y ladra.
+//  - Zombi: te jala del tobillo hasta 1.0 m. Más alto (hasta 1.6 m) se trepa: manos a la orilla, se jala y se para.
+//    Cada uno por su lado y máximo 3 a la vez. Lo más alto (camioneta, bardas, azoteas) no lo pueden trepar.
+//  - Mientras trepa, cualquier golpe o patada lo tumba. Ya arriba, una patada o un golpe fuerte lo avienta abajo.
+// =====================================================================
+const UP44={max:3,said:0};
+// lo que el jugador pisa (la caja cuya altura es la de sus pies)
+function surf44(){if(!P||P.air||P.y<.45)return null;let best=null;for(const c of qCols(P.x-.05,P.z-.05,P.x+.05,P.z+.05)){if(c.gridOnly||c.zonly||c.noClimb)continue;
+  if(P.x>=c.x1-.05&&P.x<=c.x2+.05&&P.z>=c.z1-.05&&P.z<=c.z2+.05&&Math.abs(c.h-P.y)<.15&&(!best||c.h>best.h))best=c;}return best;}
+function cap44(S){return clamp(Math.round((S.x2-S.x1)*(S.z2-S.z1)/1.1),1,3);}
+function standN44(S){let n=0;for(const o of zombies)if(!o.dead&&o.up44&&o.up44.S===S)n++;return n;}
+const key44=S=>S.car||S;
+function same44(S){const c=surf44();return !!c&&(c===S||(!!S.car&&c.car===S.car));}
+function upN44(S){const k=key44(S);let n=0;for(const o of zombies)if(!o.dead&&((o.cl44&&key44(o.cl44.S)===k)||(o.up44&&key44(o.up44.S)===k)))n++;return n;}
+// a qué parte se sube: a donde estás tú (si te quedas a más de 1 m sobre él) o a un escalón más bajo del mismo coche (cofre, cajuela)
+function tryClimb44(z,dt){z.clCd44=(z.clCd44||0)-dt;if(z.clCd44>0||z.dog||z.downed||z.fall>0||z.rag||z.rise>0||z.rgBlend||z.stun>0||z.state!=='chase'||z.scripted||z.civ||z.type==='obese')return;
+  const cur=surf44();if(!cur)return;const segs=cur.car&&cur.car.cs?cur.car.cs:[cur],y=zY(z),U=z.up44;let best=null,bs=1e9;
+  for(const S of segs){if(S.h>cur.h+.05||(U&&U.S===S))continue;const H=S.h-y;
+    if(S===cur?!(H>(U?.3:1.0)&&H<=1.6):!(!U&&H>.55&&H<=1.6&&S.h<cur.h-.2))continue;
+    const tx=clamp(z.x,S.x1+.22,S.x2-.22),tz=clamp(z.z,S.z1+.22,S.z2-.22),d=hyp(tx-z.x,tz-z.z);if(d>(U?.7:1.05))continue;
+    const sc=d+(S===cur?0:.35);if(sc<bs){bs=sc;best={S,tx,tz};}}
+  if(!best)return;const S=best.S,tx=best.tx,tz=best.tz;
+  if(!U&&upN44(S)>=UP44.max){z.clCd44=.8;return;}
+  for(const o of zombies)if(o!==z&&o.cl44&&key44(o.cl44.S)===key44(S)&&hyp(o.cl44.tx-tx,o.cl44.tz-tz)<.75){z.clCd44=.6;return;}
+  const k=(S.h-y)/1.3,dur=(z.type==='runner'?1.35:z.type==='elder'||z.type==='anciano'?2.8:2.0)*(z.armOff?1.5:1)*(.9+Math.random()*.25)*clamp(k,.45,1.15);
+  z.up44=null;z.cl44={S,t:0,dur,x0:z.x,z0:z.z,y0:y,tx,tz,top:S.h,yaw:Math.atan2(tx-z.x,tz-z.z)};z.atk='none';z.vx=z.vz=0;
+  if(!UP44.said||performance.now()-UP44.said>25000){UP44.said=performance.now();if(typeof voz44==='function')voz44('trepan',['¡Se están subiendo!','¡No, no, no… se suben al coche!','¡Ahí vienen por los lados!'],20,true);}}
+function climbTick44(z,dt){const a=z.cl44,h=z.h;
+  // si ya no estás arriba, se suelta; si arriba ya no cabe nadie, se queda colgado de la orilla
+  const on=same44(a.S);a.away=on?0:(a.away||0)+dt;
+  if(a.away>.7){z.cl44=null;z.yo=a.y0;z.x=a.x0;z.z=a.z0;collide(z,.3);if(h)h.g.position.set(z.x,0,z.z);z.stun=Math.max(z.stun||0,.4);z.clCd44=1.5;return;}
+  const full=standN44(a.S)>=cap44(a.S);if(!(full&&a.t>=a.dur*.45))a.t+=dt;a.hang=full&&a.t>=a.dur*.45;
+  const u=clamp(a.t/a.dur,0,1);
+  // 0–45 %: manos a la orilla y se cuelga; 45–85 %: se jala y sube la rodilla; 85–100 %: se para
+  const lift=u<.45?.35*(u/.45):u<.85?.35+.65*((u-.45)/.4):1,mv=u<.45?.15*(u/.45):u<.85?.15+.85*((u-.45)/.4):1;
+  z.x=a.x0+(a.tx-a.x0)*mv;z.z=a.z0+(a.tz-a.z0)*mv;z.yo=a.y0+(a.top-a.y0)*lift;z.yaw=a.yaw;
+  if(h){h.g.visible=true;h.g.position.set(z.x,z.yo,z.z);h.g.rotation.set(0,z.yaw,0);
+    const arm=u<.85?-2.7+u*.9:-1.2,knee=u>.45&&u<.9?1.6:.2;
+    try{h.aL.p.rotation.set(arm,0,.15);h.aR.p.rotation.set(arm,0,-.15);h.aL.e.rotation.set(-.3,0,0);h.aR.e.rotation.set(-.3,0,0);
+      if(h.lL)h.lL.rotation.x=u>.45&&u<.9?-1.3:-.2;if(h.kL)h.kL.rotation.x=knee;if(h.chest)h.chest.rotation.x=u<.85?.45:.15;}catch(e){}}
+  if(u>=1){z.cl44=null;z.yo=a.top;z.up44={S:a.S,top:a.top,t:0};sfx('thud',.4);}}
+function upTick44(z,dt){const U=z.up44,S=U.S;U.t+=dt;
+  if(z.dead||z.rag||z.fall>0){z.up44=null;return;}
+  z.yo=U.top;const m=.12;z.x=clamp(z.x,S.x1+m,S.x2-m);z.z=clamp(z.z,S.z1+m,S.z2-m);if(z.h)z.h.g.position.set(z.x,z.yo,z.z);
+  // si ya no estás en esa misma superficie, se baja
+  const on=same44(S);U.away=on?0:(U.away||0)+dt;
+  if(U.away>.7){z.up44=null;z.yo=0;const B=S.car&&S.car.c?S.car.c:S,cx=(B.x1+B.x2)/2,cz=(B.z1+B.z2)/2,dx=z.x-cx,dz=z.z-cz,l=hyp(dx,dz)||1;
+    const ex=Math.abs(dx/l)*(B.x2-B.x1)/2+.45,ez=Math.abs(dz/l)*(B.z2-B.z1)/2+.45;z.x=cx+dx/l*Math.max(ex,ez);z.z=cz+dz/l*Math.max(ex,ez);collide(z,.3);
+    if(z.h)z.h.g.position.set(z.x,0,z.z);z.stun=Math.max(z.stun||0,.5);z.clCd44=1.5;}}
+// tumbarlo: hacia afuera de la superficie
+function dropOff44(z,S,force,msg){const B=S.car&&S.car.c?S.car.c:S,cx=(B.x1+B.x2)/2,cz=(B.z1+B.z2)/2;let ux=z.x-cx,uz=z.z-cz;const l=hyp(ux,uz)||1;ux/=l;uz/=l;
+  z.cl44=null;z.up44=null;z.yo=0;z.clCd44=2.5;knockDown(z,ux,uz,force,2.0);if(msg)popText(msg);}
+{const _zt=zTick;zTick=function(z,dt){
+  if(z.cl44){if(z.dead||z.rag||z.fall>0){z.cl44=null;z.yo=0;return _zt(z,dt);}climbTick44(z,dt);return;}
+  const r=_zt(z,dt);if(z.dead)return r;if(z.up44){upTick44(z,dt);if(z.up44)tryClimb44(z,dt);}else if(!z.dog)tryClimb44(z,dt);return r;};}
+// el que está arriba choca con lo que está a su altura, no con el coche que pisa
+{const _co=collide;collide=function(o,r0){if(!o||!o.up44)return _co(o,r0);const y=o.yo||0;
+  for(const c of qCols(o.x-1,o.z-1,o.x+1,o.z+1)){if(c.h<=y+.15||c.gridOnly||c.zonly||(c.y0||0)>y+1.6)continue;const cx=clamp(o.x,c.x1,c.x2),cz=clamp(o.z,c.z1,c.z2),dx=o.x-cx,dz=o.z-cz,d=hyp(dx,dz);
+    if(d<r0&&d>1e-5){o.x=cx+dx/d*r0;o.z=cz+dz/d*r0;}}};}
+// golpes: trepando, cualquier golpe lo tumba; arriba, patada o golpe fuerte
+{const _hz=hitZ;hitZ=function(z,mv){const cl=z.cl44,up=z.up44;const r=_hz.apply(this,arguments);
+  try{if(z.dead||z.dog)return r;if(cl&&z.cl44){dropOff44(z,cl.S,.7,'¡Lo tumbaste!');}
+    else if(up&&z.up44&&(mv.src==='k'||mv.src==='wh'||Math.random()<.3)){dropOff44(z,up.S,mv.src==='k'?1.0:.8,'¡Abajo!');}}catch(e){}return r;};}
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
