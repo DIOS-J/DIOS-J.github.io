@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.1</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.2</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -11806,6 +11806,293 @@ Object.assign(MATGEO,{tabla:new THREE.BoxGeometry(.85,.03,.1),carton:new THREE.B
   piedras:new THREE.BoxGeometry(.14,.08,.11),cuerda:new THREE.CylinderGeometry(.12,.12,.04,10),lamina:new THREE.BoxGeometry(.5,.012,.35)});
 const MATCOL51={tabla:0x8a6a40,carton:0xb8a070,ladrillo:0xa0503a,piedras:0x8a8680,cuerda:0xb89a6a,lamina:0x8a8e92};
 {const _mp=matPickup;matPickup=function(k){const r=_mp.apply(this,arguments);const p=pickups[pickups.length-1];if(p&&p.mesh&&MATCOL51[k]!=null){p.mesh.material=MM(MATCOL51[k],.7,k==='lamina'?.5:0);p.mesh.position.y=(MATGEO[k].parameters.height||.03)/2+.005;}return r;};}
+
+// =====================================================================
+//  v5.2  LO QUE ESTÁ HECHO DE PIEZAS SE ROMPE POR PIEZAS · COCHES POR ZONAS · LLANTAS · GRAVA
+//  · al romperse algo armado (mesa, escritorio, banca, mueble, tubo, puerta) cada pieza se suelta y cae
+//    con física; la pieza grande (la cubierta, la tabla) se parte en dos donde le pegaste
+//  · a media vida a una mesa se le zafa la pata más cercana al golpe
+//  · el bajante de PVC se quiebra a la altura del golpe: el tramo de abajo cae, el de arriba queda colgado
+//  · una puerta con la cerradura reventada, a más golpes, se zafa de las bisagras y cae
+//  · coches: facia y defensas de aluminio, carrocería de lámina de acero, llantas de hule que se ponchan
+//  · la llanta de refacción sale de la cajuela: se carga, se avienta, rebota y rueda si tiene aire
+//  · en las obras hay montones de grava (de ahí salen piedras para aventar)
+// =====================================================================
+MAT51.bolsa.n='bolsa de hule';DUST51.grava=0x8a8680;DUST51.hule=0x2a2a2a;
+
+// ---------- piezas sueltas con física ----------
+const PZ52={L:[],max:64,act:0,vt:0};
+const _q52=new THREE.Quaternion(),_v52=new THREE.Vector3(),_a52=new THREE.Vector3(),_u52=new THREE.Vector3(),_d52=new THREE.Vector3(),_qt52=new THREE.Quaternion();
+const AX52=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+// copia exacta de una pieza de la malla de la cuadra (antes de esconderla)
+function geoOf52(ch,sk,i){if(sk==='VD'&&!ch.dMesh&&ch.VDrec&&ch.g){try{detMesh41(ch);}catch(e){}}const[m,off]=meshOf42(ch,sk);if(!m||!off)return null;const v0=off[i],v1=off[i+1];if(!(v1>v0))return null;const G0=m.geometry;
+  if(G0.attributes.position.array[v0*3+1]<-50)return null;const g=new THREE.BufferGeometry();
+  for(const nm of['position','normal','color','rough']){const at=G0.attributes[nm];if(!at)continue;const sz=at.itemSize;g.setAttribute(nm,new THREE.BufferAttribute(at.array.slice(v0*sz,v1*sz),sz));}
+  g.computeBoundingBox();return{g,mat:m.material};}
+// partir una pieza: lo que pasa del corte se recorta al corte (el corte no es recto: astillado)
+function cut52(g,ax,at,keep){const A=g.attributes.position.array,o1=(ax+1)%3,o2=(ax+2)%3;
+  for(let i=0;i<A.length;i+=3){const j=at+.03*Math.sin(A[i+o1]*31.7+A[i+o2]*17.3)+.02*Math.sin(A[i+o1]*9.1-A[i+o2]*13.7);if(keep<0?A[i+ax]>j:A[i+ax]<j)A[i+ax]=j;}
+  g.attributes.position.needsUpdate=true;g.computeBoundingBox();return g;}
+function pzMake52(g,mat,o){o=o||{};const b=g.boundingBox||(g.computeBoundingBox(),g.boundingBox),c=new THREE.Vector3();b.getCenter(c);g.translate(-c.x,-c.y,-c.z);g.computeBoundingSphere();
+  const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.position.copy(c);scene.add(m);
+  const e=b.max.clone().sub(b.min).multiplyScalar(.5);e.x=Math.max(e.x,.004);e.y=Math.max(e.y,.004);e.z=Math.max(e.z,.004);
+  const C=[];for(const x of[-e.x,e.x])for(const y of[-e.y,e.y])for(const z of[-e.z,e.z])C.push(new THREE.Vector3(x,y,z));
+  const p={m,C,e,v:new THREE.Vector3(),w:new THREE.Vector3(),k:o.k!=null?o.k:.22,rest:!!o.fixed,t:0,gr:0,mat:o.mat||'madera',snd:0,ign:o.ign||null,what:o.what||''};
+  PZ52.L.push(p);while(PZ52.L.length>PZ52.max){const q=PZ52.L.shift();scene.remove(q.m);q.m.geometry.dispose();}return p;}
+function pzKick52(p,ux,uz,sp,up){p.v.set(ux*sp+rnd(-.5,.5),up+rnd(0,.7),uz*sp+rnd(-.5,.5));p.w.set(rnd(-5,5),rnd(-2.5,2.5),rnd(-5,5));}
+// piso debajo: suelo, banqueta del canal o la tapa de lo que haya abajo (mostrador, cofre…)
+function ground52(x,z,y,ign){let g=terrH(x,z,y);for(const c of qCols(x,z,x,z,true)){if(c.roof||c.gridOnly||c.zonly||(ign&&ign.includes(c)))continue;
+    if(x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2&&c.h<=y+.02&&c.h>g&&c.h-(c.y0||0)>.02)g=c.h;}return g;}
+function wall52(x,z,y,ign){for(const c of qCols(x,z,x,z,true)){if(c.roof||c.gridOnly||c.zonly||(ign&&ign.includes(c)))continue;const y0=c.y0||0;
+    if(x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2&&y<c.h-.08&&y>y0)return c;}return null;}
+// al tocar el piso, la pieza se acuesta sobre su cara más ancha
+function flat52(p,k){const e=p.e,i=e.x<=e.y&&e.x<=e.z?0:e.y<=e.z?1:2;_d52.copy(AX52[i]).applyQuaternion(p.m.quaternion);_u52.set(0,_d52.y>=0?1:-1,0);
+  _qt52.setFromUnitVectors(_d52,_u52).multiply(p.m.quaternion);p.m.quaternion.slerp(_qt52,k);}
+function low52(p){let lo=1e9;for(const c of p.C){_v52.copy(c).applyQuaternion(p.m.quaternion);if(_v52.y<lo)lo=_v52.y;}return lo;}
+function settle52(p){const m=p.m,lo=low52(p);m.position.y=ground52(m.position.x,m.position.z,m.position.y+lo+.3,p.ign)-lo+.003;p.v.set(0,0,0);p.w.set(0,0,0);p.rest=true;}
+function pzTick52(dt){if(!PZ52.L.length)return;dt=Math.min(dt,.05);let act=0;
+  for(const p of PZ52.L){if(p.rest)continue;act++;p.t+=dt;const m=p.m,ox=m.position.x,oz=m.position.z;
+    p.v.y-=14*dt;m.position.addScaledVector(p.v,dt);
+    const wl=p.w.length();if(wl>1e-3){_q52.setFromAxisAngle(_a52.copy(p.w).multiplyScalar(1/wl),wl*dt);m.quaternion.premultiply(_q52);}
+    if(wall52(m.position.x,m.position.z,m.position.y,p.ign)){m.position.x=ox;m.position.z=oz;p.v.x*=-.3;p.v.z*=-.3;}
+    const lo=low52(p),gy=ground52(m.position.x,m.position.z,m.position.y+lo+.3,p.ign),bot=m.position.y+lo;
+    if(bot<=gy+.002){m.position.y+=gy-bot;
+      if(p.v.y<-1.2){const iv=-p.v.y;if(p.snd<2&&iv>2.2){p.snd++;sfx(p.mat==='plastico'?'clink':'thud',Math.min(.45,iv*.07));}p.v.y=iv*p.k;p.v.x*=.6;p.v.z*=.6;p.w.multiplyScalar(.45);}
+      else{p.v.y=Math.max(0,p.v.y);const f=Math.exp(-7*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-6*dt));}
+      p.gr+=dt;flat52(p,Math.min(1,dt*5));}
+    else p.gr=0;
+    if((p.gr>.35&&p.v.lengthSq()<.2)||p.t>7){flat52(p,1);settle52(p);}}
+  PZ52.act=act;
+  if((PZ52.vt-=dt)<=0){PZ52.vt=.5;for(const p of PZ52.L){const v=Math.abs(p.m.position.x-P.x)<75&&Math.abs(p.m.position.z-P.z)<75;if(p.m.visible!==v)p.m.visible=v;}}}
+
+// ---------- romper por piezas lo que se registró como rompible (v5.1b) ----------
+function hitPt52(e){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),t=hyp(e.x-P.x,e.z-P.z);return[P.x+fx*t,P.z+fz*t,fx,fz];}
+function shatter52(e){if(e.what==='tinaco'||e.mat==='carton')return;const ch=e.ch,parts=[];
+  for(const r of e.rs)for(let i=r[1];i<r[2];i++){if(e.off52&&e.off52.has(r[0]+i))continue;const q=geoOf52(ch,r[0],i);if(q){q.sk=r[0];q.i=i;parts.push(q);}}
+  if(!parts.length)return;const[hx,hz,ux,uz]=hitPt52(e),ign=e.keepCol?e.cols:null,o={mat:e.mat,ign,what:e.what};
+  if(e.what==='tubo'){// el tubo se quiebra donde le pegaste: abajo cae, arriba se queda colgado
+    const yh=clamp(P.y+(e.hk52?.45:1.1),.35,2.4);let first=true;
+    for(const q of parts){const b=q.g.boundingBox;if(first&&b.max.y-b.min.y>1.2){first=false;const g2=q.g.clone();
+        pzMake52(cut52(g2,1,yh,1),q.mat,Object.assign({},o,{fixed:true}));const a=pzMake52(cut52(q.g,1,yh,-1),q.mat,o);pzKick52(a,ux,uz,.9,.6);continue;}
+      const a=pzMake52(q.g,q.mat,o);pzKick52(a,ux,uz,1,.8);}
+    return;}
+  let big=null,bv=0;for(const q of parts){const b=q.g.boundingBox,s=b.max.clone().sub(b.min);q.s=s;const v=Math.max(s.x,.01)*Math.max(s.y,.01)*Math.max(s.z,.01);if(v>bv){bv=v;big=q;}}
+  for(const q of parts){
+    if(q===big&&Math.max(q.s.x,q.s.z)>.4){const b=q.g.boundingBox,ax=q.s.x>=q.s.z?0:2,lo=ax?b.min.z:b.min.x,hi=ax?b.max.z:b.max.x,at=clamp(ax?hz:hx,lo+(hi-lo)*.3,lo+(hi-lo)*.7),g2=q.g.clone();
+      const a=pzMake52(cut52(q.g,ax,at,-1),q.mat,o),b2=pzMake52(cut52(g2,ax,at,1),q.mat,o),sx=ax?0:1,sz=ax?1:0;
+      pzKick52(a,ux*.6-sx*.9,uz*.6-sz*.9,1.5,1.4);pzKick52(b2,ux*.6+sx*.9,uz*.6+sz*.9,1.5,1.4);continue;}
+    const p=pzMake52(q.g,q.mat,o);pzKick52(p,ux,uz,.8+Math.random()*.9,.8+Math.random()*1.4);}}
+{const _ob=obBreak51;obBreak51=function(e){if(e.gone)return;try{shatter52(e);}catch(err){console.warn('shatter52',err);}const pt0=popText;if(e.what==='tubo')popText=function(t){if(/Rompiste/.test(t))return;return pt0.apply(this,arguments);};let r;try{r=_ob.apply(this,arguments);}finally{popText=pt0;}
+  if(e.what==='tubo'){popText('¡Se quebró el tubo!');say('El bajante era de PVC: se quebró y el pedazo de abajo se cayó.',3,'m52tubo');}
+  return r;};}
+// a media vida: se le zafa la pata más cercana al golpe (solo a lo que tiene patas: alta y delgada)
+function legOff52(e){if(e.what==='tinaco'||e.what==='tubo'||e.keepCol||e.gone)return false;const ch=e.ch,[hx,hz,ux,uz]=hitPt52(e);let best=null,bd=1e9;
+  for(const r of e.rs)for(let i=r[1];i<r[2];i++){const k=r[0]+i;if(e.off52&&e.off52.has(k))continue;const q=geoOf52(ch,r[0],i);if(!q)continue;const b=q.g.boundingBox,sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;
+    if(!(sy>.3&&sy>2.2*Math.max(sx,sz)&&b.min.y<.2))continue;const d=hyp((b.min.x+b.max.x)/2-hx,(b.min.z+b.max.z)/2-hz);if(d<bd){bd=d;q.sk=r[0];q.i=i;q.k=k;best=q;}}
+  if(!best)return false;(e.off52=e.off52||new Set()).add(best.k);
+  const p=pzMake52(best.g,best.mat,{mat:e.mat,ign:e.cols});pzKick52(p,ux,uz,1.6,1.3);hideR51(ch,[best.sk,best.i,best.i+1]);
+  const st=ch.st;st.leg52=st.leg52||{};(st.leg52[e.key]=st.leg52[e.key]||[]).push([best.sk,best.i]);
+  sfx('crack',.8);popText('Se le zafó una pata');say('Se le zafó una pata… todavía se sostiene.',2.5,'m52pata');return true;}
+// al volver a armar la cuadra: las patas que ya se habían zafado siguen fuera
+function legRe52(ch){if(!ch.ob51L||!ch.st||!ch.st.leg52)return;for(const e of ch.ob51L){const L=ch.st.leg52[e.key];if(!L||e.gone)continue;
+  e.off52=e.off52||new Set();for(const[sk,i]of L){if(!meshOf42(ch,sk)[0])continue;hideR51(ch,[sk,i,i+1]);e.off52.add(sk+i);}e.hp=Math.min(e.hp,e.max*.49);e.half=2;e.leg52=1;}}
+{const _cm=chunkMeshes;chunkMeshes=function(ch){const r=_cm.apply(this,arguments);try{legRe52(ch);}catch(e){}return r;};}
+{const _dm=detMesh41;detMesh41=function(c){const r=_dm.apply(this,arguments);try{legRe52(c);}catch(e){}return r;};}
+
+// ---------- la mesa de cuatro bancos ya tiene patas (antes la cubierta flotaba) ----------
+{const _t4=table4;table4=function(ch,x,z,c){const n0=ch.ob51L?ch.ob51L.length:0,a=ch.V.length;const r=_t4.apply(this,arguments);const e=ch.ob51L&&ch.ob51L.length>n0?ch.ob51L[ch.ob51L.length-1]:null;
+  const i0=ch.V.length;PTR=.8;for(const[u,v]of[[-.58,-.38],[.58,-.38],[-.58,.38],[.58,.38]])ch.V.push(pt(G.box,dkc(c||0x8a6a40,.78),x+u,.36,z+v,.05,.72,.05));
+  PTR=.5;for(const[u,v]of[[-.45,-.62],[.45,-.62],[-.45,.62],[.45,.62]])ch.V.push(pt(G.cyl,0x2a2a2a,x+u,.21,z+v,.025,.42,.025));PTR=.8;
+  if(e&&e.what==='mesa'&&e.rs[0][0]==='V'&&e.rs[0][1]===a&&e.rs[0][2]===i0)e.rs=[['V',a,a+1],['V',i0,i0+4]];return r;};}
+// ---------- el bajante de la fachada: tubo de PVC que se quiebra ----------
+{const _s=services50;services50=function(D,fc,B,S,tipo,busy){const i0=D.length,c0=colliders.length;const r=_s.apply(this,arguments);
+  try{const ch=BUILD,c=colliders.slice(c0).find(q=>q.id==='tubo');if(c&&ch){const sk=D===ch.VD?'VD':D===ch.V?'V':null;
+    if(sk&&D.length>=i0+3)obReg51({cols:[c],rs:[[sk,i0,i0+1],[sk,i0+2,i0+3]],mat:'plastico',hp:34,drop:null,nd:0,x:(c.x1+c.x2)/2,z:(c.z1+c.z2)/2,what:'tubo',y:1.2});}}catch(e){}
+  return r;};}
+
+// ---------- golpear: llanta suelta, grava, y la pata que se zafa ----------
+function wRange52(mv){const kick=mv.src==='k',w=mv.hand==='L'&&P.off?P.off:P.weapon,W=WEAP[w]||WEAP.fists;return(kick?1.45:Math.min(1.7,(W.light&&W.light.range)||1))*(mv.rm||1);}
+{const _oh=objHit51;objHit51=function(mv){if(mv.ground)return _oh.apply(this,arguments);const kick=mv.src==='k',range=wRange52(mv);
+  // una llanta suelta enfrente (acostada o rodando): patada = la avientas; filo = la ponchas
+  const t=tireFront52(range+.2);if(t){tireHit52(t,mv);return true;}
+  const f=front51(range,kick?.05:.35,kick?1.2:1.75);
+  if(f&&f.c.mat==='grava'){const H=_h51||ctx51(mv),x=P.x+Math.sin(P.yaw)*f.t,z=P.z+Math.cos(P.yaw)*f.t;
+    for(let k=0;k<3;k++)burst(x+rnd(-.3,.3),.25,z+rnd(-.3,.3),9,0x8a8680,1.8);sfx('scrape',.7);noise(x,z,7,true);popText(kick?'Se desparrama la grava':'Ni le hizo: es grava');
+    say('Es pura grava: a golpes no le pasa nada… pero de aquí saco piedras para aventar.',3.5,'m52grava');if(!kick&&H.w!=='fists')wearOut(1);P.stats.hit51=(P.stats.hit51||0)+1;return true;}
+  const e=f&&f.c.ob51;if(e)e.hk52=kick;
+  const r=_oh.apply(this,arguments);
+  try{if(e&&!e.gone&&e.half===2&&!e.leg52){e.leg52=1;legOff52(e);}}catch(err){}
+  return r;};}
+
+// ---------- puertas: con la cerradura reventada, a más golpes se zafa de las bisagras ----------
+function doorTear52(d){if(d.gone52)return;d.gone52=1;d.broken=true;d.locked=false;d.bar=0;
+  const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
+  for(const p of d.panels){const m=p.g.children[0];if(!m||!m.geometry)continue;m.updateMatrixWorld(true);const g=m.geometry.clone().applyMatrix4(m.matrixWorld);if(g.index)g.copy(g.toNonIndexed());g.computeBoundingBox();
+    const wood=!(m.material&&m.material.metalness>.3);
+    if(wood){const g2=g.clone(),yh=clamp(P.y+1.05,.6,1.6);const a=pzMake52(cut52(g,1,yh,-1),m.material,{mat:'madera',k:.15}),b=pzMake52(cut52(g2,1,yh,1),m.material,{mat:'madera',k:.15});
+      pzKick52(a,fx,fz,1.6,.6);pzKick52(b,fx,fz,2.2,1.2);}
+    else{const a=pzMake52(g,m.material,{mat:'lamina',k:.12});pzKick52(a,fx,fz,2,.8);a.w.multiplyScalar(.4);}
+    p.g.visible=false;}
+  const i=colliders.indexOf(d.c);if(i>=0)colDel41(d.c);d.open=true;d.t=1;rebuildGrid();const k=doors.indexOf(d);if(k>=0)doors.splice(k,1);if(d.city&&d.ch)DG52.push({ch:d.ch,di:d.di});
+  sfx('crack');sfx('bang');shake=Math.max(shake,.3);noise(d.cx,d.cz,14,true);burst(d.cx,1.1,d.cz,16,0x5a3a22,2);
+  popText('¡Arrancaste la puerta!');say('Se zafó de las bisagras… esta ya no se vuelve a cerrar.',3,'m52door');P.stats.doors52=(P.stats.doors52||0)+1;}
+{const _sd=setDoor;setDoor=function(d,open){if(d&&d.gone52){d.open=true;return;}return _sd.apply(this,arguments);};}
+{const _dd=damageDoor;damageDoor=function(d,dmg,ux,uz,byPlayer){if(d&&d.gone52)return;return _dd.apply(this,arguments);};}
+{const _wh=wallHit42;wallHit42=function(mv){if(!mv.ground){const d=doorInFront(1.35);
+    if(d&&d.broken&&!d.open&&!d.gone52&&!d.safe){const m=d.panels[0]&&d.panels[0].g.children[0];if(m&&m.material&&!m.material.transparent){const kick=mv.src==='k',dmg=(kick?17:11*doorWB42(P.weapon))*(mv.mul||1);
+      d.hp2=(d.hp2==null?45:d.hp2)-dmg;d.shake=.35;sfx('bang',.9);noise(d.cx,d.cz,12,true);shake=Math.max(shake,.14);if(!kick)wearOut(wallWear42());
+      if(d.hp2<=0)doorTear52(d);else popText(d.hp2<22?'Las bisagras ya ceden':'Las bisagras crujen');return true;}}}
+  return _wh.apply(this,arguments);};}
+// guardar la puerta arrancada con la cuadra
+const DG52=[];
+{const _dc=dropChunk;dropChunk=function(c){const r=_dc.apply(this,arguments);for(const g of DG52)if(g.ch===c){c.st.doors=c.st.doors||{};c.st.doors[g.di]=Object.assign(c.st.doors[g.di]||{open:true,broken:true,hp:0,locked:false},{gone52:1});}return r;};}
+{const _cd=cityDoor;cityDoor=function(){const d=_cd.apply(this,arguments);const ch=BUILD,st=ch&&ch.st.doors&&ch.st.doors[d.di];
+  if(st&&st.gone52){d.gone52=1;d.broken=true;d.open=true;d.t=1;for(const p of d.panels)p.g.visible=false;const k=colliders.indexOf(d.c);if(k>=0)colliders.splice(k,1);
+    const j=doors.indexOf(d);if(j>=0)doors.splice(j,1);if(!DG52.some(g=>g.ch===ch&&g.di===d.di))DG52.push({ch,di:d.di});}return d;};}
+
+// ---------- coches: de qué está hecho lo que golpeas ----------
+function carW52(car){const d=(CAR48.D&&CAR48.D[car.sk||car.kind])||{},W=d.wh||{};
+  return{r:W.r||.33,w:W.w||.22,uF:W.uF!=null?W.uF:1.35,uR:W.uR!=null?W.uR:-1.35,bw:d.bw||(CAR_DIM[car.kind]||[4.4,1.8])[1],len:d.len||(CAR_DIM[car.kind]||[4.4])[0]};}
+function carZone52(car,kick){const K=carW52(car),fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),[px,pz]=w2c44(car,P.x,P.z),[qx,qz]=w2c44(car,car.x+fx,car.z+fz);
+  const hx=K.bw/2,hz=K.len/2;let t0=0,t1=3;
+  for(const[o,d,h]of[[px,qx,hx],[pz,qz,hz]]){if(Math.abs(d)<1e-6){if(Math.abs(o)>h)return null;continue;}let a=(-h-o)/d,b=(h-o)/d;if(a>b){const q=a;a=b;b=q;}t0=Math.max(t0,a);t1=Math.min(t1,b);}
+  if(t0>t1)return null;const lx=px+qx*t0,lz=pz+qz*t0,y=kick?.45:P.crouch?.55:1.05;
+  for(const u of[K.uF,K.uR])if(Math.abs(lz-u)<K.r*1.1&&Math.abs(lx)>hx-.4&&y<K.r*2+.1)return{z:'llanta',i:(lx>0?1:0)+(u===K.uF?2:0),lx,lz,y};
+  if(Math.abs(lz)>hz-.42&&y<1.0)return{z:'facia',lx,lz,y,front:lz>0};
+  return{z:'lamina',lx,lz,y};}
+{const _cs=carSmash;carSmash=function(car,mv){if(!car||!CAR_IN[car.kind])return _cs.apply(this,arguments);const H=_h51||ctx51(mv),Z=carZone52(car,H.kick);
+  if(Z&&Z.z==='llanta'){carTire52(car,Z.i,H);return;}
+  if(Z&&Z.z==='facia'){const R=matHit51(H.tk,'aluminio',H.E,H.edge),p=c2w44(car,Z.lx,Z.y,Z.lz);fx51('aluminio',R,H,p[0],p[1],p[2]);
+    if(R.fx==='abolla')say(MAT51[H.tk].k==='fib'?'La facia es de aluminio: hasta con madera se abolla.':'Abollé la facia; el aluminio es blandito.',3,'m52facia');
+    else if(R.fx==='rebota')say('La facia de aluminio aguanta… pero no tanto como la lámina.',3,'m52facia0');
+    if(!H.kick&&H.w!=='fists'&&R.tw>.3)wearOut(Math.round(1+R.tw*5));P.stats.facia52=(P.stats.facia52||0)+1;return;}
+  return _cs.apply(this,arguments);};}
+// llanta del coche: el hule rebota lo romo; el filo la poncha
+function carTire52(car,i,H){const R=matHit51(H.tk,'hule',H.E,H.edge);
+  if(R.fx==='corta'&&(H.edge||0)>=.2){if((car.flat52||0)>>i&1){popText('Esa ya está ponchada');return;}flatCar52(car,i);return;}
+  sfx('thud',.45);popText('Rebota en la llanta');say(H.kick?'La llanta de hule nomás rebota… con algo filoso sí la poncho.':'El hule nomás rebota. Con filo sí la poncho.',3,'m52tire');}
+function flatCar52(car,i){car.flat52=(car.flat52||0)|(1<<i);const K=carW52(car),s=i&1?1:-1,u=i&2?K.uF:K.uR,p=c2w44(car,s*(K.bw/2-.1),.3,u);
+  sfx('hiss',.9);noise(p[0],p[2],8,true);burst(p[0],.25,p[2],10,0x9a9a9a,1.2);popText('¡Ponchaste la llanta!');say('Psssss… esa llanta ya no rueda.',2.5,'m52flat');
+  carSave(car);try{carFlatVis52(car);}catch(e){console.warn('flat52',e);}P.stats.flat52=(P.stats.flat52||0)+1;}
+// la llanta ponchada se ve: el rin baja y el costado se aplasta contra el piso
+function defArr52(A,v0,v1,ox,oz,yaw,y0,K,todo){const s=Math.sin(yaw),c=Math.cos(yaw);
+  for(let v=v0;v<v1;v++){const i3=v*3,dx=A[i3]-ox,dz=A[i3+2]-oz,lx=dx*c-dz*s,lz=dx*s+dz*c,y=A[i3+1]-y0;if(y<-.02||y>K.r*2.15)continue;
+    for(let i=0;i<4;i++){if(!(todo>>i&1))continue;const sg=i&1?1:-1,u=i&2?K.uF:K.uR;if((lx>0?1:-1)!==sg||Math.abs(lz-u)>K.r*1.12)continue;
+      const xc=sg*(K.bw/2-K.w/2-.025);if(Math.abs(lx-xc)>K.w/2+.07||Math.hypot(y-K.r,lz-u)>K.r*1.06)continue;
+      const drop=K.r*.3,ny=y-drop*Math.min(1,Math.max(0,y)/K.r);let nx=lx,nz=lz;if(y<K.r*.6){const b=1-Math.max(0,y)/(K.r*.6);nx=xc+(lx-xc)*(1+.75*b);nz=u+(lz-u)*(1+.18*b);}
+      A[i3]=ox+nx*c+nz*s;A[i3+1]=ny+y0;A[i3+2]=oz-nx*s+nz*c;break;}}}
+function carFlatVis52(car){const fl=car.flat52||0;if(!fl)return;const K=carW52(car);
+  // el coche lejano (en la malla de la cuadra, o suelto si lo empujaron)
+  const todo=fl&~(car.defF52||0);
+  if(todo){if(car.mesh){const at=car.mesh.geometry.attributes.position;defArr52(at.array,0,at.count,0,0,car.yaw,car.y44||0,K,todo);at.needsUpdate=true;car.defF52=fl;}
+    else{const ch=car.ch;if(ch&&ch.vMesh&&ch.vOff&&car.vr){const v0=ch.vOff[car.vr[0]],v1=ch.vOff[car.vr[1]],ox=car.x0!=null?car.x0:car.x,oz=car.z0!=null?car.z0:car.z;
+        if(car.vSav44){defArr52(car.vSav44,0,v1-v0,ox,oz,car.yaw,car.y44||0,K,todo);}
+        else{const at=ch.vMesh.geometry.attributes.position;defArr52(at.array,v0,v1,ox,oz,car.yaw,car.y44||0,K,todo);at.needsUpdate=true;}car.defF52=fl;}}}
+  // el coche de cerca (hueco): copia propia de su malla
+  const h=car.hol44;if(h){const t2=fl&~(h.def52||0);if(t2){const sm=h.g.children[0];if(sm&&sm.geometry){if(!h.cl52){sm.geometry=sm.geometry.clone();h.cl52=1;}
+      const at=sm.geometry.attributes.position;defArr52(at.array,0,at.count,0,0,0,0,K,t2);at.needsUpdate=true;sm.geometry.computeBoundingSphere();h.def52=fl;}}}}
+{const _ha=holAdd44;holAdd44=function(car){const h=_ha.apply(this,arguments);try{if(h&&car.flat52)carFlatVis52(car);}catch(e){}return h;};}
+{const _hd=holDrop44;holDrop44=function(h,restore){const sm=h&&h.cl52&&h.g.children[0];const r=_hd.apply(this,arguments);if(sm&&sm.geometry)sm.geometry.dispose();return r;};}
+{const _sp=startPush;startPush=function(car,dir){if(car&&car.flat52){say('Con la llanta ponchada ya no rueda… así no lo muevo.',2.5,'m52push');return;}return _sp.apply(this,arguments);};}
+// guardar llantas ponchadas y refacción sacada con la cuadra
+{const _cs=carSave;carSave=function(car){_cs(car);const st=car.ch&&car.ch.st;if(st&&st.cars[car.ci])Object.assign(st.cars[car.ci],{flat52:car.flat52,ref52:car.ref52});};}
+{const _dc=dropChunk;dropChunk=function(c){const keep=[];for(const car of CITY.cars)if(car.ch===c&&(car.flat52||car.ref52))keep.push([car.ci,car.flat52,car.ref52]);_dc.apply(this,arguments);
+  for(const[ci,f,r]of keep)if(c.st.cars[ci])Object.assign(c.st.cars[ci],{flat52:f,ref52:r});};}
+{const _bc=buildChunk;buildChunk=function(c){const r=_bc.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===c){const s=c.st.cars[car.ci];if(s){car.flat52=s.flat52;car.ref52=s.ref52;if(car.flat52&&c.vMesh)carFlatVis52(car);}}}catch(e){}return r;};}
+{const _cm2=chunkMeshes;chunkMeshes=function(ch){const r=_cm2.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===ch&&car.flat52){car.defF52=0;carFlatVis52(car);}}catch(e){}return r;};}
+
+// ---------- la llanta de refacción: se saca de la cajuela, se carga, se avienta, rebota ----------
+const TIRE52={L:[],RO:.333,HW:.098};
+const TG52=new THREE.TorusGeometry(.235,.098,8,20).rotateY(Math.PI/2),RG52=new THREE.CylinderGeometry(.15,.15,.15,14).rotateZ(Math.PI/2),HG52=new THREE.CylinderGeometry(.05,.05,.17,8).rotateZ(Math.PI/2);
+function tireMesh52(){const g=new THREE.Group(),s=new THREE.Group(),a=new THREE.Mesh(TG52,MM(0x161616,.92,0)),b=new THREE.Mesh(RG52,MM(0x8e9296,.35,.6)),c=new THREE.Mesh(HG52,MM(0x4a4c50,.5,.5));
+  a.castShadow=b.castShadow=true;s.add(a,b,c);g.add(s);g.rotation.order='YZX';return{g,s};}
+function tireNew52(x,z,air){const{g,s}=tireMesh52(),t={g,s,x,z,y:0,vx:0,vy:0,vz:0,head:0,spin:0,tilt:Math.PI/2,tiltT:Math.PI/2,mode:'lie',air,tire52:true,lastZ:null,snd:0};
+  t.y=ground52(x,z,1.5)+TIRE52.HW;scene.add(g);TIRE52.L.push(t);tirePose52(t);return t;}
+function tirePose52(t){t.g.position.set(t.x,t.y,t.z);t.g.rotation.set(0,t.head,t.tilt);t.s.rotation.x=t.spin;const k=t.air?1:.82;t.s.scale.set(1,k,1/k);}
+const hasRef52=car=>!(car.kind==='pickup')&&(Math.abs(Math.sin(car.x0*12.9898+car.z0*78.233))*43758.5453%1)<.82;
+{const _fs=finishSearch;finishSearch=function(s){const r=_fs.apply(this,arguments);
+  try{if(s&&s.kind==='cajuela'&&s.car&&!s.car.ref52){const car=s.car;car.ref52=1;carSave(car);
+    if(hasRef52(car)){const p=carPts(car),air=(Math.abs(Math.sin(car.x0*3.7+car.z0*5.3))*1000%1)<.85,t=tireNew52(p.rear[0]+rnd(-.3,.3),p.rear[1]+rnd(-.2,.2),air);
+      popText(air?'Sacaste la llanta de refacción':'La refacción está baja de aire');say(air?'La llanta de refacción… si la aviento, rebota y rueda.':'La refacción viene ponchada… pesa igual pero ya no rebota.',3.5,'m52ref');
+      hint('Llanta: Usar = cargarla · B = aventarla · patéala para que ruede',4.5,'h52ref');}}}catch(e){console.warn('ref52',e);}
+  return r;};}
+function tireNear52(r){let b=null,bd=r;for(const t of TIRE52.L){if(t.mode==='held')continue;const d=hyp(t.x-P.x,t.z-P.z);if(d<bd&&Math.abs(t.y-P.y)<1.4){bd=d;b=t;}}return b;}
+function tireFront52(range){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);let b=null,bt=1e9;
+  for(const t of TIRE52.L){if(t.mode==='held')continue;const dx=t.x-P.x,dz=t.z-P.z,a=dx*fx+dz*fz;if(a<0||a>range)continue;const off=Math.abs(dx*fz-dz*fx);if(off<.45&&a<bt&&Math.abs(t.y-P.y)<1.5){bt=a;b=t;}}return b;}
+function carryTire52(t){if(P.carry)return;t.mode='held';P.carry=t;scene.remove(t.g);P.h.chest.add(t.g);t.g.position.set(0,-.36,.38);t.g.rotation.set(0,Math.PI/2,0);t.s.rotation.set(0,0,0);
+  sfx('pick',.5);hint('Cargando la llanta: B = aventarla · X = soltarla',4,'h52carry');}
+function releaseTire52(t){if(t.g.parent)t.g.parent.remove(t.g);scene.add(t.g);if(P.carry===t)P.carry=null;}
+function throwTire52(){const t=P.carry;if(!t||!t.tire52)return;releaseTire52(t);const f=P.yaw,fd=frontDist(.55);
+  t.x=P.x+Math.sin(f)*fd;t.z=P.z+Math.cos(f)*fd;t.y=P.y+1.15;t.vx=Math.sin(f)*7.2+(P.vx||0)*.4;t.vz=Math.cos(f)*7.2+(P.vz||0)*.4;t.vy=2.6;t.head=f;t.tilt=.15;t.tiltT=0;t.mode='move';t.lastZ=null;t.snd=0;
+  P.act={type:'throw',t:0,dur:.4};sfx('whiff');P.stats.tire52=(P.stats.tire52||0)+1;tirePose52(t);}
+function dropTire52(){const t=P.carry;if(!t||!t.tire52)return;releaseTire52(t);const fd=frontDist(.6);t.x=P.x+Math.sin(P.yaw)*fd;t.z=P.z+Math.cos(P.yaw)*fd;t.y=P.y+.6;t.vx=t.vz=0;t.vy=0;t.mode='move';t.tilt=.3;t.tiltT=Math.PI/2;sfx('thud',.35);tirePose52(t);}
+{const _dt=dropTank;dropTank=function(){if(P.carry&&P.carry.tire52){dropTire52();return;}return _dt.apply(this,arguments);};}
+{const _cp=cycleProj;cycleProj=function(){if(P.carry&&P.carry.tire52){throwTire52();return;}return _cp.apply(this,arguments);};}
+{const _pr=projReady;projReady=function(){if(P.carry&&P.carry.tire52){throwTire52();return false;}return _pr.apply(this,arguments);};}
+{const _ca=contextAction;contextAction=function(){const r=_ca.apply(this,arguments);if(r&&P.carry&&P.carry.tire52&&/tanque/.test(r.label||''))r.label='Soltar la llanta';return r;};}
+// golpear o patear una llanta suelta
+function tireHit52(t,mv){const H=_h51||ctx51(mv),kick=mv.src==='k',R=matHit51(H.tk,'hule',H.E,H.edge),fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
+  if(!kick&&R.fx==='corta'&&(H.edge||0)>=.2&&t.air){t.air=false;tirePose52(t);sfx('hiss',.9);noise(t.x,t.z,7,true);popText('¡Ponchaste la llanta!');say('Ya no tiene aire: ya no va a rebotar.',2.5,'m52flat2');return;}
+  const lying=t.mode==='lie'||t.tilt>1,sp=lying?(kick?3.4:1.8):kick?(t.air?6.2:3.2):(t.air?3.6:2),up=lying?(kick?.9:.4):kick?2.4:1.2;t.mode='move';t.vx=fx*sp+(lying?0:t.vx*.3);t.vz=fz*sp+(lying?0:t.vz*.3);t.vy=up;t.head=Math.atan2(fx,fz);t.tiltT=lying?Math.PI/2:0;t.lastZ=null;t.snd=0;
+  sfx('thud',.55);noise(t.x,t.z,t.air?8:5,true);popText(kick?(t.air?'¡Pateaste la llanta!':'La llanta ponchada apenas se mueve'):'Rebota en el hule');
+  if(!kick&&H.w!=='fists'&&R.tw>.3)wearOut(1);}
+function tireCol52(x,z,y){for(const c of qCols(x-.3,z-.3,x+.3,z+.3,true)){if(c.roof||c.gridOnly||c.zonly)continue;const y0=c.y0||0;if(y>c.h-.05||y+.25<y0)continue;
+    if(x>c.x1-.25&&x<c.x2+.25&&z>c.z1-.25&&z<c.z2+.25)return c;}return null;}
+function tireTick52(dt){dt=Math.min(dt,.05);const RO=TIRE52.RO,HW=TIRE52.HW;
+  for(const t of TIRE52.L){if(t.mode!=='move')continue;const n=Math.max(1,Math.ceil(hyp(t.vx,t.vz)*dt/.12)),h=dt/n;let ground=false;
+    for(let k=0;k<n;k++){const ox=t.x,oz=t.z;t.vy-=14*h;t.x+=t.vx*h;t.z+=t.vz*h;t.y+=t.vy*h;
+      const c=tireCol52(t.x,t.z,t.y);if(c){const inX=ox>c.x1-.25&&ox<c.x2+.25,e=t.air?.55:.12,v=hyp(t.vx,t.vz);t.x=ox;t.z=oz;
+        if(inX)t.vz=-t.vz*e;else t.vx=-t.vx*e;if(v>1.5){sfx('thud',Math.min(.6,v*.07));noise(t.x,t.z,t.air?9:5,true);if(c.id==='car')carAlarm(carByCol(c),true);}}
+      const rr=RO*Math.cos(t.tilt)+HW*Math.sin(t.tilt),g=ground52(t.x,t.z,t.y+.2);
+      if(t.y-rr<=g){t.y=g+rr;ground=true;
+        if(t.vy<-1.6){const iv=-t.vy;t.vy=iv*(t.air?.6:.08);const f=t.air?.93:.45;t.vx*=f;t.vz*=f;if(t.snd<6&&iv>2){t.snd++;sfx('thud',Math.min(.6,iv*.08));noise(t.x,t.z,t.air?9:5,true);}}
+        else{t.vy=0;const sp=hyp(t.vx,t.vz),d=(t.tilt>.6?9:(t.air?1.4:5))*h;if(sp>0){const q=Math.max(0,sp-d)/sp;t.vx*=q;t.vz*=q;}}}
+      // un llantazo a un zombi
+      const sp=hyp(t.vx,t.vz);if(sp>2.5)for(const z of zombies){if(z.dead||z===t.lastZ||z.fall>0)continue;const dy=t.y-zY(z);if(dy<0||dy>1.7||hyp(z.x-t.x,z.z-t.z)>.5)continue;
+        t.lastZ=z;const ux=t.vx/sp,uz=t.vz/sp;z.hp-=sp*1.5;z.flash=.12;sfx('thud');popText('¡Llantazo!');burst(z.x,1.0,z.z,6,0x8a0b0b,1.2);
+        if(sp>5.5&&t.air)knockDown(z,ux,uz,1.1,1.3);else z.stun=Math.max(z.stun||0,.5+sp*.06);if(z.state!=='chase')startChase(z);if(z.hp<=0)bodyKill(z,false);
+        t.vx*=-.35;t.vz*=-.35;noise(t.x,t.z,9,true);P.stats.tireHit52=(P.stats.tireHit52||0)+1;break;}}
+    const sp=hyp(t.vx,t.vz);if(sp>.3)t.head=Math.atan2(t.vx,t.vz);t.spin+=sp*dt/RO;
+    if(ground&&t.tiltT<.1&&sp<(t.air?.45:1.1))t.tiltT=Math.PI/2;
+    t.tilt+=clamp(t.tiltT-t.tilt,-dt*3.5,dt*3.5);
+    if(ground&&t.tilt>Math.PI/2-.02&&sp<.15){t.tilt=Math.PI/2;t.vx=t.vz=0;t.y=ground52(t.x,t.z,t.y+.2)+HW;t.mode='lie';sfx('thud',.3);noise(t.x,t.z,4,true);}
+    tirePose52(t);}}
+// cerca de una llanta suelta: cargarla; cerca de la llanta de un coche con algo filoso: poncharla
+function blade52(){const w=P.weapon;return!!(WEAP[w]&&(WEAP[w].type==='cut'||wedge(w)>0));}
+function wheelCtx52(){if(!blade52())return null;let best=null,bd=.85;
+  for(const car of CITY.cars){if(!CAR_IN[car.kind]||Math.abs(car.x-P.x)>4.5||Math.abs(car.z-P.z)>4.5)continue;const K=carW52(car);
+    for(let i=0;i<4;i++){if((car.flat52||0)>>i&1)continue;const s=i&1?1:-1,u=i&2?K.uF:K.uR,q=c2w44(car,s*(K.bw/2+.42),0,u),d=hyp(q[0]-P.x,q[2]-P.z);if(d<bd){bd=d;best={car,i,c:c2w44(car,s*(K.bw/2-.1),0,u)};}}}
+  if(!best)return null;const b=best;
+  return{label:'Ponchar la llanta',fn:()=>{P.yaw=Math.atan2(b.c[0]-P.x,b.c[2]-P.z);P.act={type:'srch',t:0,dur:.9,label:'Ponchando la llanta…',pose:'kneel',fn:()=>{flatCar52(b.car,b.i);wearOut(1);}};}};}
+{const _cc=carCtx;carCtx=function(){if(!P.carry){const t=tireNear52(1.1);if(t)return{label:t.air?'Cargar la llanta':'Cargar la llanta (ponchada)',fn:()=>carryTire52(t)};const w=wheelCtx52();if(w)return w;}
+  return _cc.apply(this,arguments);};}
+
+// ---------- grava en las obras ----------
+const GRAV52=(()=>{const g=new THREE.ConeGeometry(1,1,18,5);const A=g.attributes.position.array;
+  for(let i=0;i<A.length;i+=3){const y=A[i+1]+.5,r=Math.hypot(A[i],A[i+2]);if(r<1e-4||y>.98)continue;const a=Math.atan2(A[i+2],A[i]),k=1+.13*Math.sin(a*3+1.3)+.08*Math.sin(a*7)+.06*Math.sin(y*9+a*2);
+    A[i]*=k;A[i+2]*=k;A[i+1]=(y<.02?0:Math.min(1,y*(1+.05*Math.sin(a*5))))-.5;}
+  // la punta redondeada, como cae la grava de la volteo
+  for(let i=0;i<A.length;i+=3){const y=A[i+1]+.5;if(y>.85)A[i+1]=.85+(y-.85)*.4-.5;}
+  g.computeVertexNormals();return g;})();
+function grava52(ch,crane){const{x0,z0,x1,z1}=ch.r,V=ch.V,w=x1-x0,sx1=x0+Math.min(30,w-10),gx0=x0+w*.42;let L=null;try{if(crane)L=lmPos('obra',ch.r);}catch(e){}
+  // lo que ya ocupa la obra: columnas y losa, tablas y varilla, arena, bodega, la entrada y la grúa
+  const busy=[[x0+4.5,z0+3.5,sx1+1.5,z0+22],[x1-8.8,z0+4,x1-3.2,z0+12],[x1-7.4,z0+13.6,x1-2.6,z0+18.4],[x1-4.4,z1-5.2,x1-1.6,z1-1.6],[gx0-1.5,z1-5,gx0+7.5,z1]];
+  if(L)busy.push([L.x-2,L.z-2,L.x+2,L.z+2]);
+  const cand=[[x1-10.5,z0+16.5,1.9,1.05],[x1-6,z1-9,1.6,.9],[x0+8,z1-7,1.7,.95],[x0+15,z1-6.5,1.5,.85],[(x0+x1)/2,z1-8,1.6,.9],[x1-12,z1-12,1.5,.85]];let n=0;
+  for(const[x,z,R,H]of cand){if(n>=2)break;const m=R+.6;if(x-m<x0+1||x+m>x1-1||z-m<z0+1||z+m>z1-1)continue;
+    if(busy.some(b=>x+m>b[0]&&x-m<b[2]&&z+m>b[1]&&z-m<b[3]))continue;busy.push([x-R,z-R,x+R,z+R]);
+    PTR=.98;V.push(pt(GRAV52,0x56524c,x,H/2,z,R,H,R));
+    // piedritas de varios tonos encima (la grava no es lisa): claras, oscuras y rojizas de tezontle
+    for(let k=0;k<56;k++){const a=k*2.399,f=(.1+.85*((k*37)%13)/13),rr=R*f,y=Math.max(.02,H*(1-f)*.97*(f<.15?.94:1)+.012),s=.045+((k*13)%6)*.013;
+      V.push(pt(G.box,[0x8c877e,0x3f3c38,0x6b665e,0xa39d92,0x4a4640,0x7a5a4a][k%6],x+Math.cos(a)*rr,y,z+Math.sin(a)*rr,s,s*.7,s*1.1,k,k*.7,0));}
+    for(let k=0;k<16;k++){const a=k*1.7+.4,rr=R*(1.02+((k*7)%5)*.06),s=.04+((k*11)%4)*.01;V.push(pt(G.box,[0x6b665e,0x4a4640,0x8c877e][k%3],x+Math.cos(a)*rr,.02,z+Math.sin(a)*rr,s,s*.6,s,0,k,0));}
+    PTR=.8;const c=ccol(x-R*.62,z-R*.62,x+R*.62,z+R*.62,H*.72,{sight:true,noClimb:false});if(c)c.mat='grava';
+    addSpot('grava',x,z,{r:R+.7});n++;}}
+{const _ob=obraBlock;obraBlock=function(ch,crane){const r=_ob.apply(this,arguments);try{grava52(ch,crane);}catch(e){console.warn('grava52',e);}return r;};}
+SPK.grava={v:'Juntar piedras de la grava',t:1.2,nz:3,snd:'scrape',lab:'Juntando piedras…',again:true,fn:s=>{const r=giveLoot('piedras',s);popText(r?'Juntaste: '+r:'Ya no me caben más piedras');}};
+
+// ---------- todo esto corre con el juego ----------
+{const _uc=updateCamera;updateCamera=function(dt){try{pzTick52(dt||0);tireTick52(dt||0);}catch(e){if(!PZ52.err)console.warn('tick52',e);PZ52.err=1;}return _uc.apply(this,arguments);};}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
