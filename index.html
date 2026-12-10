@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.2</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.3</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -12093,6 +12093,335 @@ SPK.grava={v:'Juntar piedras de la grava',t:1.2,nz:3,snd:'scrape',lab:'Juntando 
 
 // ---------- todo esto corre con el juego ----------
 {const _uc=updateCamera;updateCamera=function(dt){try{pzTick52(dt||0);tireTick52(dt||0);}catch(e){if(!PZ52.err)console.warn('tick52',e);PZ52.err=1;}return _uc.apply(this,arguments);};}
+
+// =====================================================================
+//  v5.3  PIEZAS SUELTAS DEL COCHE · LO AVENTADO Y EL EMPOTRAR CON SU MATERIAL
+//  · la puerta del coche se zafa a golpes en las bisagras (3 con barreta, halligan, cruceta o defensa de fierro;
+//    sin palanca solo si ya está abierta), cae al piso y se levanta: sirve de escudo: el que más aguanta, pero pesa (más lento, no trepas, el brazo se cansa si la
+//    tienes arriba mucho rato); se le estrella el vidrio y se abolla. Se suelta y se vuelve a levantar.
+//  · la defensa se cae a golpes (con palanca, a los 3) y queda como arma larga y pesada:
+//    de aluminio en casi todos, de fierro en los cuadrados, camionetas de trabajo y combis
+//  · la cruceta sale de la cajuela con la refacción: arma de fierro, palanca y sirve para quitar llantas
+//  · lo aventado pega según su material contra lo que le pegue (la botella no se rompe en la tierra,
+//    el ladrillo se parte contra el concreto y en la tierra se queda…)
+//  · empotrar a un zombi duele según contra qué: concreto > fierro > lámina > madera > tablaroca > plástico
+// =====================================================================
+const D53={st:{door:0,doorDrop:0,bump:0,wheel:0,proj:0,slam:0,cru:0},last:{}};
+
+// ---------- armas nuevas ----------
+Object.assign(WEAP,{
+  cruceta:{name:'Cruceta',type:'blunt',light:{dmg:12,wind:.14,act:.08,rec:.24,stam:7,range:1.7},heavy:{dmg:29,wind:.4,act:.1,rec:.4,stam:18,range:1.75}},
+  defensa:{name:'Defensa de aluminio',type:'blunt',light:{dmg:12,wind:.3,act:.1,rec:.44,stam:13,range:2.35},heavy:{dmg:33,wind:.66,act:.12,rec:.58,stam:30,range:2.45}},
+  defensaf:{name:'Defensa de fierro',type:'blunt',light:{dmg:16,wind:.36,act:.12,rec:.5,stam:16,range:2.3},heavy:{dmg:46,wind:.76,act:.14,rec:.64,stam:36,range:2.4}}});
+Object.assign(WDUR,{cruceta:320,defensa:60,defensaf:240});
+Object.assign(ONEH,{cruceta:1});
+Object.assign(WSPD,{cruceta:1.0,defensa:.72,defensaf:.6});
+Object.assign(WCLS,{cruceta:'blunt',defensa:'pole',defensaf:'heavy'});
+Object.assign(WMAT,{cruceta:'acero',defensa:'aluminio',defensaf:'acero'});
+Object.assign(WKG,{cruceta:1.1,defensa:3.2,defensaf:9});
+Object.assign(WMSG,{defensa:'La defensa ya está toda doblada…',cruceta:'La cruceta ya está chueca.'});
+{const _wm=weaponMesh;weaponMesh=function(w){if(w!=='cruceta'&&w!=='defensa'&&w!=='defensaf')return _wm(w);
+  const g=new THREE.Group(),add=(m,x,y,z,ry)=>{m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=true;g.add(m);return m;};
+  if(w==='cruceta'){const st=MM(0x3a3c40,.45,.75);add(box(.022,.022,.46,st),0,0,.17);add(box(.22,.022,.022,st),.1,0,.39);
+    const so=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.07,8),MM(0x2a2c30,.4,.8));so.rotation.x=Math.PI/2;add(so,0,0,-.08);}
+  else{const m=w==='defensa'?MM(0xb4b8bc,.3,.75):MM(0xd8dadc,.12,.95);
+    add(box(.07,.12,1.2,m),0,0,.62);add(box(.07,.12,.3,m),.07,0,-.08,.5);add(box(.07,.12,.3,m),.07,0,1.32,-.5);add(box(.075,.03,.9,MM(0x1a1a1c,.8,0)),-.004,-.045,.62);}
+  return g;};}
+const PAL53={crowbar:'la barreta',halligan:'la halligan',cruceta:'la cruceta',defensaf:'la defensa de fierro'};
+const pal53=()=>PAL53[P.weapon]?P.weapon:null;
+
+// ---------- partes del coche: caja de cada pieza en el coche ----------
+const _m53=new THREE.Matrix4(),_q53=new THREE.Quaternion(),_e53=new THREE.Euler(),_p53=new THREE.Vector3(),_s53=new THREE.Vector3();
+function partBox53(q){const g=q[0];if(!g||!g.attributes)return null;if(!g.boundingBox)g.computeBoundingBox();
+  _m53.compose(_p53.set(q[2]||0,q[3]||0,q[4]||0),_q53.setFromEuler(_e53.set(q[8]||0,0,q[9]||0)),_s53.set(q[5]==null?1:q[5],q[6]==null?(q[5]==null?1:q[5]):q[6],q[7]==null?(q[5]==null?1:q[5]):q[7]));
+  return g.boundingBox.clone().applyMatrix4(_m53);}
+// las piezas de la defensa de cada punta (1 = adelante, 2 = atrás): la barra ancha y baja de la punta y lo que va montado en ella (placa, faros de niebla)
+function bumpIdx53(L,len,wid){const B=L.map(q=>{try{return partBox53(q);}catch(e){return null;}}),R={1:[],2:[]},Y={},BAR={};
+  for(const end of[1,2]){const sg=end===1?1:-1;let bar=null,bw=0;
+    for(const b of B){if(!b)continue;const zz=sg>0?b.min.z:-b.max.z,w=b.max.x-b.min.x;
+      if(zz>len/2-.5&&b.max.y<.95&&b.min.y>.05&&w>wid*.55&&b.max.z-b.min.z<.55&&b.max.y-b.min.y<.45&&w>bw){bw=w;bar=b;}}
+    if(!bar)continue;let bf=-1e9;for(const b of B)if(b&&b.max.x-b.min.x>wid*.8&&b.max.y-b.min.y>.35)bf=Math.max(bf,sg>0?b.max.z:-b.min.z);
+    const flush=(sg>0?bar.max.z:-bar.min.z)<=bf+.03,y0=bar.min.y-.04,y1=bar.max.y+(flush?.1:.04);Y[end]=[bar.min.y,bar.max.y];BAR[end]={b:bar,flush};
+    for(let j=0;j<L.length;j++){const b=B[j];if(!b)continue;const zz=sg>0?b.min.z:-b.max.z;if(zz>len/2-.5&&b.min.y>=y0&&b.max.y<=y1&&b.max.z-b.min.z<.55)R[end].push(j);}}
+  return{R,Y,BAR};}
+const BUMP53={};
+const skOf53=car=>car.sk&&CARP[car.sk]?car.sk:car.kind;
+function farParts53(car){return(CARP[car.sk]||carParts(car.kind));}
+function bumpInfo53(car){const k=skOf53(car);if(BUMP53[k])return BUMP53[k];const C=farParts53(car),H=holSpec44(car.sk||car.kind);
+  const I={far:bumpIdx53(C.L,C.len,C.wid),hol:H?bumpIdx53(H.S,C.len,C.wid):null,len:C.len,wid:C.wid};BUMP53[k]=I;return I;}
+// cuántos vértices deja cada pieza al fundirse (para saber dónde queda cada una en la malla fundida)
+function cnt53(parts){const n=[];for(const q of parts){let c=0;try{const g=pt(q[0],0xffffff,q[2],q[3],q[4],q[5],q[6],q[7],q[8],0,q[9]);c=g.attributes.position.count;g.dispose();}catch(e){}n.push(c);}return n;}
+function ranges53(cnt,idx){const st=[0];for(let i=0;i<cnt.length;i++)st.push(st[i]+cnt[i]);return idx.map(j=>[st[j],st[j+1]]);}
+const FIERRO53={cuadrado:1,sencilla:1,estacas:1,pickup:1,combi:1,reparto:1};
+const bumpMat53=car=>FIERRO53[car.sk||car.kind]?'acero':'aluminio';
+// esconder vértices (todos los de cada pieza van juntos: no quedan triángulos sueltos)
+function hideV53(A,v0,v1){for(let v=v0;v<v1;v++){A[v*3+1]=-60;}}
+
+// ---------- quitar la defensa ----------
+function bumpVis53(car){const m=car.bp53||0;if(!m)return;const I=bumpInfo53(car);
+  const todo=m&~(car.bpF53||0);
+  if(todo){let done=false;
+    if(car.mesh){if(!I.farCnt)I.farCnt=cnt53(farParts53(car).L);const at=car.mesh.geometry.attributes.position;for(const e of[1,2])if(todo&e)for(const[a,b]of ranges53(I.farCnt,I.far.R[e]))hideV53(at.array,a,Math.min(b,at.count));at.needsUpdate=true;done=true;}
+    else{const ch=car.ch;if(ch&&ch.vMesh&&ch.vOff&&car.vr){const base=ch.vOff[car.vr[0]];
+        for(const e of[1,2])if(todo&e)for(const j of I.far.R[e]){const v0=ch.vOff[car.vr[0]+j],v1=ch.vOff[car.vr[0]+j+1];if(!(v1>v0))continue;
+          if(car.vSav44)hideV53(car.vSav44,v0-base,v1-base);else hideV53(ch.vMesh.geometry.attributes.position.array,v0,v1);}
+        if(!car.vSav44)ch.vMesh.geometry.attributes.position.needsUpdate=true;done=true;}}
+    if(done)car.bpF53=m;}
+  const h=car.hol44;if(h&&I.hol){const t2=m&~(h.bp53||0);if(t2){const sm=h.g.children[0];if(sm&&sm.geometry){if(!h.cl52){sm.geometry=sm.geometry.clone();h.cl52=1;}
+      if(!I.holCnt)I.holCnt=cnt53(h.H.S);const at=sm.geometry.attributes.position;
+      if(I.holCnt.reduce((a,b)=>a+b,0)===at.count){for(const e of[1,2])if(t2&e)for(const[a,b]of ranges53(I.holCnt,I.hol.R[e]))hideV53(at.array,a,b);}
+      else D53.last.holCntBad=[I.holCnt.reduce((a,b)=>a+b,0),at.count];
+      at.needsUpdate=true;sm.geometry.computeBoundingSphere();h.bp53=m;}}}}
+function bumpOff53(car,end,why){if(((car.bp53||0)&end))return;const I=bumpInfo53(car);if(!I.far.R[end].length)return;
+  car.bp53=(car.bp53||0)|end;carSave(car);const mat=bumpMat53(car),w=mat==='acero'?'defensaf':'defensa';
+  // la defensa que cae: su forma real (piezas del coche de cerca), con física; al quedar quieta se puede levantar como arma
+  let p=null;try{const H=holSpec44(car.sk||car.kind),parts=I.hol?I.hol.R[end].map(j=>H.S[j]):[];
+    const BR=I.far.BAR[end];if(BR&&BR.flush){const b=BR.b,w=Math.min(I.wid*.86,(b.max.x-b.min.x)*1.25),y0=b.min.y-.06,y1=b.max.y+.1;parts.push([G.box,'B',0,(y0+y1)/2,(end===1?b.max.z-.06:b.min.z+.06),w,y1-y0,.11,0,0,.5]);}
+    if(parts.length){const col=car.col44!=null?car.col44:carC044(car.kind,0x8a8a8a),g=geoOf44(parts,col);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(car.yaw).setPosition(car.x,car.y44||0,car.z));g.computeBoundingBox();
+      p=pzMake52(g,VC,{k:.18,mat:mat==='acero'?'fierro':'aluminio',what:'defensa'});const sg=end===1?1:-1,ux=Math.sin(car.yaw)*sg,uz=Math.cos(car.yaw)*sg;
+      pzKick52(p,ux,uz,why==='pal'?.6:1.3,.8);p.w.multiplyScalar(.3);p.bump53={w};}}catch(e){console.warn('bump53',e);}
+  if(!p){const q=c2w44(car,0,.3,(end===1?1:-1)*(I.len/2+.4));const m=weaponMesh(w);m.rotation.set(Math.PI/2,car.yaw+Math.PI/2,0);addPickup('weapon',q[0],q[2],q[0],.05,q[2],m);pickups[pickups.length-1].w=w;}
+  try{bumpVis53(car);}catch(e){console.warn('bumpVis53',e);}
+  sfx('bang',.9);sfx('clatter',.7);noise(car.x,car.z,13,true);carAlarm(car,true);
+  popText(mat==='acero'?'¡Se cayó la defensa de fierro!':'¡Se cayó la defensa!');
+  say(mat==='acero'?'Una defensa de fierro… pesadísima, pero pega duro.':'La defensa de aluminio: larga y ligera… algo es algo.',3.5,'m53bump');D53.st.bump++;}
+// golpes en la facia: el material de la defensa de cada coche; el daño se junta hasta que se cae
+{const _cz=carZone52;carZone52=function(car,kick){const r=_cz.apply(this,arguments);if(!r||!car)return r;
+  if(r.z==='facia'&&((car.bp53||0)&(r.front?1:2)))return{z:'lamina',lx:r.lx,lz:r.lz,y:r.y};
+  if(r.z==='llanta'&&((car.wo53||0)>>r.i&1))return{z:'lamina',lx:r.lx,lz:r.lz,y:r.y};return r;};}
+{const _cs=carSmash;carSmash=function(car,mv){if(!car||!CAR_IN[car.kind])return _cs.apply(this,arguments);const H=_h51||ctx51(mv),Z=carZone52(car,H.kick);
+  if(Z&&Z.z==='lamina'){const r=_cs.apply(this,arguments);try{doorHit53(car,Z,H);}catch(e){console.warn('dh53',e);}return r;}
+  if(!Z||Z.z!=='facia')return _cs.apply(this,arguments);
+  const mat=bumpMat53(car),R=matHit51(H.tk,mat,H.E,H.edge),p=c2w44(car,Z.lx,Z.y,Z.lz),end=Z.front?1:2;fx51(mat,R,H,p[0],p[1],p[2]);
+  if(mat==='acero'){if(R.fx==='abolla')say('La defensa es de fierro: se dobla poquito.',3,'m53bf');else say('Defensa de fierro: aguanta más que la facia de aluminio.',3,'m53bf0');}
+  else if(R.fx==='abolla')say(MAT51[H.tk].k==='fib'?'La facia es de aluminio: hasta con madera se abolla.':'Abollé la facia; el aluminio es blandito.',3,'m52facia');
+  else if(R.fx==='rebota')say('La facia de aluminio aguanta… pero no tanto como la lámina.',3,'m52facia0');
+  if(!H.kick&&H.w!=='fists'&&R.tw>.3)wearOut(Math.round(1+R.tw*5));P.stats.facia52=(P.stats.facia52||0)+1;
+  car.bh53=car.bh53||[0,0,0];const lim=mat==='acero'?6:3;let add=Math.max(H.E*R.f,H.kick?.3:.05);const pal=!H.kick&&pal53();if(pal){add=Math.max(add,mat==='acero'?2:1.05);say('Con '+PAL53[pal]+' hago palanca en la defensa…',3,'m53bpal');}car.bh53[end]+=add;
+  if(car.bh53[end]>=lim)bumpOff53(car,end,'golpe');
+  else if(car.bh53[end]>=lim*.5&&!(car.bhW53&end)){car.bhW53=(car.bhW53||0)|end;popText('La defensa ya cuelga');say('Ya está colgando la defensa… unos golpes más y se cae.',3,'m53bh');}
+  carSave(car);};}
+
+// ---------- quitar llantas (cruceta) ----------
+function wheelHide53(A,v0,v1,ox,oz,yaw,y0,K,todo,flat){const s=Math.sin(yaw),c=Math.cos(yaw);
+  for(let v=v0;v<v1;v++){const i3=v*3,dx=A[i3]-ox,dz=A[i3+2]-oz,lx=dx*c-dz*s,lz=dx*s+dz*c,y=A[i3+1]-y0;if(y<-.05||y>K.r*2.2)continue;
+    for(let i=0;i<4;i++){if(!(todo>>i&1))continue;const sg=i&1?1:-1,u=i&2?K.uF:K.uR;if((lx>0?1:-1)!==sg||Math.abs(lz-u)>K.r*1.3)continue;
+      const xc=sg*(K.bw/2-K.w/2-.025),xm=(K.w/2+.07)*((flat>>i&1)?1.8:1);if(Math.abs(lx-xc)>xm||Math.hypot(y-K.r,lz-u)>K.r*((flat>>i&1)?1.2:1.08))continue;
+      const cx=xc,cy=K.r,cz=u;A[i3]=ox+cx*c+cz*s;A[i3+1]=cy+y0;A[i3+2]=oz-cx*s+cz*c;break;}}}
+function wheelVis53(car){const m=car.wo53||0;if(!m)return;const K=carW52(car),fl=car.flat52||0,todo=m&~(car.woF53||0);
+  if(todo){let done=false;if(car.mesh){const at=car.mesh.geometry.attributes.position;wheelHide53(at.array,0,at.count,0,0,car.yaw,car.y44||0,K,todo,fl);at.needsUpdate=true;done=true;}
+    else{const ch=car.ch;if(ch&&ch.vMesh&&ch.vOff&&car.vr){const v0=ch.vOff[car.vr[0]],v1=ch.vOff[car.vr[1]],ox=car.x0!=null?car.x0:car.x,oz=car.z0!=null?car.z0:car.z;
+        if(car.vSav44)wheelHide53(car.vSav44,0,v1-v0,ox,oz,car.yaw,car.y44||0,K,todo,fl);else{const at=ch.vMesh.geometry.attributes.position;wheelHide53(at.array,v0,v1,ox,oz,car.yaw,car.y44||0,K,todo,fl);at.needsUpdate=true;}done=true;}}
+    if(done)car.woF53=m;}
+  const h=car.hol44;if(h){const t2=m&~(h.wo53||0);if(t2){const sm=h.g.children[0];if(sm&&sm.geometry){if(!h.cl52){sm.geometry=sm.geometry.clone();h.cl52=1;}
+      const at=sm.geometry.attributes.position;wheelHide53(at.array,0,at.count,0,0,0,0,K,t2,fl);at.needsUpdate=true;sm.geometry.computeBoundingSphere();h.wo53=m;}}}}
+function wheelOff53(car,i){if((car.wo53||0)>>i&1)return;const K=carW52(car),air=!((car.flat52||0)>>i&1),s=i&1?1:-1,u=i&2?K.uF:K.uR;
+  car.wo53=(car.wo53||0)|(1<<i);carSave(car);try{wheelVis53(car);}catch(e){console.warn('wheel53',e);}
+  const q=c2w44(car,s*(K.bw/2+.55),0,u);let t=null;try{t=tireNew52(q[0],q[2],air);}catch(e){}
+  sfx('clink',.8);sfx('thud',.4);noise(car.x,car.z,8,true);popText(air?'Quitaste la llanta':'Quitaste la llanta (ponchada)');
+  say(air?'Lo subí con el gato y le saqué la llanta. Con aire: rueda y rebota.':'Esta llanta ya estaba ponchada… igual me sirve para aventarla.',3.5,'m53wh');D53.st.wheel++;return t;}
+
+// ---------- puertas del coche: arrancarlas ----------
+function doorGeo53(kind,col,i){const H=holSpec44(kind);if(!H||!H.D[i])return null;const M=holMeshes44(kind,col),g=M.D[i];if(!g)return null;if(!g.boundingBox)g.computeBoundingBox();return{H,M,g,bb:g.boundingBox,d:H.D[i]};}
+const carCol53=car=>car.col44!=null?car.col44:0x8a8a8a;
+// centro de la puerta y dónde se para uno para jalarla (en el coche)
+function doorSpot53(car,i){const r=doorGeo53(car.sk||car.kind,carCol53(car),i);if(!r)return null;const d=r.d,bb=r.bb,wide=bb.max.x-bb.min.x>.5;
+  const cx=d.hx+(bb.min.x+bb.max.x)/2,cz=d.hz+(bb.min.z+bb.max.z)/2,nx=wide?0:d.s,nz=wide?-1:0;
+  return{r,wide,c:[cx,(bb.min.y+bb.max.y)/2,cz],st:[cx+nx*.75,cz+nz*.75]};}
+// las bisagras: con palanca (barreta, halligan, cruceta, defensa de fierro) 3 golpes; sin palanca solo cede si la puerta está abierta
+function doorHit53(car,Z,H){const HS=holSpec44(car.sk||car.kind);if(!HS)return;let bi=-1,bd=.75;
+  for(let i=0;i<HS.D.length;i++){if((car.dg53||0)>>i&1)continue;const S=doorSpot53(car,i);if(!S)continue;if(!S.wide&&(Z.lx>0?1:-1)!==S.r.d.s)continue;
+    const d=Math.hypot(Z.lx-S.c[0],Z.lz-S.c[2]);if(d<bd){bd=d;bi=i;}}
+  if(bi<0)return;const h=car.hol44,open=!!(h&&(h.ang[bi]||0)>.3),pal=!H.kick&&pal53();
+  const add=pal?(open?1.5:1):open?(H.kick?.6:H.w==='fists'?0:(WCLS[H.w]==='heavy'||WCLS[H.w]==='blunt2')?.75:.5):0;D53.last.door={i:bi,open,add};
+  if(!add){if(WCLS[H.w]==='heavy'||WCLS[H.w]==='blunt2')say('Cerrada no la zafo a golpes… con una barreta sí, o si está abierta.',3,'m53dcl');return;}
+  car.dh53=car.dh53||[];car.dh53[bi]=(car.dh53[bi]||0)+add;const v=car.dh53[bi];sfx('scrape',.5);
+  if(v>=2.99){doorOff53(car,bi);return;}
+  popText(v>=2?'La puerta ya cede':'Las bisagras crujen');if(pal)say('Con '+PAL53[pal]+' hago palanca en las bisagras…',3,'m53pal');carSave(car);}
+function doorOff53(car,i){if((car.dg53||0)>>i&1)return;const r=doorGeo53(car.sk||car.kind,carCol53(car),i);if(!r)return;
+  car.dg53=(car.dg53||0)|(1<<i);carSave(car);const h=car.hol44;
+  let glass=false;r.H.G.forEach((p,j)=>{if(p.door===i&&!((car.pane44||0)>>j&1))glass=true;});
+  const src={k:car.sk||car.kind,col:carCol53(car),i,glass};
+  // la puerta cae acostada (lo de afuera hacia arriba) junto al hueco, sin encimarse en el coche; ahí se queda para levantarla
+  if(h&&h.doors[i])h.doors[i].visible=false;
+  const S=doorSpot53(car,i),bb=r.bb,cen=bb.getCenter(new THREE.Vector3()),sd=r.d.s||-1;
+  let ux=S.st[0]-S.c[0],uz=S.st[1]-S.c[2];const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;
+  const lay=S.wide?new THREE.Matrix4().makeRotationX(Math.PI/2):new THREE.Matrix4().makeRotationZ(sd*Math.PI/2);
+  const reach=(S.wide?(bb.max.y-bb.min.y):(bb.max.y-bb.min.y))/2+.15,pw=c2w44(car,S.c[0]+ux*reach,0,S.c[2]+uz*reach);
+  const wm=new THREE.Matrix4().makeRotationY(car.yaw).setPosition(pw[0],(car.y44||0)+.32,pw[2]).multiply(lay).multiply(new THREE.Matrix4().makeTranslation(-cen.x,-cen.y,-cen.z));
+  const p=doorPiece53(src,wm,true,{hp:SHP.puertac,glass,dents:[]});
+  if(p){const o=c2w44(car,0,0,0),q=c2w44(car,ux,0,uz);p.v.set((q[0]-o[0])*.5,-.3,(q[2]-o[2])*.5);p.w.set(0,0,0);}
+  sfx('bang',.8);sfx('scrape',.6);noise(car.x,car.z,14,true);carAlarm(car,true);D53.st.door++;popText('¡Se zafó la puerta!');
+  say('Una puerta de coche… de escudo no hay nada mejor. Pero pesa.',3.5,'m53door');hint('Levanta la puerta con el botón de usar: es escudo (mantén BLOQUEAR). Aguanta mucho, pero te hace lento y no puedes trepar.',6,'h53door');}
+
+// ---------- la puerta como escudo ----------
+// cada golpe le deja una abolladura en la cara de afuera: mancha hundida (más oscura) con su raspón claro
+const DNG53=new THREE.CircleGeometry(1,12),SCG53=new THREE.PlaneGeometry(1,1),SCM53=MM(0xb8bcc0,.35,.7);
+function dentMarks53(inn,r,dents,col){const bb=r.bb,wide=bb.max.x-bb.min.x>bb.max.z-bb.min.z,s=r.d.s||-1,dm=MM(dkc(col,.7),.7,.3);
+  for(const[u,v,rad,dep]of dents){const py=bb.min.y+v*(bb.max.y-bb.min.y),m=new THREE.Mesh(DNG53,dm),sc=new THREE.Mesh(SCG53,SCM53),k=.025+rad*.15+dep*.8;
+    if(wide){const px=bb.min.x+u*(bb.max.x-bb.min.x);m.position.set(px,py,bb.min.z-.004);m.rotation.y=Math.PI;sc.position.set(px+k*.2,py+k*.1,bb.min.z-.006);sc.rotation.y=Math.PI;}
+    else{const pz=bb.min.z+u*(bb.max.z-bb.min.z),fx=s<0?bb.min.x-.004:bb.max.x+.004;m.position.set(fx,py,pz);m.rotation.y=s*Math.PI/2;sc.position.set(fx+s*.002,py+k*.1,pz+k*.2);sc.rotation.y=s*Math.PI/2;}
+    m.scale.set(k,k*(.6+u*.5),1);sc.scale.set(k*1.3,.008,1);sc.rotation.z=(u-.5)*1.2;inn.add(m,sc);}}
+SHP.puertac=40;
+function equipDoor53(src,hp,glass,dents){equipShield('puertac');P.shield.dents=dents?dents.slice():[];P.shield.hp=hp;P.shield.max=SHP.puertac;P.shield.src=src;P.shield.glass=!!glass;P.shield.fat=0;P.shield.warn=hp<SHP.puertac*.3?1:0;shieldMesh();}
+{const _sm=shieldMesh;shieldMesh=function(){const S=P.shield;if(!S||S.k!=='puertac'||!S.src)return _sm.apply(this,arguments);
+  if(P.shieldM&&P.shieldM.parent)P.shieldM.parent.remove(P.shieldM);P.shieldM=null;const r=doorGeo53(S.src.k,S.src.col,S.src.i);if(!r)return;
+  const g=new THREE.Group(),inn=new THREE.Group();g.add(inn);const m=new THREE.Mesh(r.g,VC);m.castShadow=true;inn.add(m);if(S.dents&&S.dents.length)dentMarks53(inn,r,S.dents,S.src.col);
+  if(S.glass){const Gm=HOL44.gcache[S.src.k];r.H.G.forEach((p,j)=>{if(p.door===S.src.i&&Gm&&Gm[j]){const gm=new THREE.Mesh(Gm[j].g,GLASS44);gm.renderOrder=3;inn.add(gm);}});}
+  const c=r.bb.getCenter(new THREE.Vector3());inn.position.set(-c.x,-c.y,-c.z);
+  const wide=r.bb.max.x-r.bb.min.x>r.bb.max.z-r.bb.min.z,sd=P.h.aL.side||1;
+  // abajo: de canto a un lado, la cara de afuera hacia afuera; arriba: enfrente, la cara de afuera hacia adelante
+  g.userData.th=wide?[-Math.PI/2*sd,-Math.PI]:(r.d.s===sd?[0,-Math.PI/2*r.d.s]:[Math.PI,Math.PI/2*sd]);g.userData.hh=(r.bb.max.y-r.bb.min.y)/2;g.userData.sd=sd;
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});P.h.g.add(g);P.shieldM=g;doorPose53(g,S.up||0);};}
+function doorPose53(g,u){const th=g.userData.th,sd=g.userData.sd,hh=g.userData.hh,e=u*u*(3-2*u);
+  g.rotation.y=th[0]+(th[1]-th[0])*e;g.position.set(sd*(.36+(.06-.36)*e),Math.max(hh+.12,.74)+(1.0-.74)*e,.06+(.44-.06)*e);g.rotation.z=sd*.06*(1-e);}
+{const _sh=shieldHit;shieldHit=function(z,parry){const S=P.shield;if(!S||S.k!=='puertac')return _sh.apply(this,arguments);
+  sfx(S.glass?'glass':'bang',.8);noise(P.x,P.z,8,true);S.hp-=parry?.5:1;S.hits=(S.hits||0)+1;if(!parry)P.guard=Math.max(0,(P.guard||0)-7);
+  S.dents=S.dents||[];if(S.dents.length<16){S.dents.push([.15+Math.random()*.7,.12+Math.random()*.42,.1+Math.random()*.1,(parry?.012:.022)+Math.random()*.018]);if(S.hp>0&&!(S.glass&&S.hits>=2))shieldMesh();}
+  if(S.glass&&S.hits>=2){S.glass=false;const f=P.yaw;burst(P.x+Math.sin(f)*.6,1.3,P.z+Math.cos(f)*.6,14,0xd8eef4,1.6);popText('Se estrelló el vidrio de la puerta');shieldMesh();}
+  if(S.hp<=0){popText('La puerta quedó hecha un acordeón');sfx('crack');const src=S.src;let wm=null;if(P.shieldM){P.shieldM.updateWorldMatrix(true,true);wm=P.shieldM.children[0].matrixWorld.clone();}
+    const dn=S.dents;P.shield=null;shieldMesh();if(src&&wm)try{doorPiece53(src,wm,false,{dents:dn});}catch(e){}say('Ya no sirve la puerta… toda chueca.',2.5);}
+  else if(!S.warn&&S.hp<S.max*.3){S.warn=1;say('La puerta ya está toda abollada…',2.5);}};}
+// pesa: más lento, no trepas, y tenerla arriba cansa el brazo (al rato la bajas sola un momento)
+{const _up=updatePlayer;updatePlayer=function(dt){const x0=P.x,z0=P.z,S=P.shield;const r=_up.apply(this,arguments);
+  if(S&&S.k==='puertac'&&P.shield===S){const act=P.act&&P.act.type;if(!act||act==='attack'||act==='stagger'){P.x=x0+(P.x-x0)*.78;P.z=z0+(P.z-z0)*.78;}
+    S.low=Math.max(0,(S.low||0)-dt);
+    if(P.blocking&&S.low<=0){S.fat=(S.fat||0)+dt;if(S.fat>9){S.low=1.8;S.fat=4;popText('Ya no aguanto el brazo');say('Me pesa la puerta… tengo que bajarla tantito.',2.5,'m53fat');}}
+    else S.fat=Math.max(0,(S.fat||0)-dt*1.2);
+    if(S.low>0)P.blocking=false;
+    S.up=S.up||0;S.up+=((P.blocking?1:0)-S.up)*Math.min(1,dt*9);if(P.shieldM&&P.shieldM.userData.th)doorPose53(P.shieldM,S.up);}
+  return r;};}
+{const _ct=climbTarget;climbTarget=function(){if(P.shield&&P.shield.k==='puertac'){return null;}return _ct.apply(this,arguments);};}
+{if(typeof mantleTarget44==='function'){const _mt=mantleTarget44;mantleTarget44=function(){if(P.shield&&P.shield.k==='puertac')return null;return _mt.apply(this,arguments);};}}
+// soltarla y levantarla (si agarras otro escudo, la puerta se queda en el piso)
+{const _es=equipShield;equipShield=function(k){if(k!=='puertac'&&P.shield&&P.shield.k==='puertac')dropDoor53();return _es.apply(this,arguments);};}
+const DD53=[];
+function doorPiece53(src,wm,keep,st){const r=doorGeo53(src.k,src.col,src.i);if(!r)return null;const dn=(st&&st.dents)||src.dents;const g=r.g.clone();g.applyMatrix4(wm);g.computeBoundingBox();
+  const p=pzMake52(g,VC,{k:.12,mat:'lamina',what:'puertac'});p.v.set(Math.sin(P.yaw)*.6,.4,Math.cos(P.yaw)*.6);p.w.set(rnd(-1.5,1.5),0,rnd(-1.5,1.5));
+  if(keep){const e={p,src,hp:st.hp,glass:st.glass,dents:st.dents};DD53.push(e);p.dd53=e;}return p;}
+function dropDoorAt53(src,st,at){const r=doorGeo53(src.k,src.col,src.i);if(!r)return;const c=r.bb.getCenter(new THREE.Vector3());
+  const wm=new THREE.Matrix4().makeRotationY(P.yaw+Math.PI/2).setPosition(at[0],at[1]+.5,at[2]).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z));doorPiece53(src,wm,true,st);}
+function dropDoor53(){const S=P.shield;if(!S||S.k!=='puertac')return;let wm=null;if(P.shieldM){P.shieldM.updateWorldMatrix(true,true);wm=P.shieldM.children[0].matrixWorld.clone();}
+  const src=S.src,st={hp:S.hp,glass:S.glass,dents:S.dents};P.shield=null;shieldMesh();sfx('bang',.6);noise(P.x,P.z,7,true);
+  if(src){if(wm)doorPiece53(src,wm,true,st);else dropDoorAt53(src,st,[P.x+Math.sin(P.yaw)*.7,0,P.z+Math.cos(P.yaw)*.7]);}D53.st.doorDrop++;}
+function doorNear53(r){let best=null,bd=r||1.3;for(const e of DD53){const m=e.p.m;const d=hyp(m.position.x-P.x,m.position.z-P.z);if(d<bd){bd=d;best=e;}}return best;}
+function pickDoor53(e){const i=DD53.indexOf(e);if(i>=0)DD53.splice(i,1);const k=PZ52.L.indexOf(e.p);if(k>=0)PZ52.L.splice(k,1);scene.remove(e.p.m);e.p.m.geometry.dispose();
+  equipDoor53(e.src,e.hp,e.glass,e.dents);sfx('pick',.5);popText('Levantaste la puerta');}
+
+// ---------- la cruceta: sale de la cajuela con la refacción ----------
+{const _fs=finishSearch;finishSearch=function(s){const had=!!(s&&s.car&&s.car.ref52);const r=_fs.apply(this,arguments);
+  try{if(s&&s.kind==='cajuela'&&s.car&&!had&&s.car.ref52&&hasRef52(s.car)){const p=carPts(s.car),x=p.rear[0]+rnd(-.35,.35),z=p.rear[1]+rnd(-.35,.35),m=weaponMesh('cruceta');
+      m.rotation.set(Math.PI/2,rnd(0,6.28),0);addPickup('weapon',x,z,x,.03,z,m);pickups[pickups.length-1].w='cruceta';D53.st.cru++;
+      popText('…y la cruceta');hint('La cruceta: arma de fierro y palanca (zafa puertas y defensas a golpes), y con ella le quitas las llantas a un coche',5,'h53cru');}}catch(e){console.warn('cru53',e);}
+  return r;};}
+{const _tk=take;take=function(p){const r=_tk.apply(this,arguments);try{if(p&&p.kind==='weapon'&&(p.w==='defensa'||p.w==='defensaf'))say(p.w==='defensaf'?'La defensa de fierro: lenta, pero tumba a cualquiera.':'La defensa de aluminio: llega lejos, aunque se dobla pronto.',3.5,'m53dtk');
+    if(p&&p.kind==='weapon'&&p.w==='cruceta')say('La cruceta: pega duro, y de palanca me sirve para arrancar puertas o quitar llantas.',4,'m53ctk');
+    if(p&&p.kind==='plate1'){P.plates=Math.min(4,(P.plates||0)+1);if(!projAvail(P.proj))P.proj='plate';}}catch(e){}return r;};}
+
+// ---------- contexto: quitar llanta, levantar o soltar la puerta (lo demás del coche queda igual) ----------
+function wheelCtx53(){if(P.weapon!=='cruceta')return null;let best=null,bd=.9;
+  for(const car of CITY.cars){if(!CAR_IN[car.kind]||Math.abs(car.x-P.x)>4.5||Math.abs(car.z-P.z)>4.5)continue;const K=carW52(car);
+    for(let i=0;i<4;i++){if((car.wo53||0)>>i&1)continue;const s=i&1?1:-1,u=i&2?K.uF:K.uR,q=c2w44(car,s*(K.bw/2+.42),0,u),d=hyp(q[0]-P.x,q[2]-P.z);if(d<bd){bd=d;best={car,i,c:c2w44(car,s*(K.bw/2-.1),0,u)};}}}
+  if(!best)return null;const b=best;
+  return{label:'Quitar la llanta (cruceta)',fn:()=>{P.yaw=Math.atan2(b.c[0]-P.x,b.c[2]-P.z);sfx('clink',.5);noise(P.x,P.z,7,true);
+    P.act={type:'srch',t:0,dur:4.5,label:'Aflojando birlos…',pose:'kneel',fn:()=>{wheelOff53(b.car,b.i);wearOut(1);}};}};}
+{const _cc=carCtx;carCtx=function(){if(!P.carry){const e=doorNear53(1.3);if(e&&!(P.shield&&P.shield.k==='puertac')&&P.arms&&P.arms.izq)return{label:'Levantar la puerta del coche',fn:()=>pickDoor53(e)};
+    const w=wheelCtx53();if(w)return w;}
+  return _cc.apply(this,arguments);};}
+{const _ca=contextAction;contextAction=function(){const r=_ca.apply(this,arguments);if(!r&&P.shield&&P.shield.k==='puertac'&&!P.carry&&!P.act&&!P.air&&!P.dead)return{label:'Soltar la puerta',fn:dropDoor53};return r;};}
+{const _sp=startPush;startPush=function(car,dir){if(car&&car.wo53){say('Le falta una llanta… así no rueda.',2.5,'m53push');return;}return _sp.apply(this,arguments);};}
+
+// ---------- lo que ya no está, visto de lejos: hueco de la puerta y el gato donde falta la llanta ----------
+const OV53=new Map(),OVM53=MM(0x18181a,.92,0),JKM53=MM(0x9a1c14,.55,.3),DSK53=MM(0x5a5c60,.4,.6);
+const BMM53=MM(0x232427,.85,.2),BEM53=MM(0x55575b,.5,.6);
+function ovMake53(car){const g=new THREE.Group(),dg=car.dg53||0,wo=car.wo53||0,bp=car.bp53||0,pat=new THREE.Group();g.add(pat);
+  if(bp){const I=bumpInfo53(car);for(const end of[1,2]){if(!(bp&end))continue;const BR=I.far.BAR[end];if(!BR)continue;const b=BR.b,sg=end===1?1:-1,bw=b.max.x-b.min.x,yc=(b.min.y+b.max.y)/2;
+    if(BR.flush){const face=sg>0?b.max.z:b.min.z,w=Math.min(I.wid*.86,bw*1.25),y0=b.min.y-.06,y1=b.max.y+.1;
+      const m=new THREE.Mesh(G.box,BMM53);m.scale.set(w,y1-y0,.02);m.position.set(0,(y0+y1)/2,face+sg*.008);g.add(m);
+      const be=new THREE.Mesh(G.box,BEM53);be.scale.set(w*.86,.08,.05);be.position.set(0,yc,face+sg*.03);g.add(be);
+      for(const sx of[-1,1]){const k=new THREE.Mesh(G.box,BEM53);k.scale.set(.07,.07,.06);k.position.set(sx*w*.36,yc,face+sg*.02);g.add(k);}}
+    else{const inner=sg>0?b.min.z:b.max.z,d=(b.max.z-b.min.z)*.8+.06;for(const sx of[-1,1]){const k=new THREE.Mesh(G.box,BEM53);k.scale.set(.07,.08,d);k.position.set(sx*bw*.32,yc,inner+sg*(d/2-.06));g.add(k);}}}}
+  const H=holSpec44(car.sk||car.kind);if(H)for(let i=0;i<H.D.length;i++){if(!(dg>>i&1))continue;const S=doorSpot53(car,i);if(!S)continue;const bb=S.r.bb,d=S.r.d,ys=bb.max.y-bb.min.y-.06,cy=(bb.min.y+bb.max.y)/2;
+    let m;if(S.wide){m=new THREE.Mesh(G.box,OVM53);m.scale.set(bb.max.x-bb.min.x-.06,ys,.012);m.position.set(S.c[0],cy,d.hz+bb.min.z-.008);}
+    else{const xo=d.hx+(d.s<0?bb.min.x:bb.max.x)+d.s*.008;m=new THREE.Mesh(G.box,OVM53);m.scale.set(.012,ys,bb.max.z-bb.min.z-.06);m.position.set(xo,cy,S.c[2]);}
+    pat.add(m);}
+  const K=carW52(car);for(let i=0;i<4;i++){if(!(wo>>i&1))continue;const s=i&1?1:-1,u=i&2?K.uF:K.uR;
+    const j=new THREE.Mesh(G.box,JKM53);j.scale.set(.12,K.r*.85,.2);j.position.set(s*(K.bw/2-.32),K.r*.42,u);j.castShadow=true;g.add(j);
+    const dk=new THREE.Mesh(new THREE.CylinderGeometry(K.r*.5,K.r*.5,.05,14),DSK53);dk.rotation.z=Math.PI/2;dk.position.set(s*(K.bw/2-K.w/2-.06),K.r,u);g.add(dk);}
+  g.position.set(car.x,car.y44||0,car.z);g.rotation.y=car.yaw;scene.add(g);return{g,pat,dg,wo,bp};}
+function ovDrop53(car){const o=OV53.get(car);if(!o)return;scene.remove(o.g);o.g.traverse(q=>{if(q.geometry&&q.geometry.type==='CylinderGeometry')q.geometry.dispose();});OV53.delete(car);}
+let ovT53=0;
+function ovTick53(dt){ovT53-=dt;if(ovT53>0)return;ovT53=.35;
+  for(const[car]of OV53)if(!car.ch||!car.ch.built||hyp(car.x-P.x,car.z-P.z)>150)ovDrop53(car);
+  for(const car of CITY.cars){if(!(car.dg53||car.wo53||car.bp53))continue;if(!car.ch||!car.ch.built||hyp(car.x-P.x,car.z-P.z)>140)continue;
+    let o=OV53.get(car);if(o&&(o.dg!==(car.dg53||0)||o.wo!==(car.wo53||0)||o.bp!==(car.bp53||0))){ovDrop53(car);o=null;}if(!o){o=ovMake53(car);OV53.set(car,o);}
+    o.g.position.set(car.x,car.y44||0,car.z);o.g.rotation.y=car.yaw;o.pat.visible=!car.hol44;}}
+{const _ha=holAdd44;holAdd44=function(car){const h=_ha.apply(this,arguments);try{if(h){if(car.dg53)for(let i=0;i<h.doors.length;i++)if(car.dg53>>i&1)h.doors[i].visible=false;
+    if(car.bp53)bumpVis53(car);if(car.wo53)wheelVis53(car);}}catch(e){console.warn('hol53',e);}return h;};}
+// guardar con la cuadra
+{const _cs=carSave;carSave=function(car){_cs(car);const st=car.ch&&car.ch.st;if(st&&st.cars[car.ci])Object.assign(st.cars[car.ci],{dg53:car.dg53,bp53:car.bp53,wo53:car.wo53,bh53:car.bh53});};}
+{const _dc=dropChunk;dropChunk=function(c){const keep=[];for(const car of CITY.cars)if(car.ch===c&&(car.dg53||car.bp53||car.wo53||car.bh53)){keep.push([car.ci,car.dg53,car.bp53,car.wo53,car.bh53]);ovDrop53(car);}
+  _dc.apply(this,arguments);for(const[ci,a,b,w,h]of keep)if(c.st.cars[ci])Object.assign(c.st.cars[ci],{dg53:a,bp53:b,wo53:w,bh53:h});};}
+{const _bc=buildChunk;buildChunk=function(c){const r=_bc.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===c){const s=c.st.cars[car.ci];
+    if(s){car.dg53=s.dg53;car.bp53=s.bp53;car.wo53=s.wo53;car.bh53=s.bh53;car.bpF53=car.woF53=0;if(c.vMesh){if(car.bp53)bumpVis53(car);if(car.wo53)wheelVis53(car);}}}}catch(e){console.warn('bc53',e);}return r;};}
+{const _cm=chunkMeshes;chunkMeshes=function(ch){const r=_cm.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===ch&&(car.bp53||car.wo53)){car.bpF53=car.woF53=0;if(car.bp53)bumpVis53(car);if(car.wo53)wheelVis53(car);}}catch(e){}return r;};}
+
+// ---------- lo aventado: material contra material ----------
+MAT51.tierra=MAT51.tierra||{n:'tierra',d:1.2,t:99,k:'gran'};DUST51.tierra=DUST51.tierra||0x8a6a4a;
+const PJK53={brick:['ladrillo',2.3],stone:['piedra',.5],bola:['piedra',.6],bottle:['vidrio',.45],plate:['barro',.4]};
+function groundMat53(x,z){let s=null;try{s=surfAt(x,z);}catch(e){}return s==='ter'||s==='tie'?'tierra':s==='emp'?'piedra':'concreto';}
+function projTarget53(p){const y=p.y;let best=null,bv=1e9;for(const c of qCols(p.x-.15,p.z-.15,p.x+.15,p.z+.15)){if(c.gridOnly||c.zonly)continue;
+    if(p.x>c.x1-.15&&p.x<c.x2+.15&&p.z>c.z1-.15&&p.z<c.z2+.15&&y<c.h+.08&&(c.y0==null||y>c.y0-.08)){const v=(c.x2-c.x1)*(c.z2-c.z1)*(c.h-(c.y0||0));if(v<bv){bv=v;best=c;}}}return best;}
+{const _ph=projHit;projHit=function(p,hz){const K=PJK53[p.kind];if(hz||!K)return _ph(p,hz);
+  const gy=terrH(p.x,p.z,p.y),c=p.y<=gy+.12?null:projTarget53(p);if(c&&c.id==='glass')return _ph(p,hz);
+  const tm=c?(c.id==='car'?'lamina':c.mat||'concreto'):groundMat53(p.x,p.z),pm=K[0],sp=Math.hypot(p.vx||0,p.vy||0,p.vz||0),E=K[1]*Math.max(4,sp)*.3,H={E,tk:pm,edge:0,thrown:1};
+  const y=Math.max(p.y,gy+.1),B=MAT51[tm]||MAT51.concreto,A=MAT51[pm];D53.last.proj={kind:p.kind,tm,E:+E.toFixed(2)};D53.st.proj++;
+  // qué le pasa a lo que recibe (solo si no es piso: el piso no se abolla)
+  if(c){const R=matHit51(pm,tm,E,0);try{fx51(tm,R,H,p.x,y,p.z);}catch(e){}D53.last.proj.fx=R.fx;}
+  // qué le pasa a lo que aventaste
+  const fragile=A.k==='fra'&&pm!=='piedra',breaks=fragile&&(B.d>=2.5||E>2.6&&B.d>=1.5);D53.last.proj.breaks=breaks;
+  if(p.kind==='bottle'||p.kind==='plate'){if(breaks)return _ph(p,hz);
+    sfx('thud',.4);noise(p.x,p.z,4,false);burst(p.x,gy+.05,p.z,4,DUST51[tm]||0x9a8a6a,.6);
+    if(p.kind==='bottle'){addPickup('bottle',p.x,p.z,p.x,gy+.01,p.z,bottleMesh());popText('No se rompió la botella');}
+    else{const m=new THREE.Mesh(new THREE.CylinderGeometry(.11,.08,.025,14),MM(0xf0ede6,.3,0));addPickup('plate1',p.x,p.z,p.x,gy+.015,p.z,m);popText('El plato cayó entero');}
+    return true;}
+  if(p.kind==='brick'){const r=_ph(p,hz),bb=B.k==='fra'&&B.d>=6&&E>5;D53.last.proj.breaks=bb;if(bb){burst(p.x,y,p.z,10,0x9a5a3a,1.4);sfx('crack',.5);popText('Se partió el ladrillo');}else matPickup('ladrillo',p.x,p.z);return r;}
+  return _ph(p,hz);};}
+
+// ---------- empotrar: duele según contra qué ----------
+const SLAM53={concreto:[1,'¡Contra la pared!'],ladrillo:[.95,'¡Contra la pared!'],piedra:[1.05,'¡Contra la piedra!'],mosaico:[.95,'¡Contra el azulejo!'],barro:[.9,'¡Contra la pared!'],
+  acero:[.95,'¡Contra el fierro!'],fierro:[.95,'¡Contra el fierro!'],lamina:[.75,'¡Contra la lámina!'],aluminio:[.6,'¡Contra el aluminio!'],madera:[.62,'¡Contra la madera!'],
+  vidrio:[.7,'¡Contra el vidrio!'],templado:[.75,'¡Contra el vidrio!'],yeso:[.45,'¡Contra la tablaroca!'],plastico:[.38,'¡Contra el plástico!'],hule:[.3,'Rebotó en el hule'],
+  grava:[.5,'¡Contra la grava!'],arbol:[.85,'¡Contra el árbol!'],bolsa:[.18,'Cayó en las bolsas de basura'],cable:[.3,'Rebotó en la malla'],cuero:[.3,'¡Contra el cuero!'],carton:[.2,'Se le hundió el cartón'],tela:[.2,'Cayó en lo blando'],lazo:[.2,'Se enredó en el lazo'],papel:[.15,'Cayó en el papel']};
+{const _ds=doSlam;doSlam=function(a){const z=a.tgt,e=a.env;if(!e||!e.c||(e.kind!=='wall'&&e.c.id!=='car'))return _ds.apply(this,arguments);
+  if(!z||z.dead||hyp(z.x-P.x,z.z-P.z)>2.4){sfx('whiff');return;}
+  const dx=Math.sin(P.yaw),dz=Math.cos(P.yaw),car=e.c.id==='car',wall=e.kind==='wall';
+  const h=wallHit(z.x,z.z,dx,dz,1.9,wall?1.4:.6,wall?99:2.5)||e,c=h.c||e.c,cx=z.x+dx*h.t,cz=z.z+dz*h.t;
+  let mat=car?'lamina':(c.mat||'concreto');if(c.id==='glass'&&!c.broken)mat='vidrio';
+  const S=SLAM53[mat]||SLAM53.concreto,thin=(c.x2-c.x1)<.45&&(c.z2-c.z1)<.45;let txt=car?'¡Contra el coche!':thin&&(mat==='acero'||mat==='fierro')?'¡Contra el poste!':S[1];
+  z.x=cx-dx*.33;z.z=cz-dz*.33;collide(z,.3);z.yaw=P.yaw;z.vx=z.vz=0;z.atk='none';
+  const dmg=Math.round(34*S[0]*(1+Math.min(.3,P.hitN*.05)));z.hp-=dmg;z.flash=.15;if(z.state!=='chase')startChase(z);
+  P.hitN++;P.hitT=1.5;if(P.hitN>P.stats.maxCombo)P.stats.maxCombo=P.hitN;D53.st.slam++;D53.last.slam={mat,dmg,txt};
+  hitstop=.1*Math.min(1,S[0]+.2);shake=.35*S[0];buzz(45);noise(z.x,z.z,4+8*S[0],true);if(S[0]>=.6)slowmo(.25);bloodyPlayer(.02*S[0]);
+  const B=MAT51[mat]||MAT51.concreto,k=B.k;
+  if(k==='duc'){sfx(mat==='lamina'||mat==='aluminio'?'bang':'clink',.9);sfx('thud',.7);if(car){const cc=carByCol(c);if(cc)carAlarm(cc,true);}}
+  else if(k==='fib'){sfx('thud',.8);sfx('crack',.4);burst(cx,1.3,cz,8,DUST51.madera||0x8a6a40,1.2);}
+  else if(mat==='vidrio'||mat==='templado'){if(c.id==='glass'&&!c.broken){try{hitGlass(c);}catch(er){}}sfx('glass',.8);z.bleed=(z.bleed||0)+1;}
+  else if(k==='fra'){sfx('thud');sfx('squish',.7);if(mat==='yeso')burst(cx,1.3,cz,12,0xeeeeea,1.3);}
+  else{sfx('thud',.4);}
+  if(S[0]>=.6&&wall&&!car&&k!=='duc'||k==='fra'&&S[0]>=.9){burst(cx,1.55,cz,18,0x8a0b0b,1.6,-dx,-dz);wallSplat(cx,1.5,cz,h.nx,h.nz,rnd(.35,.5));}
+  else burst(cx,1.4,cz,8+Math.round(8*S[0]),0x8a0b0b,1.3,-dx,-dz);
+  popText(txt);
+  if(z.hp<=0){if(S[0]>=.9)z.crush=true;killZ(z);}
+  else if(S[0]>=.5)knockDown(z,-dx,-dz,.4,2.4*Math.min(1,S[0]+.1));else{z.stun=Math.max(z.stun,1.1);z.exposed=1.2;}};}
+
+// ---------- todo esto corre con el juego ----------
+{const _uc=updateCamera;updateCamera=function(dt){try{ovTick53(dt||0);
+    // la defensa caída: cuando se queda quieta se vuelve arma que se levanta; la puerta soltada se queda donde cayó
+    for(let i=PZ52.L.length-1;i>=0;i--){const p=PZ52.L[i];if(!p.rest)continue;
+      if(p.bump53){PZ52.L.splice(i,1);pickups.push({kind:'weapon',x:p.m.position.x,z:p.m.position.z,mesh:p.m,taken:false,w:p.bump53.w});p.bump53=null;}
+      else if(p.dd53){PZ52.L.splice(i,1);}}}catch(e){if(!D53.err)console.warn('tick53',e);D53.err=1;}return _uc.apply(this,arguments);};}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
