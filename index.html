@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.3</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.4</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -12422,6 +12422,134 @@ const SLAM53={concreto:[1,'¡Contra la pared!'],ladrillo:[.95,'¡Contra la pared
     for(let i=PZ52.L.length-1;i>=0;i--){const p=PZ52.L[i];if(!p.rest)continue;
       if(p.bump53){PZ52.L.splice(i,1);pickups.push({kind:'weapon',x:p.m.position.x,z:p.m.position.z,mesh:p.m,taken:false,w:p.bump53.w});p.bump53=null;}
       else if(p.dd53){PZ52.L.splice(i,1);}}}catch(e){if(!D53.err)console.warn('tick53',e);D53.err=1;}return _uc.apply(this,arguments);};}
+
+// =====================================================================
+//  v5.4 · Reglas de salto unificadas y orillas
+//  · el salto depende de qué tan rápido vas (parado ~0.95 m, corriendo ~1.2 m) y de lo que cargas
+//    (la puerta del coche o a alguien en brazos: más bajo; un arma muy pesada: un poco más bajo)
+//  · al picar SALTAR se decide igual que antes: enfrente algo de 1 a 3.25 m → trepas; algo bajo → te subes; si no, saltas
+//  · en el aire, si las manos alcanzan una orilla (barda, contenedor, techo, camión) y empujas hacia allá, te cuelgas:
+//      SALTAR o empujar hacia la pared → subes; empujar hacia atrás o ESQUIVAR → te sueltas;
+//      aguantas unos 6 s (con un brazo 2.5 s y subes más lento). Si un zombi alcanza tus pies, te jala.
+//  · agachado en la orilla de algo alto (más de 2.3 m de caída), al avanzar te descuelgas en vez de caer:
+//    te quedas colgado y al soltarte caes 2 m menos (de un techo de 4.5 m ya no te lastimas)
+// =====================================================================
+const D54={st:{jump:0,grab:0,pull:0,drop:0,lower:0,yank:0},last:{}};
+const HANG54=2.05;   // de los pies a las manos, colgado con las manos en la orilla
+function heavy54(){return !!(P.shield&&P.shield.k==='puertac')||!!P.carry;}
+function jumpV54(sp){const k=clamp((sp-1.5)/4.5,0,1);let v=6.3+.8*k;
+  if(heavy54())v*=.86;const kg=(typeof WKG!=='undefined'&&WKG[P.weapon])||0;if(kg>=6)v*=.94;return v;}
+{const _dj=doJump;doJump=function(){const sp=hyp(P.vx,P.vz),was=P.air;const r=_dj.apply(this,arguments);
+  if(!was&&P.air&&!(P.act&&P.act.type==='climb')){P.vy=jumpV54(sp);D54.st.jump++;D54.last.jump={sp:+sp.toFixed(2),vy:+P.vy.toFixed(2),alto:+(P.vy*P.vy/42).toFixed(2)};}return r;};}
+
+// ---------- ¿hay una orilla que alcancen las manos? ----------
+function ledgeOk54(c){return !(c.zonly||c.gridOnly||c.noClimb||c.branch||c.id==='door'||c.id==='glass'||c.id==='pglass'||c.id==='tank'||c.mat==='arbol');}
+// lugar para colgarse: nada estorba entre los pies y la orilla
+function hangFree54(c,hx,hz,y0,top){for(const o of qCols(hx-.25,hz-.25,hx+.25,hz+.25,1)){if(o===c||o.gridOnly||o.zonly||o.branch)continue;
+    if(hx>o.x1-.18&&hx<o.x2+.18&&hz>o.z1-.18&&hz<o.z2+.18&&o.h>y0+.25&&(o.y0||0)<top-.1)return false;}return true;}
+// a dónde llegas arriba (o del otro lado si es barda delgada); null si no hay lugar
+function ledgeLand54(c,nx,nz,ex,ez,hx,hz,top){const thin=Math.min(c.x2-c.x1,c.z2-c.z1)<.4;let lx,lz,over=false;
+  if(thin){if(full44(c))return null;over=true;if(nx){lx=nx<0?c.x2+.5:c.x1-.5;lz=hz;}else{lz=nz<0?c.z2+.5:c.z1-.5;lx=hx;}
+    for(const o of qCols(lx,lz,lx,lz,1))if(lx>o.x1-.25&&lx<o.x2+.25&&lz>o.z1-.25&&lz<o.z2+.25&&o.h>.5&&!o.gridOnly&&!o.zonly)return null;}
+  else{if(ceil44(c))return null;lx=clamp(ex-nx*.55,c.x1+.28,c.x2-.28);lz=clamp(ez-nz*.55,c.z1+.28,c.z2-.28);if(c.x2-c.x1<.6)lx=(c.x1+c.x2)/2;if(c.z2-c.z1<.6)lz=(c.z1+c.z2)/2;
+    for(const o of qCols(lx,lz,lx,lz,1)){if(o===c||o.gridOnly||o.zonly)continue;if(lx>o.x1&&lx<o.x2&&lz>o.z1&&lz<o.z2&&o.h>top+.05&&(o.y0||0)<top+1.7)return null;}}
+  return{lx,lz,over};}
+function ledge54(dir){const fx=Math.sin(dir),fz=Math.cos(dir);let best=null,bd=.55;
+  for(const c of qCols(P.x-1.1,P.z-1.1,P.x+1.1,P.z+1.1,1)){if(!ledgeOk54(c))continue;if((c.y0||0)>P.y+.6)continue;
+    const top=c.h,dh=top-P.y;if(dh<=1.02||dh>HANG54+.08)continue;
+    const ox=P.x<c.x1?c.x1-P.x:P.x>c.x2?P.x-c.x2:0,oz=P.z<c.z1?c.z1-P.z:P.z>c.z2?P.z-c.z2:0;if(ox<=0&&oz<=0)continue;
+    const d=hyp(ox,oz);if(d>bd)continue;let nx=0,nz=0;if(ox>=oz)nx=P.x<c.x1?-1:1;else nz=P.z<c.z1?-1:1;
+    if(-(nx*fx+nz*fz)<.6)continue;   // la orilla tiene que estar adelante, hacia donde empujas
+    const tX=c.x2-c.x1<.4,tZ=c.z2-c.z1<.4;if((tX&&!nx)||(tZ&&!nz))continue;   // de una barda delgada solo las caras largas
+    let ex,ez,hx,hz;if(nx){ex=nx<0?c.x1:c.x2;ez=clamp(P.z,c.z1+.2,c.z2-.2);hx=ex+nx*.32;hz=ez;}else{ez=nz<0?c.z1:c.z2;ex=clamp(P.x,c.x1+.2,c.x2-.2);hz=ez+nz*.32;hx=ex;}
+    const Ld=ledgeLand54(c,nx,nz,ex,ez,hx,hz,top);if(!Ld)continue;if(!hangFree54(c,hx,hz,Math.max(0,top-HANG54),top))continue;
+    bd=d;best={c,top,nx,nz,ex,ez,hx,hz,lx:Ld.lx,lz:Ld.lz,over:Ld.over};}
+  return best;}
+
+// ---------- colgado: una trepada detenida en la pose de colgar; al subir sigue igual que las trepadas altas ----------
+function hang54(L,from){const gy=groundAt(L.hx,L.hz),Yh=Math.max(gy,L.top-HANG54),fx=-L.nx,fz=-L.nz,top=L.top,HY=HIPY;
+  const Send=Math.max(.6,(L.lx-L.hx)*fx+(L.lz-L.hz)*fz);let path,pose;
+  if(L.over){path=[[0,0,Yh],[.333,.05,Math.max(Yh,top-.45-HY)],[.547,.25,top+.2-HY],[.76,.6,top+.15-HY],[1,Send,top-.4-HY*.3]];
+    pose=[[0,CL44.hang],[.333,CL44.pull],[.547,CL44.press],[.76,CL44.vaultOver],[1,CL44.land]];}
+  else{path=[[0,0,Yh],[.35,.05,Math.max(Yh,top-.45-HY)],[.595,.1,top+.18-HY],[.784,.45,top+.3-HY],[.905,.7,top-.06],[1,Send,top]];
+    pose=[[0,CL44.hang],[.35,CL44.pull],[.595,CL44.press],[.784,CL44.knee],[.905,CL44.rise],[1,STAND44]];}
+  const one=!(P.arms&&P.arms.izq&&P.arms.der),dur=(.9+.22*(top-Yh))*(one?1.4:1);
+  const H={L,t:0,max:one?2.5:6,cx:P.x,cy:P.y,cz:P.z,ct:from==='air'?0:1,armed:false,pull:false,one,from,snap:[L.c.x1,L.c.z1,L.c.x2,L.c.z2,L.c.h]};
+  P.act={type:'climb',t:0,dur,pose:'climb',x0:L.hx,z0:L.hz,y0:Yh,top:top+.02,lx:L.lx,lz:L.lz,over:L.over,fx,fz,de:.32,k44:{path,pose},hang54:H,
+    fn:a=>{P.x=a.lx;P.z=a.lz;if(!a.over){P.y=a.top;P.gy=a.top;}P.vy=0;P.air=!!a.over;colDirty=true;D54.st.pull++;
+      if(L.c.id==='car'){const car=typeof carByCol==='function'&&carByCol(L.c);if(car&&Math.random()<.5)carAlarm(car,false);}}};
+  P.yaw=Math.atan2(fx,fz);P.vx=P.vz=0;P.vy=0;P.air=false;P.crouch=false;
+  if(Yh<=gy+.06){H.pull=true;H.ct=1;}   // la orilla queda tan baja que con los pies en el piso te jalas de una vez
+  sfx('grab',.45);noise(P.x,P.z,3,true);if(from==='air')D54.st.grab++;D54.last.hang={from,top:+top.toFixed(2),Yh:+Yh.toFixed(2),over:L.over};
+  if(!H.pull)hint('Colgado: SALTAR o empuja hacia la pared para subir; atrás o ESQUIVAR para soltarte',5,'h54hang');}
+{const _cs=climbStep;climbStep=function(a,dt){const H=a.hang54;if(!H||H.pull)return _cs(a,dt);
+  a.t=0;P.vy=0;P.air=false;const s=kfPath44(a.k44.path,0),tx=a.x0,ty=s[1],tz=a.z0;
+  if(H.ct<1){H.ct=Math.min(1,H.ct+dt/.14);const k=H.ct*H.ct*(3-2*H.ct);P.x=H.cx+(tx-H.cx)*k;P.y=H.cy+(ty-H.cy)*k;P.z=H.cz+(tz-H.cz)*k;}
+  else{P.x=tx;P.y=ty;P.z=tz;}};}
+function startPull54(a){a.hang54.pull=true;a.t=0;sfx('grab',.3);noise(P.x,P.z,3,true);}
+function drop54(why){const a=P.act;if(!a||!a.hang54)return;P.act=null;P.x-=a.fx*.12;P.z-=a.fz*.12;P.vy=-.5;P.air=true;P.noGrab54=.7;
+  D54.st.drop++;D54.last.drop={why,y:+P.y.toFixed(2),t:+a.hang54.t.toFixed(2)};sfx('whiff',.3);}
+function hangInput54(dt){const a=P.act;if(!a||!a.hang54||a.hang54.pull||P.dead)return;const H=a.hang54;H.t+=dt;
+  // si lo que agarras se cae, se rompe o se mueve (una barda derribada, un coche empujado), te sueltas
+  {const c=H.L.c,q=H.snap;if(colliders.indexOf(c)<0||Math.abs(c.x1-q[0])+Math.abs(c.z1-q[1])+Math.abs(c.x2-q[2])+Math.abs(c.z2-q[3])>.03||Math.abs(c.h-q[4])>.03){drop54('se movio');return;}}
+  const mag=hyp(input.mx,input.my),dir=moveYaw(),fy=Math.atan2(a.fx,a.fz),ad=Math.abs(angDiff(dir,fy)),toward=mag>.5&&ad<.9,away=mag>.5&&ad>2.2;
+  if(!H.armed&&(mag<.3||H.t>.45))H.armed=true;   // recién agarrado: suelta el control o espera tantito
+  if(P.bq.jump>0){P.bq.jump=0;startPull54(a);return;}
+  if(P.bq.dodge>0){P.bq.dodge=0;drop54('esquivar');return;}
+  if(H.armed){if(toward){H.tw=(H.tw||0)+dt;if(H.tw>.35){startPull54(a);return;}}else H.tw=0;
+    if(away){H.aw=(H.aw||0)+dt;if(H.aw>.15){drop54('atras');return;}}else H.aw=0;}
+  if(H.t>H.max-1.5&&!H.warn){H.warn=1;popText('Se me resbalan las manos');}
+  if(H.t>H.max){say(H.one?'Con un brazo no me aguanto…':'Ya no aguanto… me suelto.',2.5,'m54tired');drop54('cansado');}}
+
+// ---------- en el aire: agarrarse de la orilla ----------
+function airGrab54(dt){P.noGrab54=(P.noGrab54||0)-dt;if(state!=='play'||!P.air||P.dead||P.act||P.noGrab54>0)return;
+  if(P.vy>2.5||P.vy<-7||P.carry||P.hidden)return;if(P.shield&&P.shield.k==='puertac')return;if(!(P.arms&&(P.arms.izq||P.arms.der)))return;
+  if(hyp(input.mx,input.my)<.3)return;const L=ledge54(moveYaw());if(L)hang54(L,'air');}
+{const _ap=animPlayer;animPlayer=function(dt){_ap(dt);try{airGrab54(dt);}catch(e){console.warn('g54',e);}};}
+
+// ---------- agachado en la orilla de algo alto: descolgarse ----------
+function lowerCheck54(){if(P.act||P.air||P.dead||!P.crouch||P.carry||P.hidden||P.y<1.2)return;if(P.shield&&P.shield.k==='puertac')return;
+  if(!(P.arms&&(P.arms.izq||P.arms.der)))return;if(hyp(input.mx,input.my)<.3)return;const S=surf44();if(!S||!ledgeOk54(S))return;
+  if(Math.min(S.x2-S.x1,S.z2-S.z1)<.4)return;
+  const dir=moveYaw(),qx=P.x+Math.sin(dir)*.3,qz=P.z+Math.cos(dir)*.3;if(qx>=S.x1&&qx<=S.x2&&qz>=S.z1&&qz<=S.z2)return;
+  const ox=qx<S.x1?S.x1-qx:qx>S.x2?qx-S.x2:0,oz=qz<S.z1?S.z1-qz:qz>S.z2?qz-S.z2:0;let nx=0,nz=0;if(ox>=oz)nx=qx<S.x1?-1:1;else nz=qz<S.z1?-1:1;
+  let ex,ez,hx,hz;if(nx){ex=nx<0?S.x1:S.x2;ez=clamp(P.z,S.z1+.2,S.z2-.2);hx=ex+nx*.32;hz=ez;}else{ez=nz<0?S.z1:S.z2;ex=clamp(P.x,S.x1+.2,S.x2-.2);hz=ez+nz*.32;hx=ex;}
+  const gy=groundAt(hx,hz);if(S.h-gy<2.3)return;if(!hangFree54(S,hx,hz,Math.max(gy,S.h-HANG54),S.h))return;
+  const lx=clamp(ex-nx*.55,S.x1+.28,S.x2-.28),lz=clamp(ez-nz*.55,S.z1+.28,S.z2-.28);
+  lower54({c:S,top:S.h,nx,nz,ex,ez,hx,hz,lx,lz,over:false});}
+function lower54(L){const fx=-L.nx,fz=-L.nz,top=L.top,HY=HIPY,gy=groundAt(L.hx,L.hz),Yh=Math.max(gy,top-HANG54);
+  const s0=Math.max(.45,(P.x-L.hx)*fx+(P.z-L.hz)*fz);
+  const path=[[0,s0,top],[.3,Math.max(.55,s0*.6+.2),top-.06],[.55,.45,top+.3-HY],[.8,.1,Math.max(Yh,top+.18-HY)],[1,0,Yh]];
+  const pose=[[0,STAND44],[.3,CL44.knee],[.55,CL44.press],[.8,CL44.pull],[1,CL44.hang]];
+  P.yaw=Math.atan2(fx,fz);P.vx=P.vz=0;P.crouch=false;D54.st.lower++;sfx('grab',.3);
+  P.act={type:'climb',t:0,dur:1.0,pose:'climb',x0:L.hx,z0:L.hz,y0:top,top:top+.02,lx:L.hx,lz:L.hz,over:false,fx,fz,de:.32,k44:{path,pose},low54:true,
+    fn:()=>{hang54(L,'lower');}};
+  hint('Agachado en la orilla te descuelgas: al soltarte caes 2 m menos',4,'h54low');}
+{const _up=updatePlayer;updatePlayer=function(dt){try{hangInput54(dt);lowerCheck54();}catch(e){console.warn('h54',e);}return _up.apply(this,arguments);};}
+
+// ---------- colgado, un zombi que te alcanza los pies te jala ----------
+{const _zs=zStrike;zStrike=function(z,d,toP){const a=P.act;
+  if(a&&a.hang54&&!a.hang54.pull&&!P.dead){if(P.y-zY(z)<=1.0&&zY(z)-P.y<=1.3&&d<1.6&&LOS(z.x,z.z,P.x,P.z)){P.act=null;D54.st.yank++;pullDown(z,'¡Me jaló de los pies!');}return;}
+  return _zs.apply(this,arguments);};}
+
+// ---------- v5.4: rellenos de manzana visibles ----------
+// El fondo de varias manzanas es un bloque macizo de 3 m (para que nadie camine por detrás de los lotes) que no tenía malla.
+// Donde un lote abierto (obra, patio, baldío, estacionamiento) lo deja a la vista era una pared invisible, y con el agarre
+// en el aire además te podías colgar de la nada. Regla general: todo relleno así se dibuja como cuartos de atrás de ladrillo
+// con dala de concreto y azotea impermeabilizada. Va metido unos centímetros dentro de su colisionador para quedar oculto
+// detrás o debajo de cualquier cosa que ya se dibuje en el mismo lugar (bardas, fachadas, losas).
+const FILL54_K=new Set(['x1','z1','x2','z2','h','sight','bld','mat','ch','_q']);
+function isFill54(c){if(!c.bld||c.h!==3||(c.y0||0)>0||Math.min(c.x2-c.x1,c.z2-c.z1)<1)return false;for(const k in c)if(!FILL54_K.has(k))return false;return true;}
+const FILL54={n:0,m2:0};
+{const _cm54=chunkMeshes;chunkMeshes=function(ch){
+  try{if(ch&&ch.V&&!ch.V.fill54){ch.V.fill54=true;const pr=PTR;PTR=.92;
+    for(const c of colliders){if(c.ch!==ch||!isFill54(c))continue;const w=c.x2-c.x1,d=c.z2-c.z1,cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;
+      ch.V.push(pt(G.box,0x9c5c44,cx,1.4,cz,w-.1,2.8,d-.1),     // muro de ladrillo
+                pt(G.box,0x9d978c,cx,2.88,cz,w-.06,.2,d-.06),    // dala de concreto
+                pt(G.box,0x8a4433,cx,2.97,cz,w-.12,.04,d-.12));  // azotea impermeabilizada (roja)
+      FILL54.n++;FILL54.m2+=w*d;}
+    PTR=pr;}}catch(e){}
+  return _cm54.apply(this,arguments);};}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
