@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.0</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.1</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -2126,7 +2126,7 @@ function resolveMove(a,i){const mv=a.mv,W=WEAP[mv.hand==='L'&&P.off?P.off:P.weap
     if(dr&&!dr.broken){const chg=P.act&&P.act.mv===mv?(P.act.ch||0):0,wb=doorWB42(P.weapon);
       damageDoor(dr,(mv.src==='k'?17:11*wb)*(mv.mul||1)*(1+chg*.9),Math.sin(P.yaw),Math.cos(P.yaw),true);if(mv.src!=='k')wearOut(wallWear42());return;}
     const car=mv.ground?null:carInFront(1.5);if(car){carSmash(car,mv);carAlarm(car,true);if(mv.src!=='k')P.wearQ=(P.wearQ||0)+1;return;}
-    const gl=mv.ground?null:glassInFront(1.3);if(gl&&!aimTarget(P.yaw,1.4,.6)){hitGlass(gl);if(mv.src==='k'||P.weapon==='fists'){P.hp-=3;P.stats.dmg+=3;popText('Te cortaste');}return;}
+    const gl=mv.ground?null:glassInFront(1.3);if(gl&&!aimTarget(P.yaw,1.4,.6)){if(hitGlass(gl)!==false&&(mv.src==='k'||P.weapon==='fists')){P.hp-=3;P.stats.dmg+=3;popText('Te cortaste');}return;}
     if(wallHit42(mv))return;sfx('whiff',.6);return;}
   for(const[,z]of list)hitZ(z,mv,i,blunt);}
 function doSpray(a,i){if(i===0){P.ext=(P.ext||0)-1;if(P.ext<=0)say('El extintor se vació.',2);}
@@ -2510,7 +2510,7 @@ function throwBottle(){if(!P.bottles)return;P.bottles--;P.stats.bottles++;const 
 const proj=[];
 function updateProj(dt){for(let i=proj.length-1;i>=0;i--){const p=proj[i];p.vy-=14*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
   p.m.position.set(p.x,p.y,p.z);p.m.rotation.x+=dt*12;let hit=p.y<=terrH(p.x,p.z,p.y)+.05;
-  if(!hit)for(const c of qCols(p.x,p.z,p.x,p.z))if(!c.gridOnly&&!c.zonly&&p.x>c.x1&&p.x<c.x2&&p.z>c.z1&&p.z<c.z2&&p.y<c.h&&(c.y0==null||p.y>c.y0)){hit=true;if(c.id==='glass'&&p.y>.9)hitGlass(c);if(c.id==='car')carAlarm(carByCol(c),true);p.x-=p.vx*dt;p.z-=p.vz*dt;break;}
+  if(!hit)for(const c of qCols(p.x,p.z,p.x,p.z))if(!c.gridOnly&&!c.zonly&&p.x>c.x1&&p.x<c.x2&&p.z>c.z1&&p.z<c.z2&&p.y<c.h&&(c.y0==null||p.y>c.y0)){hit=true;if(c.id==='glass'&&p.y>.9){_pj51=p;try{hitGlass(c);}finally{_pj51=null;}}if(c.id==='car')carAlarm(carByCol(c),true);p.x-=p.vx*dt;p.z-=p.vz*dt;break;}
   let hz=null;if(!hit)for(const z of zombies)if(!z.dead&&hyp(z.x-p.x,z.z-p.z)<.42&&p.y-zY(z)<1.85&&p.y-zY(z)>.1){hit=true;hz=z;break;}
   if(hit){scene.remove(p.m);proj.splice(i,1);if(projHit(p,hz))continue;burst(p.x,Math.max(p.y,.1),p.z,10,0x5fae6e,1.5);sfx('glass');
     if(hz){const head=p.y-zY(hz)>1.42,pl=p.kind==='plate';hz.hp-=(pl?6:8)*(head?1.6:1);hz.stun=Math.max(hz.stun,(head?1.3:.6)*(pl?.8:1));hz.flash=.12;if(head)popText('¡En la cabeza!');
@@ -11563,6 +11563,250 @@ for(const m of CITY.T.fac)addGrime(m,.6,.65,0);addGrime(CITY.T.side,0,.6,.55);ad
 setPower(true);
 {const c=mkC(128),g=c.getContext('2d'),d=g.createImageData(128,128);for(let k=0;k<d.data.length;k+=4){const v=Math.random()*255;d.data[k]=d.data[k+1]=d.data[k+2]=v;d.data[k+3]=255;}
  g.putImageData(d,0,0);$('grain').style.backgroundImage=`url(${c.toDataURL()})`;}
+// =====================================================================
+//  v5.1  REGLA DE MATERIALES: una sola regla para todo lo que se golpea
+//  · lo duro raya y corta lo blando (el acero a la madera; la madera NO al acero)
+//  · lo frágil (vidrio, mosaico, ladrillo, barro, piedra, concreto) se quiebra por la FUERZA del golpe, no por la dureza:
+//    un palo sí rompe un vidrio
+//  · el metal se abolla según qué tan duro sea lo que le pega: el aluminio con madera sí, el acero casi nada
+//  · lo flexible (lazo, cable, hule, cartón, papel, tela) no se rompe a golpes: solo se corta con filo más duro
+//  · la grava no se rompe
+//  · lo que golpea también sufre: la madera se astilla contra el concreto, el filo se mella, el vidrio se quiebra
+// =====================================================================
+const MAT51={
+  acero:{n:'acero',d:8,t:9,k:'duc'},fierro:{n:'fierro',d:7,t:8,k:'duc'},lamina:{n:'lámina',d:7,t:3.2,k:'duc'},aluminio:{n:'aluminio',d:3.5,t:2.6,k:'duc'},
+  madera:{n:'madera',d:3,t:4,k:'fib'},
+  vidrio:{n:'vidrio',d:5.5,t:1,k:'fra'},templado:{n:'vidrio templado',d:5.5,t:2.4,k:'fra'},mosaico:{n:'mosaico',d:6.5,t:1.6,k:'fra'},
+  barro:{n:'barro cocido',d:4.5,t:1.5,k:'fra'},ladrillo:{n:'ladrillo',d:4.5,t:6,k:'fra'},piedra:{n:'piedra',d:6,t:8,k:'fra'},
+  concreto:{n:'concreto',d:6.5,t:9,k:'fra'},yeso:{n:'tablaroca',d:2,t:2,k:'fra'},
+  plastico:{n:'plástico',d:2,t:2,k:'pla'},hule:{n:'hule',d:1.5,t:3,k:'ela'},
+  lazo:{n:'lazo',d:1,t:3,k:'flex'},cable:{n:'cable',d:3,t:4,k:'flex'},carton:{n:'cartón',d:.8,t:1,k:'flex'},papel:{n:'papel',d:.3,t:.3,k:'flex'},
+  tela:{n:'tela',d:.4,t:1,k:'flex'},cuero:{n:'cuero',d:1.2,t:2.5,k:'flex'},
+  grava:{n:'grava',d:6,t:99,k:'gran'},carne:{n:'mano',d:1,t:1,k:'carne'}};
+MAT51.metal=MAT51.acero;MAT51.cemento=MAT51.concreto;MAT51.caucho=MAT51.hule;MAT51.cuerda=MAT51.lazo;
+// a (lo que golpea) contra b (lo golpeado). E: fuerza del golpe (kg × impulso). edge: filo 0..1.
+// f: cuánto del golpe le hace daño a b (1 = madera contra madera). fx: qué le pasa a b. tw: cuánto se gasta a.
+function matHit51(ka,kb,E,edge){const a=MAT51[ka]||MAT51.madera,b=MAT51[kb]||MAT51.madera,r=a.d/b.d,cut=(edge||0)>0&&a.d>b.d+.4;let f=0,fx='nada';
+  const soft=a.k==='flex'||a.k==='gran';
+  if(b.k==='gran'){f=0;fx='nada';}
+  else if(b.k==='flex'){if(cut){f=edge*1.3;fx='corta';}else if(a.k==='carne'&&(kb==='papel'||kb==='carton'||kb==='bolsa')){f=.8;fx='rasga';}else{f=kb==='carton'&&!soft?.35:0;fx=f?'aplasta':'nada';}}
+  else if(soft){f=.02;fx='nada';}
+  // la mano y el pie quiebran vidrio, pero contra block, ladrillo o piedra casi nada
+  // (vidrio, mosaico, barro: basta la fuerza; block, ladrillo, piedra: además hace falta dureza)
+  else if(b.k==='fra'){f=a.k==='carne'?.6*clamp(2.4/b.t,.25,1):a.k==='ela'?.5:b.t>=4?clamp(r*Math.min(1,r),.15,1.2):clamp(r,.35,1.2);fx='quiebra';}
+  // el metal: hace falta dureza Y fuerza (un cúter lo raya, una barreta lo abolla); lo frágil se quiebra contra él
+  else if(b.k==='duc'){const q=clamp(r,0,1);f=a.k==='carne'?.04:a.k==='ela'?.03:a.k==='fra'?q*q*.3:q*q;fx=f<.25?'rebota':(E||0)*f>=b.t*.25?'abolla':'raya';}
+  else if(b.k==='fib'){f=a.k==='carne'?.3:a.k==='ela'?.25:clamp(r,.2,1.2)*(cut?1+edge*.6:1);fx=cut?'astilla':'golpe';}
+  else if(b.k==='pla'){f=a.k==='carne'?.3:clamp(r,.3,1.2)*(cut?1+edge*.5:1);fx='raja';}
+  else if(b.k==='ela'){f=cut?edge:.08;fx=cut?'corta':'rebota';}
+  else{f=clamp(r,.2,1.2);fx='golpe';}
+  let tw=b.d>a.d?(b.d-a.d)/b.d:.12;if(a.k==='fra')tw=tw*2.5+.3;if((edge||0)>0&&b.d>=a.d)tw+=.35;if(b.k==='flex'||b.k==='gran')tw*=.3;
+  return{f,fx,tw,brk:(E||0)*f>=b.t};}
+// el arma de la mano que pega → material, filo y fuerza
+function tk51(w){if(!w||w==='fists')return'carne';const k=(WEAP[w]&&WEAP[w].mat)||WMAT[w]||'madera';return MAT51[k]?k:(k==='tablaroca'?'yeso':'madera');}
+function ctx51(mv,w){mv=mv||{};const kick=mv.src==='k';w=w||(mv.hand==='L'&&P.off?P.off:P.weapon);
+  const tk=kick?'carne':tk51(w),edge=kick?0:(wedge(w)||((WEAP[w]&&WEAP[w].type==='cut')?.3:0));
+  const E=(kick?2.2:Math.max(.35,wkg(w)))*(mv.src==='wh'?1.5:1)*(mv.mul||1);return{w,kick,tk,edge,E,mv};}
+var _h51=null,_pj51=null;
+{const _rm=resolveMove;resolveMove=function(a,i){const o=_h51;_h51=ctx51(a&&a.mv);try{return _rm.apply(this,arguments);}finally{_h51=o;}};}
+// --- paredes: block (concreto) o ladrillo; la fuerza y la dureza del arma contra la del muro ---
+wallHit42=function(mv){if(mv.ground)return false;const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),w=wallHit(P.x,P.z,fx,fz,1.25,1.4,3.2,P.y);if(!w||!w.c.w42)return false;
+  const W=w.c.w42,H=_h51||ctx51(mv),tg=W.max>300?'concreto':'ladrillo',R=matHit51(H.tk,tg,H.E,H.edge);let dmg=H.E*9*R.f*1.1;
+  if(!H.kick&&H.w==='fists')dmg=0;else if(!H.kick&&wkg(H.w)<.9)dmg*=.3;
+  const hx=P.x+fx*w.t,hz=P.z+fz*w.t;sfx('thud',.8);noise(P.x,P.z,11,true);shake=Math.max(shake,.12);burst(hx,1.2,hz,6,W.max>300?0x9a9a98:0xe0d8c8,1.1);
+  if(!H.kick&&H.w!=='fists'){wearOut(Math.round(2+R.tw*10));const a=MAT51[H.tk];
+    if(a.k==='fib'&&R.tw>.3)say('La madera se está astillando contra el '+MAT51[tg].n+'.',3,'m51wood_'+tg);
+    else if(a.k==='fra')say('El vidrio no aguanta contra el '+MAT51[tg].n+': se despostilla.',3,'m51glass_wall');
+    else if(H.edge>.3)say('El filo se mella contra el '+MAT51[tg].n+'… para tumbar muros sirve más algo pesado.',3.5,'m51edge_wall');}
+  if(dmg<=1){if(!PANC_said.wall0){PANC_said.wall0=1;say('Así no la tumbo… necesito algo pesado: un marro, un pico, un hacha.',3.5);}return true;}
+  W.hp-=dmg;if(W.hp<=0){breakWall42(w.c);return true;}
+  if(W.hp<W.max*.5&&!W.half){W.half=1;popText('La pared cede…');}else if(!PANC_said.wall1){PANC_said.wall1=1;say('Se puede tumbar… pero hace muchísimo ruido.',3);}
+  return true;};
+// --- puertas: de madera o de fierro (rejas, portones, zaguanes) ---
+function door51(d){if(d.m51)return d.m51;return d.m51=/reja|metal|l[aá]mina|fierro|acero|port[oó]n|zagu[aá]n|herrer/i.test(d.name||'')?'acero':'madera';}
+{const _dd=damageDoor;damageDoor=function(d,dmg,ux,uz,byPlayer){const H=_h51;
+  if(byPlayer&&H&&d&&!d.safe){const tg=door51(d),R=matHit51(H.tk,tg,H.E,H.edge);H.tw=R.tw;
+    if(tg==='madera'){if(R.fx==='astilla'){dmg*=1+H.edge*.5*clamp(H.E/1.5,0,1);if(H.E>=1)say('Con filo, la madera sí cede: se va astillando.',3,'m51chop');}}
+    else{dmg*=H.kick?.3:Math.max(.03,R.f*clamp(H.E/(MAT51[tg].t*.25),.1,1));
+      if(R.fx==='rebota'){popText('Rebota');say(MAT51[H.tk].k==='fib'?'La madera no le hace nada al fierro… nomás rebota.':H.kick?'Patear fierro solo me lastima el pie.':'Esto no le hace nada al fierro.',3,'m51door_'+H.tk);}}}
+  return _dd.call(this,d,dmg,ux,uz,byPlayer);};}
+{const _ww=wallWear42;wallWear42=function(){const H=_h51;if(H&&H.tw!=null)return Math.round(2+H.tw*10);return _ww();};}
+// --- vidrio de aparadores y del restaurante: se estrella y luego se rompe; el papel y el cartón ni lo rayan ---
+const CRACK51=(()=>{const n=256,cv=document.createElement('canvas');cv.width=cv.height=n;const g=cv.getContext('2d');let s=5101;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.strokeStyle='rgba(235,245,250,.9)';g.lineCap='round';const cx=n*(.4+r()*.2),cy=n*(.4+r()*.2);
+  for(let k=0;k<11;k++){let a=k/11*6.283+r()*.4,x=cx,y=cy;g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);for(let q=0;q<7;q++){a+=(r()-.5)*.5;x+=Math.cos(a)*n*.09;y+=Math.sin(a)*n*.09;g.lineTo(x,y);}g.stroke();}
+  for(let ring=1;ring<4;ring++){g.lineWidth=1;g.beginPath();for(let k=0;k<=16;k++){const a=k/16*6.283,rr=n*.07*ring*(1+(r()-.5)*.3);k?g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr):g.moveTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.stroke();}
+  const t=new THREE.CanvasTexture(cv);return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});})();
+function glassMesh51(c){if(c.city)return c.mesh;const G=glassP[c.gi];return G&&G.m;}
+function crackShow51(c){const m=glassMesh51(c);if(!m||!m.geometry||m.userData.crk51)return;const o=new THREE.Mesh(m.geometry,CRACK51);o.renderOrder=3;m.add(o);m.userData.crk51=o;}
+function toolOf51(){if(_pj51){const p=_pj51,K={brick:['ladrillo',2.3],stone:['piedra',.5],bola:['piedra',.6],bottle:['vidrio',.45],molotov:['vidrio',.5],oil:['plastico',1],rattle:['aluminio',.15],plate:['barro',.4]},k=K[p.kind]||(p.kind?['madera',.6]:['vidrio',.45]);
+  return{tk:k[0],E:k[1]*2.4,edge:0,thrown:1};}return _h51;}
+{const _hg=hitGlass;hitGlass=function(c){const H=c&&!c.broken?toolOf51():null;if(!H)return _hg.apply(this,arguments);
+  const R=matHit51(H.tk,'vidrio',H.E,0);c.crk51=(c.crk51||0)+H.E*R.f;if(c.crk51>=1)return _hg.apply(this,arguments);
+  const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;if(R.f<.05){popText('Ni lo raya');return false;}
+  sfx('crack',.55);noise(cx,cz,9,true);burst(cx,1.5,cz,5,0xc8dce6,1);crackShow51(c);popText(c.crk51>.6?'El vidrio está por romperse':'Se estrelló el vidrio');
+  say(H.thrown?'Se estrelló… con algo más pesado sí lo rompo.':'Se estrelló. Un golpe más fuerte y se rompe.',3,'m51crack');return false;};}
+// --- coches: el vidrio templado aguanta más; la lámina se abolla con acero, con madera nomás rebota ---
+{const _cs=carSmash;carSmash=function(car,mv){const H=_h51||ctx51(mv);if(!car||!CAR_IN[car.kind])return _cs.apply(this,arguments);
+  const winOK=(car.winB||0)<2&&mv.src!=='k';let broke=false;
+  if(winOK){const R=matHit51(H.tk,'templado',H.E,0),p=clamp(H.E*R.f/MAT51.templado.t,0,.95),u=Math.random()<p?0:1,mr=Math.random;let first=true;
+    Math.random=function(){if(first){first=false;return u;}return mr();};const w0=car.winB||0;try{_cs.apply(this,arguments);}finally{Math.random=mr;}broke=(car.winB||0)>w0;}
+  else _cs.apply(this,arguments);
+  if(!broke){const L=matHit51(H.tk,'lamina',H.E,0);
+    if(L.fx==='abolla'&&H.E*L.f>1.2){sfx('thud',.9);popText('Abollaste la lámina');}
+    else{sfx('thud',.5);popText(winOK?'El vidrio aguanta':'Rebota en la lámina');if(MAT51[H.tk].k==='fib')say('Con madera ni abollo la lámina… el vidrio sí lo puedo romper.',3.5,'m51carwood');}
+    if(!H.kick&&H.w!=='fists'&&L.tw>.3)wearOut(Math.round(2+L.tw*6));}};}
+
+// =====================================================================
+//  v5.1b  CADA COSA DEL MAPA CON SU MATERIAL REAL
+//  · todo lo que tiene cuerpo (colisionador) nace con su material: lo decide quién lo arma
+//    (casa, barda, banca, poste, mueble…) y, en muebles y locales, el acabado de la pieza
+//  · la misma regla (matHit51) decide qué le pasa al golpearlo o patearlo, y qué le pasa a lo que pega
+//  · lo de madera, plástico o cartón que no es estructura se puede romper; lo demás se raya,
+//    se abolla, se despostilla o no le pasa nada, según de qué esté hecho
+// =====================================================================
+MAT51.bolsa={n:'bolsa de plástico',d:.5,t:.8,k:'flex'};MAT51.arbol={n:'tronco',d:3,t:12,k:'fib'};
+var MC51=null,MCN51='',MX51=null,PTC51=-1,PTG51=null,NOBR51=0;
+{const _pm=ptMat;ptMat=function(geo,color){PTC51=color;return PTG51=_pm.apply(this,arguments);};}
+// acabado → material: muebles y locales (FURN) y colores que no engañan en ningún lado (GEN)
+const COLF51={0x4a3a5a:'tela',0x6a4a2a:'madera',0x222222:'madera',0x8a8680:'mosaico',0x6a6460:'lamina',0x5a3a22:'madera',0x2a2a2a:'fierro',
+  0x8a6a40:'madera',0x6a5a48:'madera',0x5a6a7a:'lamina',0x3a3a3a:'fierro',0xb8bcc0:'lamina',0x9a8a6a:'carton',0x6a6e72:'fierro',0xb89a6a:'madera',0xe8e8e8:'madera'};
+const COLG51={0x2a4a3a:'fierro',0x1d1d1d:'fierro'};
+const FURN51=new Set(['furnish','furnishInst','fbox','panInterior']);
+const ID51={car:'lamina',mcar:'lamina',glass:'vidrio',pglass:'vidrio',door:'madera',backdoor:'acero',tubo:'plastico',medidor:'plastico',stove:'acero',
+  pantry:'madera',stall:'lamina',dumpster:'lamina',tank:'acero',sill:'concreto',shard:'vidrio',shardv:'vidrio',shard0:'vidrio',nail:'fierro'};
+// sin quién lo arme: por su forma (postes, botes, hidrantes, troncos, bancas, muros)
+function geoMat51(c,def){const w=c.x2-c.x1,d=c.z2-c.z1,t=Math.min(w,d),L=Math.max(w,d),h=c.h-(c.y0||0);
+  if(c.y0!=null&&c.y0>2)return'concreto';
+  if(L<=.36&&h>=3)return h>=7?'concreto':'fierro';
+  if(L<=.36&&h<1)return'fierro';
+  if(L>=.34&&L<=.62&&Math.abs(h-2.4)<.05)return'arbol';
+  if(L>=.55&&L<=.7&&Math.abs(w-d)<.05&&h>.8&&h<1)return'lamina';
+  if(t<.1&&h>.6)return'fierro';if(c.bld)return'ladrillo';return def||(h>=2.2?'ladrillo':'concreto');}
+function mat51Of(c){if(MX51){const X=MX51;MX51=null;if(X.x>c.x1-.05&&X.x<c.x2+.05&&X.z>c.z1-.05&&X.z<c.z2+.05){if(X.br)X.br.c=c;return X.m;}}
+  if(c.id&&ID51[c.id])return ID51[c.id];let m=MC51;if(typeof m==='function')m=m(c);if(!m)return geoMat51(c);
+  if(m.startsWith('auto')){const k=(FURN51.has(MCN51)&&COLF51[PTC51])||COLG51[PTC51];if(k)return k;const def=m.slice(5)||null;
+    if(FURN51.has(MCN51)&&Math.min(c.x2-c.x1,c.z2-c.z1)<=.15&&c.h>=2.2)return'yeso';return geoMat51(c,def);}
+  return m;}
+function mw51(n,m){const f=window[n];if(typeof f!=='function')return;window[n]=function(){const p=MC51,pn=MCN51;MC51=m;MCN51=n;try{return f.apply(this,arguments);}finally{MC51=p;MCN51=pn;}};}
+// bardas y muros: delgado = reja, malla o lámina; grueso = tabique o block
+const wallM51=c=>{const t=Math.min(c.x2-c.x1,c.z2-c.z1);if(t<=.1)return c.h>=2?'cable':'fierro';if(t<=.13)return'lamina';if(PTC51===0x2a6a3a)return'fierro';return BUILD&&(BUILD.kind==='ind'||BUILD.kind==='obra')?'concreto':'ladrillo';};
+const binM51=()=>{const k=BUILD&&BUILD.kind;return FAROL_K[k]?'fierro':(k==='ind'||k==='ofi'||k==='hospital'||k==='clinica'||k==='gas')?'plastico':'lamina';};
+const CTX51={carSegs44:'lamina',carAt:'lamina',tractor41:'lamina',bus41:'lamina',wallSeg:wallM51,lampAt:'fierro',edges41:'ladrillo',
+  bldg:()=>BUILD&&BUILD.kind==='ind'?'concreto':'ladrillo',treeAt:'arbol',palmAt:'arbol',bollards41:'fierro',enterable:c=>(c.y0||0)>2?'concreto':'ladrillo',poleAt:'concreto',
+  furnish:'auto:madera',blockPatio:c=>c.bld?'ladrillo':(c.h<1&&c.x2-c.x1<.7)?(PTC51===0x1a4a8a?'plastico':'lamina'):'concreto',bagsAt:'bolsa',binAt:binM51,
+  makeDoor:'madera',signPostAt:'fierro',dumpsterAt:'lamina',containerAt:'lamina',hydrantAt:'fierro',cityGlass:'vidrio',pwall:'ladrillo',rioBlock:'auto:concreto',rioBridge:'auto:concreto',
+  tacoStand:'lamina',eloteCart:'lamina',sbBuild43:'auto:concreto',phoneBoothAt:'lamina',gantry41:'fierro',mercadoBlock:c=>c.h>3?'fierro':'madera',indBlock:'concreto',fillBlock:'ladrillo',
+  trafficAt:'fierro',benchAt:'madera',busStopAt:'fierro',blockadeAt:'auto:lamina',barrierAt:c=>c.h<1?'concreto':'madera',obraBlock:'auto:concreto',lomaBlock:'piedra',
+  schoolBlock2:'auto:ladrillo',furnishInst:'auto:madera',fbox:'auto:madera',lockers:'lamina',deskAt:'madera',table4:'madera',feriaBlock43:'auto:lamina',
+  plaza2Block43:'piedra',fuente43:'piedra',expiatorio43:'piedra',arcoBlock:'piedra',arcoMonument43:'piedra',capilla41:'ladrillo',gasBlock:'concreto',tanqueBlock:'concreto',
+  topRail:'fierro',policiaBlock2:'auto:ladrillo',bomberosBlock2:'auto:ladrillo',hospitalBlock:'concreto',clinicBlock:'concreto',torreBlock2:'auto:concreto',ofiBlock:'concreto',
+  antenaBlock:'auto:acero',panFront:'auto:ladrillo',panInterior:'auto:madera',lift41:'concreto',shelfAt:'lamina',cooler:'lamina',bunk:'fierro',baldio:'auto:ladrillo',
+  restBlock:'auto:ladrillo',estadioBlock:'concreto',houseLot:'ladrillo',nave:'lamina',edgeWall:'auto:concreto',cellEdges:'auto:concreto'};
+for(const n in CTX51)mw51(n,CTX51[n]);
+// el restaurante se arma con sus propios acabados
+{const MS=new Map([[matSteel,'acero'],[matDarkWood,'madera'],[WALLK,'mosaico'],[WALLD,'ladrillo'],[WALLO,'ladrillo'],[WALLA,'ladrillo']]);
+  for(const c of colliders){if(c.mat)continue;const mm=c.mesh&&c.mesh.material;let m=mm&&MS.get(mm);
+    if(!m&&mm&&mm.color){const hx=mm.color.getHex();if(hx===0x8a6c45)m='madera';else if(hx===0x4b4b50)m='lamina';}
+    if(!m&&!c.mesh&&Math.abs(c.h-.76)<.01&&c.x2-c.x1>1.3)m='madera';c.mat=m||(c.id&&ID51[c.id])||geoMat51(c);}}
+
+// ---------- lo que se puede romper (madera, plástico, cartón que no es estructura) ----------
+const BRK51={madera:{hp:a=>clamp(30+40*a,35,120),drop:'tabla',n:a=>a>1.2?2:1},plastico:{hp:a=>clamp(25+15*a,25,70),drop:null,n:()=>0},carton:{hp:()=>8,drop:'carton',n:()=>1}};
+function obReg51(o){const ch=BUILD;if(!ch||!ch.st)return null;const key=(ch.ob51n=(ch.ob51n||0)+1);const e=Object.assign({ch,key,hp:0,max:0},o);e.max=e.hp;
+  (ch.ob51L=ch.ob51L||[]).push(e);for(const c of e.cols)c.ob51=e;const sv=ch.st.ob51&&ch.st.ob51[key];if(sv){e.gone=1;e.redo=1;}return e;}
+function lastRange51(){const ch=BUILD;if(!ch||!PTG51)return null;if(ch.V&&ch.V[ch.V.length-1]===PTG51)return['V',ch.V.length-1,ch.V.length];if(ch.VD&&ch.VD[ch.VD.length-1]===PTG51)return['VD',ch.VD.length-1,ch.VD.length];return null;}
+function hideR51(ch,r){const[m,off]=meshOf42(ch,r[0]);if(!m||!off)return false;const v0=off[r[1]],v1=off[r[2]];if(!(v1>v0))return true;const A=m.geometry.attributes.position.array,x=A[v0*3],z=A[v0*3+2];
+  for(let v=v0;v<v1;v++){A[v*3]=x;A[v*3+1]=-60;A[v*3+2]=z;}m.geometry.attributes.position.needsUpdate=true;return true;}
+function hideAll51(e){let ok=true;for(const r of e.rs)if(!hideR51(e.ch,r))ok=false;e.hid=ok;}
+// mueble suelto de una pieza (mesa, mostrador, banco, caja): se registra al nacer su colisionador
+{const _cp=colliders.push;colliders.push=function(...a){for(const c of a)if(c&&!c.mat){c.mat=mat51Of(c);
+    if(!NOBR51&&BUILD&&FURN51.has(MCN51)&&BRK51[c.mat]&&c.h-(c.y0||0)<=2.05&&!c.id){const r=lastRange51();if(r){const ar=(c.x2-c.x1)*(c.z2-c.z1),B=BRK51[c.mat];obReg51({cols:[c],rs:[r],mat:c.mat,hp:B.hp(ar),drop:B.drop,nd:B.n(ar),x:(c.x1+c.x2)/2,z:(c.z1+c.z2)/2});}}
+    if(window.D51)D51(c);}return _cp.apply(this,a);};}
+// piezas armadas de varias partes: escritorio, mesa con patas, banca (las tablas; el armazón de fierro se queda)
+function brkWrap51(n,o){const f=window[n];if(typeof f!=='function')return;window[n]=function(){const ch=BUILD;if(!ch)return f.apply(this,arguments);
+  const sk=o.sk?o.sk(ch):'V',L=ch[sk],i0=L?L.length:0,c0=colliders.length;NOBR51++;let r;try{r=f.apply(this,arguments);}finally{NOBR51--;}
+  const L1=ch[sk];if(!L1||L1!==L)return r;const i1=L1.length,cols=colliders.slice(c0).filter(c=>!c.id);if(!cols.length||i1<=i0)return r;
+  const c=cols[0],ar=(c.x2-c.x1)*(c.z2-c.z1),a=o.last?Math.max(i0,i1-o.last):i0;
+  obReg51({cols,rs:[[sk,a,i1]],mat:o.mat||c.mat,hp:o.hp||BRK51.madera.hp(ar),drop:'tabla',nd:o.nd||1,keepCol:!!o.keepCol,x:(c.x1+c.x2)/2,z:(c.z1+c.z2)/2,what:o.what});return r;};}
+brkWrap51('deskAt',{hp:80,nd:2,what:'escritorio'});brkWrap51('table4',{hp:60,what:'mesa'});
+brkWrap51('benchAt',{sk:ch=>ch.VD?'VD':'V',last:7,hp:70,keepCol:true,what:'banca'});
+// el tinaco va sobre la losa: su colisionador es de plástico y se puede reventar (con hacha o barreta, no con un palo)
+{const _t=tinaco41;tinaco41=function(V,x,h,z){const ch=BUILD,sk=ch&&V===ch.V?'V':ch&&V===ch.VD?'VD':null,i0=V.length;const r=_t.apply(this,arguments);
+  const br=sk?{rs:[[sk,i0,i0+1]]}:null;MX51={m:'plastico',x,z,br};if(br)br.reg=()=>{if(br.c)obReg51({cols:[br.c],rs:br.rs,mat:'plastico',hp:220,drop:null,nd:0,x,z,what:'tinaco',y:h+.6});};TIN51=br;return r;};}
+var TIN51=null;{const _cp2=colliders.push;colliders.push=function(...a){const r=_cp2.apply(this,a);if(TIN51&&TIN51.c){const b=TIN51;TIN51=null;b.reg();}else if(TIN51&&!MX51)TIN51=null;return r;};}
+// al volver a armarse la cuadra: lo que ya estaba roto sigue roto
+{const _bc=buildChunk;buildChunk=function(c){c.ob51n=0;c.ob51L=[];const r=_bc.apply(this,arguments);let n=0;
+  for(const e of c.ob51L)if(e.redo){e.redo=0;if(!e.keepCol)for(const q of e.cols){colDel41(q);n++;}}if(n)OB51G=1;return r;};}
+var OB51G=0;
+{const _cm=chunkMeshes;chunkMeshes=function(ch){const r=_cm.apply(this,arguments);if(ch.ob51L)for(const e of ch.ob51L)if(e.gone&&!e.hid)hideAll51(e);return r;};}
+{const _dm=detMesh41;detMesh41=function(c){const r=_dm.apply(this,arguments);if(c.ob51L)for(const e of c.ob51L)if(e.gone&&!e.hid)hideAll51(e);return r;};}
+{const _st=streamTick;streamTick=function(){const r=_st.apply(this,arguments);if(OB51G){OB51G=0;rebuildGrid();}return r;};}
+
+// ---------- golpear cualquier cosa: la regla con el material de lo que tienes enfrente ----------
+const NOHIT51=new Set(['car','mcar','glass','pglass','door','push42','backdoor','shard','shardv','shard0','nail']);
+function rayBox51(x,z,dx,dz,x1,z1,x2,z2){let t0=0,t1=1e9;
+  if(Math.abs(dx)<1e-6){if(x<x1||x>x2)return null;}else{let a=(x1-x)/dx,b=(x2-x)/dx;if(a>b){const q=a;a=b;b=q;}t0=Math.max(t0,a);t1=Math.min(t1,b);}
+  if(Math.abs(dz)<1e-6){if(z<z1||z>z2)return null;}else{let a=(z1-z)/dz,b=(z2-z)/dz;if(a>b){const q=a;a=b;b=q;}t0=Math.max(t0,a);t1=Math.min(t1,b);}return t0<=t1?t0:null;}
+function front51(range,yLo,yHi){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),R=range+.15,x0=P.x,z0=P.z;let best=null,bt=1e9;
+  for(const c of qCols(Math.min(x0,x0+fx*R)-.3,Math.min(z0,z0+fz*R)-.3,Math.max(x0,x0+fx*R)+.3,Math.max(z0,z0+fz*R)+.3,true)){
+    if(c.roof||c.gridOnly||c.zonly)continue;
+    const gy=c.y0!=null?0:Math.max(0,terrH((c.x1+c.x2)/2,(c.z1+c.z2)/2)),bot=c.y0!=null?c.y0:gy-1,top=c.y0!=null?c.h:c.h+gy;
+    if(top<P.y+yLo||bot>P.y+yHi)continue;const e=.16,t=rayBox51(x0,z0,fx,fz,c.x1-e,c.z1-e,c.x2+e,c.z2+e);if(t==null||t>R)continue;if(t<bt){bt=t;best=c;}}
+  // lo más cercano tapa lo de atrás: si es pared que se tumba, coche, vidrio, puerta o algo con ruedas, eso lo resuelve su propio código
+  if(!best||!best.mat||best.w42||best.p42||best.pe42||best.tk||(best.id&&NOHIT51.has(best.id))||(best.ob51&&best.ob51.gone&&!best.ob51.keepCol))return null;return{c:best,t:bt};}
+const POP51={rebota:'Rebota',raya:'Lo rayaste',abolla:'¡Se abolló!',astilla:'Se astilla',raja:'Se rajó',corta:'Lo cortaste',rasga:'Se rasgó',aplasta:'Se aplastó'};
+const DUST51={concreto:0xa8a49a,ladrillo:0xa0583a,piedra:0xc8b8a0,mosaico:0xe8e8e0,yeso:0xe8e4dc,barro:0xb06a40,madera:0x7a5a36,arbol:0x6a5030,plastico:0x5a7a9a,
+  lamina:0x6a6a6a,fierro:0x5a5a5a,acero:0x7a7a7a,aluminio:0xb8bcc0,tela:0xd8d0b8,carton:0xb8a070,papel:0xeeeae0,hule:0x2a2a2a,bolsa:0x1a1a1a,cable:0x2a2a2a,vidrio:0xd8e8f0};
+function fx51(mat,R,H,x,y,z){const B=MAT51[mat]||MAT51.concreto,k=B.k,x1=H.E*R.f;let txt=POP51[R.fx]||'',vol=Math.min(1,.45+H.E*.25);
+  if(k==='duc'){sfx(R.fx==='abolla'||H.E>1.6?'bang':'clink',vol);noise(x,z,12,true);if(R.fx==='abolla'&&(mat==='fierro'||mat==='acero'))txt='Le hiciste una muesca';
+    if((H.tk==='acero'||H.tk==='fierro')&&H.E>.9)burst(x,y,z,6,0xffd27a,1.7);else burst(x,y,z,3,DUST51[mat],.8);}
+  else if(k==='fra'){sfx('thud',vol);noise(x,z,9,true);const big=x1>=B.t*.15;if(big)sfx('crack',.3+.2*Math.min(1,x1/B.t));burst(x,y,z,big?8:3,DUST51[mat]||0xa8a49a,big?1.3:.8);
+    txt=R.f<.03?'Nada':!big?'Ni le hizo':mat==='mosaico'?'Se estrelló el azulejo':mat==='yeso'?'Se hundió la tablaroca':B.t>=4?'Se despostilla':'Se cuartea';}
+  else if(k==='fib'){sfx('thud',vol);if(R.fx==='astilla')sfx('crack',.35);noise(x,z,7,true);burst(x,y,z,R.fx==='astilla'?9:5,DUST51[mat],1.2);if(!txt)txt=mat==='arbol'?'Le sacaste corteza':'';}
+  else if(k==='pla'){sfx('thud',vol*.8);noise(x,z,6,true);burst(x,y,z,4,DUST51[mat],1);if(x1<B.t*.5)txt='';}
+  else{sfx('thud',.35);noise(x,z,3,true);burst(x,y,z,3,DUST51[mat]||0xd8d0b8,.7);if(!txt)txt=R.f<.03?'Nada':'';}
+  if(txt)popText(txt);}
+const NMA51={concreto:'el concreto',ladrillo:'el tabique',piedra:'la piedra'};
+function msg51(H,mat,R){const B=MAT51[mat]||MAT51.concreto,T=MAT51[H.tk]||MAT51.madera,hard=B.k==='duc'||(B.k==='fra'&&B.t>=4)||mat==='arbol',big=H.E*R.f>=B.t*.15,nm=NMA51[mat]||'el concreto';
+  if(H.tk==='carne'&&hard){say(H.kick?'Patear eso solo me lastima el pie.':'A puño limpio solo me lastimo la mano.',2.6,'m51carne');return;}
+  if(mat==='arbol'){say('Es un árbol vivo… ni con hacha lo tumbo rápido.',2.8,'m51arbol');return;}
+  if(B.k==='duc'&&R.fx==='rebota'){say(T.k==='fib'?'La madera no le hace nada al fierro… nomás rebota.':'Esto no le hace nada al metal.',2.8,'m51rebota');return;}
+  if(B.k==='duc'&&R.fx==='abolla'){if(mat==='fierro'||mat==='acero')say('Es fierro macizo: apenas lo marco.',2.8,'m51macizo');else say(mat==='aluminio'?'El aluminio se abolla fácil… pero no se rompe.':'Lo abollo, pero no lo rompo: es lámina.',2.8,'m51abolla');return;}
+  if(B.k==='fra'&&B.t>=4&&T.k==='fib'){say('Contra '+nm+' la madera se astilla primero.',2.8,'m51astilla');return;}
+  if(B.k==='fra'&&B.t>=4&&H.edge>0){say('El filo se mella contra '+nm+'.',2.6,'m51mella');return;}
+  if(mat==='mosaico'&&big){say('Se estrelló el azulejo… detrás hay tabique.',2.8,'m51mosaico');return;}
+  if(B.k==='flex'&&R.fx==='nada'){say('Es blando: a golpes no le hago nada, se necesita filo.',2.8,'m51blando');return;}}
+function obBreak51(e){if(e.gone)return;e.gone=1;const ch=e.ch;(ch.st.ob51=ch.st.ob51||{})[e.key]=1;hideAll51(e);
+  if(!e.keepCol){for(const q of e.cols)colDel41(q);rebuildGrid();}
+  const y=e.y||.6;for(let k=0;k<4;k++)burst(e.x+rnd(-.4,.4),y+rnd(-.1,.3),e.z+rnd(-.4,.4),8,DUST51[e.mat]||0x7a5a36,1.6);
+  sfx('crack');sfx('thud',.8);shake=Math.max(shake,.12);noise(e.x,e.z,e.mat==='carton'?4:12,true);
+  if(e.what==='tinaco'){for(let k=0;k<6;k++)burst(e.x+rnd(-.5,.5),y,e.z+rnd(-.5,.5),12,0x6aa0d0,2.2);sfx('splash');popText('¡Reventaste el tinaco!');say('Se salió toda el agua… ya no hay vuelta atrás.',3,'m51tin');}
+  else{popText(e.mat==='carton'?'Se deshizo':e.what?'¡Rompiste la '+(e.what==='escritorio'?'mesa del escritorio':e.what)+'!':'¡Se hizo pedazos!');
+    for(let k=0;k<(e.nd||0);k++)if(e.drop)matPickup(e.drop,e.x+rnd(-.5,.5),e.z+rnd(-.5,.5));
+    if(e.drop==='tabla')say(e.keepCol?'Se rompieron las tablas; el armazón de fierro aguanta.':'Quedó hecho tablas… alguna me puede servir.',3,'m51tabla');}
+  P.stats.broke51=(P.stats.broke51||0)+1;}
+function objHit51(mv){if(mv.ground)return false;const kick=mv.src==='k',w=mv.hand==='L'&&P.off?P.off:P.weapon,W=WEAP[w]||WEAP.fists;
+  const range=(kick?1.45:Math.min(1.7,(W.light&&W.light.range)||1))*(mv.rm||1),f=front51(range,kick?.05:.35,kick?1.2:1.75);if(!f)return false;
+  const c=f.c,H=_h51||ctx51(mv,w),R=matHit51(H.tk,c.mat,H.E,H.edge),B=MAT51[c.mat]||MAT51.concreto,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
+  const x=P.x+fx*f.t,z=P.z+fz*f.t,y=P.y+(kick?.5:1.15);shake=Math.max(shake,.06);hitstop=Math.max(hitstop,.035);
+  const e=c.ob51;let broke=false;
+  if(e&&!e.gone){const dmg=H.E*9*R.f;e.hp-=dmg;if(e.hp<=0){obBreak51(e);broke=true;}else if(e.hp<e.max*.5&&!e.half){e.half=1;}}
+  if(!broke){fx51(c.mat,R,H,x,y,z);msg51(H,c.mat,R);if(e&&!e.gone&&e.half===1){e.half=2;popText(e.what==='tinaco'?'Ya escurre agua':'Ya está crujiendo');}}
+  if(!kick&&w!=='fists')wearOut(Math.round(1+R.tw*8));
+  else if(B.k==='duc'||(B.k==='fra'&&B.t>=4)||c.mat==='arbol'){const d=kick?1:2;P.hp-=d;P.stats.dmg+=d;}
+  P.stats.hit51=(P.stats.hit51||0)+1;return true;}
+{const _w=wallHit42;wallHit42=function(mv){if(objHit51(mv))return true;return _w.apply(this,arguments);};}
+// botes, contenedores, bolsas y carritos: además de moverse, responden según su material
+{const _pr=pushReg;pushReg=function(ch,o){const e=_pr.apply(this,arguments);if(e&&!e.m51)e.m51=(o.sc&&o.sc.mat)||(o.kind==='bolsas'?'bolsa':'lamina');return e;};}
+{const _k=kick42;kick42=function(e,mv,kick){const r=_k.apply(this,arguments);if(!r||kick)return r;const w=P.weapon;if(w==='fists')return r;
+  const H=_h51||ctx51(mv,w),R=matHit51(H.tk,e.m51||'lamina',H.E,H.edge);if(R.fx==='abolla')popText('¡Se abolló!');else if(R.fx==='raja')popText('Se rajó');else if(R.fx==='corta'||R.fx==='rasga')popText('Lo rasgaste');
+  wearOut(Math.round(1+R.tw*6));return r;};}
+// lo que queda tirado tiene su tamaño real (antes todo caía como un cubo de un metro)
+Object.assign(MATGEO,{tabla:new THREE.BoxGeometry(.85,.03,.1),carton:new THREE.BoxGeometry(.45,.02,.35),ladrillo:new THREE.BoxGeometry(.24,.07,.12),
+  piedras:new THREE.BoxGeometry(.14,.08,.11),cuerda:new THREE.CylinderGeometry(.12,.12,.04,10),lamina:new THREE.BoxGeometry(.5,.012,.35)});
+const MATCOL51={tabla:0x8a6a40,carton:0xb8a070,ladrillo:0xa0503a,piedras:0x8a8680,cuerda:0xb89a6a,lamina:0x8a8e92};
+{const _mp=matPickup;matPickup=function(k){const r=_mp.apply(this,arguments);const p=pickups[pickups.length-1];if(p&&p.mesh&&MATCOL51[k]!=null){p.mesh.material=MM(MATCOL51[k],.7,k==='lamina'?.5:0);p.mesh.position.y=(MATGEO[k].parameters.height||.03)/2+.005;}return r;};}
+
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
 
