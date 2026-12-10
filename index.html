@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.4</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.5</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -2626,7 +2626,7 @@ function updatePlayer(dt){
   if(P.aimP){const a=P.aimP;a.t+=dt;P.buf=null;
     if((P.act&&P.act.type==='grabbed')||P.dead){endAim();}
     else if(P.aim&&(P.bq.dodge>0||P.bq.jump>0||input.block)){P.bq.dodge=P.bq.jump=0;endAim();}
-    else if(!input.kickHeld){if(P.aim){fireAt(aimRay());endAim();}else{P.aimP=null;const t=aimTarget(P.yaw,12,.85);if(t&&LOS(P.x,P.z,t.x,t.z))quickFire(t);else tryAttackInput('B',true);}}
+    else if(!input.kickHeld){if(P.aim){fireAt(aimRay());endAim();}else{P.aimP=null;const t=aimTarget(P.yaw,12,.85);if(t&&!(elev55()&&kickFoe55())&&(LOS(P.x,P.z,t.x,t.z)||elev55()&&clear55(t)))quickFire(t);else tryAttackInput('B',true);}}
     else if(a.t>.2&&!P.aim)startAim();
     if(P.aim){P.vx=P.vz=0;camCtl.yaw-=input.mx*dt*1.7;P.aimPitch=clamp(P.aimPitch+input.my*dt*1.1,-.55,.6);P.yaw=camCtl.yaw+Math.PI;P.crouch=false;
       const hit=aimRay();const el=$('ret');el.classList.toggle('hot',!!(hit.z||hit.tank));setUI('retT','t',hit.tank?'Tanque de gas':hit.z?(hit.part==='head'?'Cabeza':hit.part==='leg'?'Pierna':(hit.z.armor==='vest'?'Chaleco':'Torso')):'');
@@ -12550,6 +12550,227 @@ const FILL54={n:0,m2:0};
       FILL54.n++;FILL54.m2+=w*d;}
     PTR=pr;}}catch(e){}
   return _cm54.apply(this,arguments);};}
+
+// =====================================================================
+//  v5.5 · La pistola como una de verdad
+//  · la bala viaja en 3D hasta ~62 m (antes 22 m y en plano): sube, baja, pasa por encima de lo bajo
+//  · lo que toca decide según su material:
+//      vidrio de aparador, de puerta o de ventana de coche → se rompe y la bala sigue
+//      vidrio de la panadería (laminado) → queda la estrellada, no se cae, la bala sigue
+//      madera, tablaroca, lámina, cartón, plástico, tela → la perfora (queda el agujero) y sigue con menos fuerza
+//      rejas → casi siempre pasa entre los barrotes
+//      ladrillo, concreto, piedra, acero, troncos → la detienen (polvo o chispas y la marca)
+//      llanta → se poncha; tanque de gas → explota; coche → suena la alarma
+//      lo invisible (zonas de navegación, la caja grande del coche) ya no estorba
+//  · encima de un coche o de un techo, un zombi que está abajo ya no cuenta como "pegado": mantener B apunta
+//    y tocar B sigue pateando al que tienes pegado (aunque esté abajo)
+// =====================================================================
+const GUN55={range:62,heat:0,st:{shots:0,zHits:0,pass:0,stop:0,glass:0,tires:0,doors:0,far:0,holes:0},last:null};
+const _o55=new THREE.Vector3(),_d55=new THREE.Vector3(),_p55=new THREE.Vector3(),_q55=new THREE.Vector3(),_w55=new THREE.Vector3();
+function elev55(){return P.y-terrH(P.x,P.z)>.6;}
+
+// ---------- rayo contra una caja (3D) ----------
+function rayBox55(O,D,c,tmin,tmax){let t0=tmin,t1=tmax,n=0;
+  const L=[[O.x,D.x,c.x1,c.x2,1],[O.y,D.y,c.y0||0,c.h,2],[O.z,D.z,c.z1,c.z2,3]];
+  for(const[o,d,a,b,ax]of L){if(Math.abs(d)<1e-7){if(o<a||o>b)return null;continue;}let ta=(a-o)/d,tb=(b-o)/d,s=-Math.sign(d);if(ta>tb){const q=ta;ta=tb;tb=q;}
+    if(ta>t0){t0=ta;n=ax*s;}if(tb<t1)t1=tb;if(t0>t1)return null;}
+  if(t0<=tmin+1e-4&&n===0)n=1;   // salió de adentro: normal cualquiera
+  return{t:t0,n:[Math.abs(n)===1?Math.sign(n):0,Math.abs(n)===2?Math.sign(n):0,Math.abs(n)===3?Math.sign(n):0]};}
+// rayo contra una esfera
+function raySph55(O,D,x,y,z,r,tmin,tmax){const ox=x-O.x,oy=y-O.y,oz=z-O.z,tc=ox*D.x+oy*D.y+oz*D.z;const d2=ox*ox+oy*oy+oz*oz-tc*tc;if(d2>r*r)return null;const t=tc-Math.sqrt(r*r-d2);return t>=tmin&&t<=tmax?t:null;}
+
+// ---------- de qué es lo que toca la bala ----------
+function door55(c){for(const d of doors)if(d.c===c)return d;return null;}
+function doorKind55(d){if(d.safe)return'blind';if(/reja/i.test(d.name||''))return'reja';const m=d.panels[0]&&d.panels[0].g.children[0],mt=m&&m.material;
+  if(mt&&mt.transparent&&mt.opacity<.8)return'vidrio';if(mt&&mt.metalness>.3)return'lamina';return'madera';}
+const SKIP55=new Set(['shard','shardv','shard0','nail']);
+// devuelve {k:'skip'|'pass'|'stop', mul, mat, fx}
+function rule55(c){if(c.zonly||c.gridOnly||c.branch||SKIP55.has(c.id))return{k:'skip'};
+  if(c.car)return{k:'car',mat:'lamina'};
+  if(c.id==='door'){const d=door55(c);if(!d)return{k:'stop',mat:'madera'};const k=doorKind55(d);
+    return k==='vidrio'?{k:'pass',mul:.9,mat:'vidrio',door:d,glassDoor:1}:k==='reja'?{k:Math.random()<.85?'pass':'stop',mul:1,mat:'fierro',door:d,bars:1}
+      :k==='blind'?{k:'stop',mat:'acero',door:d}:k==='lamina'?{k:'pass',mul:.5,mat:'lamina',door:d}:{k:'pass',mul:.6,mat:'madera',door:d};}
+  if(c.id==='glass')return{k:'pass',mul:.9,mat:'vidrio',glass:1};
+  if(c.id==='pglass')return{k:'pass',mul:.7,mat:'vidrio',lam:1};
+  if(c.id==='tank'||c.tk)return{k:'tank',mat:'acero'};
+  if(c.id==='backdoor')return{k:'stop',mat:'acero'};
+  const m=c.mat||'concreto',w=c.x2-c.x1,d=c.z2-c.z1,t=Math.min(w,d),L=Math.max(w,d);
+  // alto pero se ve a través (barrotes, malla, rejas): la bala pasa entre los fierros casi siempre
+  if(c.sight===false&&c.h-(c.y0||0)>1.3&&t<=.2&&m!=='arbol'&&m!=='vidrio')return{k:Math.random()<.85?'pass':'stop',mul:1,mat:'fierro',bars:1};
+  switch(m){
+    case'cable':return{k:'skip'};
+    case'vidrio':return{k:'pass',mul:.9,mat:m};
+    case'tela':case'papel':case'carton':case'bolsa':return{k:'pass',mul:.9,mat:m};
+    case'plastico':case'hule':return{k:'pass',mul:.85,mat:m};
+    case'yeso':case'tablaroca':return{k:'pass',mul:.75,mat:m};
+    case'madera':return{k:'pass',mul:.6,mat:m};
+    case'lamina':case'aluminio':return{k:'pass',mul:.55,mat:m};
+    case'fierro':if(t<=.15&&L>=.6&&c.h-(c.y0||0)>=.8)return{k:Math.random()<.85?'pass':'stop',mul:1,mat:m,bars:1};return{k:'stop',mat:m};
+    default:return{k:'stop',mat:m};}}
+
+// ---------- marcas de bala (una sola malla para todas) ----------
+const HOLE55={n:140,i:0,mesh:null};
+// textura hecha a mano: hoyo oscuro al centro y la orilla despostillada (el color del material la pinta)
+function holeTex55(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);
+  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();for(let i=0;i<=18;i++){const a=i/18*Math.PI*2,r=20+((i*7)%5)*2.4;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.fill();
+  g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.6;for(let i=0;i<7;i++){const a=i*.9+.3;g.beginPath();g.moveTo(Math.cos(a)*10,Math.sin(a)*10);g.lineTo(Math.cos(a)*(26+i%3*2),Math.sin(a)*(26+i%3*2));g.stroke();}
+  const rg=g.createRadialGradient(0,0,2,0,0,12);rg.addColorStop(0,'rgba(8,6,5,1)');rg.addColorStop(.7,'rgba(30,26,22,1)');rg.addColorStop(1,'rgba(60,55,50,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,12,0,Math.PI*2);g.fill();
+  const t=new THREE.CanvasTexture(c);return t;}
+function holeMesh55(){if(HOLE55.mesh)return HOLE55.mesh;const g=new THREE.PlaneGeometry(2,2),m=new THREE.MeshBasicMaterial({color:0xffffff,map:holeTex55(),transparent:true,alphaTest:.05,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,depthWrite:false});
+  const im=new THREE.InstancedMesh(g,m,HOLE55.n);im.frustumCulled=false;im.userData.noShadow=true;const M0=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<HOLE55.n;i++){im.setMatrixAt(i,M0);im.setColorAt(i,new THREE.Color(0));}
+  scene.add(im);HOLE55.mesh=im;return im;}
+const HCOL55={ladrillo:0xd29a7c,concreto:0xd8d2c6,piedra:0xc8c2b6,mosaico:0xe0dcd4,madera:0xd8b888,lamina:0xc8ccd0,fierro:0xb8bcc0,acero:0xc8ccd0,aluminio:0xd8dce0,vidrio:0xf0f6fa,plastico:0xb0b0b0,arbol:0xc8a070,grava:0xa8a090,tablaroca:0xf0ece4,yeso:0xf0ece4};
+const _hr55=new THREE.Quaternion(),_hm55=new THREE.Matrix4(),_hq55=new THREE.Quaternion(),_hz55=new THREE.Vector3(0,0,1),_hs55=new THREE.Vector3(),_hc55=new THREE.Color();
+// la marca va en lo que se ve (cortina, moldura, marco), no en la caja de choque que puede quedar atrás o adelante.
+// Se busca con un rayo corto contra las mallas cercanas, una marca por cuadro (unos 4 ms en promedio).
+const HQ55=[],RC55=new THREE.Raycaster(),_sp55=new THREE.Sphere(),_nm55=new THREE.Matrix3();
+function hole55(x,y,z,n,mat,D){if(HQ55.length<12)HQ55.push({x,y,z,n,mat,D:D?[D.x,D.y,D.z]:null});}
+function visHit55(q){if(!q.D)return{p:[q.x,q.y,q.z],n:q.n};const D=_d55.set(q.D[0],q.D[1],q.D[2]),hp=_q55.set(q.x,q.y,q.z);RC55.set(_o55.copy(hp).addScaledVector(D,-.6),D);RC55.near=0;RC55.far=.8;
+  const skip=new Set([HOLE55.mesh,TRC55.m,P.h&&P.h.g]);for(const z of zombies)if(z.h)skip.add(z.h.g);const cand=[];
+  const walk=o=>{if(!o.visible||skip.has(o))return;if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.geometry&&!o.userData.f55){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+      _sp55.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);if(_sp55.distanceToPoint(hp)<=.8)cand.push(o);}for(const k of o.children)walk(k);};walk(scene);
+  const h=RC55.intersectObjects(cand,false).find(i=>i.face&&!(i.object.material&&i.object.material.transparent&&q.mat!=='vidrio'));if(!h)return null;
+  _nm55.getNormalMatrix(h.object.matrixWorld);const nn=h.face.normal.clone().applyMatrix3(_nm55).normalize();if(nn.dot(D)>0)nn.negate();
+  return{p:[h.point.x,h.point.y,h.point.z],n:[nn.x,nn.y,nn.z]};}
+function holeTick55(){const q=HQ55.shift();if(!q)return;let v=null;try{v=visHit55(q);}catch(e){v={p:[q.x,q.y,q.z],n:q.n};}if(v)holePut55(v.p[0],v.p[1],v.p[2],v.n,q.mat);}
+function holePut55(x,y,z,n,mat){const im=holeMesh55(),i=HOLE55.i++%HOLE55.n;_w55.set(n[0],n[1],n[2]);if(_w55.lengthSq()<.5)_w55.set(0,0,1);
+  _hq55.setFromUnitVectors(_hz55,_w55);const r=mat==='vidrio'?.08:(mat==='concreto'||mat==='ladrillo'||mat==='piedra'||mat==='mosaico'||mat==='grava')?.06:.04;
+  _hm55.compose(_p55.set(x+n[0]*.008,y+n[1]*.008,z+n[2]*.008),_hq55.multiply(_hr55.setFromAxisAngle(_hz55,Math.random()*6.28)),_hs55.set(r,r,r));im.setMatrixAt(i,_hm55);im.setColorAt(i,_hc55.set(HCOL55[mat]||0x2a2a2a));
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;GUN55.st.holes++;}
+// en una puerta, el agujero va pegado a la hoja (se mueve con ella)
+function doorHole55(d,x,y,z,mat){const p=d.panels[0];if(!p)return;p.g.updateMatrixWorld(true);const q=p.g.worldToLocal(_q55.set(x,y,z));
+  const m=new THREE.Mesh(DHG55,mat==='vidrio'?DHMv55:mat==='lamina'?DHMm55:DHMw55);m.position.copy(q);
+  if(d.alongZ)m.rotation.y=Math.PI/2;m.scale.setScalar(mat==='vidrio'?.06:.022);p.g.add(m);d.holes55=(d.holes55||0)+1;if(d.holes55>24){const o=p.g.children.find(k=>k.userData.h55);if(o)p.g.remove(o);}m.userData.h55=1;}
+const DHG55=new THREE.CircleGeometry(1,8);
+const DHMw55=new THREE.MeshBasicMaterial({color:0x1a120c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6});
+const DHMm55=new THREE.MeshBasicMaterial({color:0x2a2c30,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6});
+const DHMv55=new THREE.MeshBasicMaterial({color:0xe8f0f4,side:THREE.DoubleSide,transparent:true,opacity:.7,polygonOffset:true,polygonOffsetFactor:-6});
+
+// ---------- el trazo de la bala (se ve un instante) ----------
+const TRC55={m:null,life:0};
+function tracer55(a,b){if(!TRC55.m){TRC55.m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.85,depthWrite:false}));TRC55.m.frustumCulled=false;TRC55.m.userData.noShadow=true;scene.add(TRC55.m);}
+  const m=TRC55.m,L=a.distanceTo(b);if(L<.2)return;m.position.copy(a).add(b).multiplyScalar(.5);m.lookAt(b);m.scale.set(.012,.012,L);m.visible=true;m.material.opacity=.85;TRC55.life=.09;}
+
+// ---------- vidrio de puerta que se estrella: queda el marco de aluminio ----------
+const DG55=[];const ALU55=MM(0x8e9398,.35,.7);
+function frame55(p){const m=p.g.children.find(k=>k.isMesh&&!k.userData.h55&&!k.userData.f55);if(!m||!m.geometry)return;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;
+  const thinX=sx<sz,w=thinX?sz:sx,th=Math.min(sx,sz),F=new THREE.Group();F.position.copy(m.position);F.userData.f55=1;
+  const bar=(lx,ly,lw,lh)=>{const q=new THREE.Mesh(boxGeo(thinX?th:lw,lh,thinX?lw:th),ALU55);q.position.set(thinX?0:lx,ly,thinX?lx:0);q.castShadow=true;F.add(q);};
+  bar(-w/2+.03,0,.06,sy);bar(w/2-.03,0,.06,sy);bar(0,sy/2-.035,w,.07);bar(0,-sy/2+.07,w,.14);
+  for(const k of p.g.children)if(k.isMesh&&!k.userData.h55)k.visible=false;p.g.add(F);}
+function shatterDoor55(d,ux,uz){if(d.glass55||d.gone52)return;d.glass55=1;d.gone52=1;d.broken=true;d.locked=false;d.bar=0;
+  for(const p of d.panels)frame55(p);
+  const k=colliders.indexOf(d.c);if(k>=0){if(typeof colDel41==='function')colDel41(d.c);else colliders.splice(k,1);}rebuildGrid();
+  const j=doors.indexOf(d);if(j>=0)doors.splice(j,1);if(d.city&&d.ch){DG52.push({ch:d.ch,di:d.di});DG55.push({ch:d.ch,di:d.di});}
+  sfx('glass');sfx('glass',.8);sfx('crack');for(let n=0;n<4;n++)burst(d.cx+rnd(-.4,.4),rnd(.6,2),d.cz+rnd(-.4,.4),12,0xc8dce6,2.2,ux||0,uz||0);
+  addShards(d.cx,d.cz,d.alongZ?1:0,d.alongZ?0:1,2);for(let n=0;n<4;n++)stain(d.cx+rnd(-.8,.8),d.cz+rnd(-.8,.8),rnd(.04,.08));noise(d.cx,d.cz,16,true);
+  if(d.front){for(const zz of zombies)if(zz.bangGlass&&!zz.dead){zz.bangGlass=false;zz.idle=false;startChase(zz);zz.lastX=P.x;zz.lastZ=P.z;}}
+  popText('¡Se estrelló el vidrio de la puerta!');GUN55.st.doors++;}
+{const _dc=dropChunk;dropChunk=function(c){const r=_dc.apply(this,arguments);for(const g of DG55)if(g.ch===c&&c.st.doors&&c.st.doors[g.di])c.st.doors[g.di].glass55=1;return r;};}
+{const _cd=cityDoor;cityDoor=function(){const d=_cd.apply(this,arguments);try{const ch=BUILD,st=ch&&ch.st.doors&&ch.st.doors[d.di];
+  if(st&&st.glass55){d.glass55=1;for(const p of d.panels){p.g.visible=true;frame55(p);}d.open=false;d.t=0;if(!DG55.some(g=>g.ch===ch&&g.di===d.di))DG55.push({ch,di:d.di});}}catch(e){}return d;};}
+
+// ---------- dónde le pega al coche: llanta, vidrio o lámina ----------
+function carPart55(car,x,y,z){const K=carW52(car),[lx,lz]=w2c44(car,x,z),ly=y-(car.y44||0);
+  for(const u of[K.uF,K.uR])if(Math.abs(lz-u)<K.r*1.05&&Math.abs(lx)>K.bw/2-.42&&ly<K.r*2+.05)return{z:'llanta',i:(lx>0?1:0)+(u===K.uF?2:0)};
+  const S=CARSEG44[car.kind],low=S?Math.min(...S.map(s=>s[2])):.85,top=S?Math.max(...S.map(s=>s[2])):1.3;
+  if(ly>low+.06&&ly<top-.04)return{z:'vidrio'};return{z:'lamina'};}
+
+// ---------- zombis en el camino de la bala ----------
+function zRay55(O,D,tmin,tmax){const out=[];
+  for(const z of zombies){if(z.dead)continue;const ex=z.x-O.x,ez=z.z-O.z,hl=Math.hypot(D.x,D.z)||1e-6,along=(ex*D.x+ez*D.z)/hl;if(along<-1)continue;
+    const tt=along/hl;if(tt>tmax+2)continue;const perp=Math.abs(ex*D.z-ez*D.x)/hl;if(perp>1.4)continue;let best=null;
+    const T=(x,y,zz,r,part)=>{const t=raySph55(O,D,x,y,zz,r,tmin,tmax);if(t!=null&&(!best||t<best.t))best={t,z,part};};
+    if(z.h&&z.h.g.visible){const h=z.h;const W=(o,oy)=>{o.getWorldPosition(_w55);_w55.y+=oy;return _w55;};
+      if(h.head&&h.head.visible){const p=W(h.head,.1);T(p.x,p.y,p.z,.15,'head');}
+      if(h.chest){const p=W(h.chest,.12);T(p.x,p.y,p.z,.26,'body');}if(h.hips){const p=W(h.hips,0);T(p.x,p.y,p.z,.23,'body');}
+      if(h.kL){const p=W(h.kL,0);T(p.x,p.y,p.z,.13,'leg');}if(h.kR){const p=W(h.kR,0);T(p.x,p.y,p.z,.13,'leg');}}
+    else{const y0=zY(z);for(const[yy,r,part]of[[y0+1.62,.15,'head'],[y0+1.25,.27,'body'],[y0+.9,.25,'body'],[y0+.45,.16,'leg']])T(z.x,yy,z.z,r,part);}
+    if(best)out.push(best);}
+  return out;}
+
+// ---------- el trayecto completo: lo que va tocando, en orden ----------
+function trace55(O,D,tmin,tmax){const ev=[],seen=new Set();
+  for(let s=tmin;s<tmax;s+=6){const e=Math.min(tmax,s+6),ax=O.x+D.x*s,az=O.z+D.z*s,bx=O.x+D.x*e,bz=O.z+D.z*e;
+    const L=qCols(Math.min(ax,bx)-.05,Math.min(az,bz)-.05,Math.max(ax,bx)+.05,Math.max(az,bz)+.05,1);
+    for(const c of L){if(seen.has(c))continue;seen.add(c);const h=rayBox55(O,D,c,tmin,tmax);if(h)ev.push({t:h.t,c,n:h.n});}}
+  for(const z of zRay55(O,D,tmin,tmax))ev.push(z);
+  for(const t of tanks){if(t.gone||t.carried)continue;const tt=raySph55(O,D,t.x,.42,t.z,.26,tmin,tmax);if(tt!=null)ev.push({t:tt,tank:t});}
+  // el piso (con sus subidas y bajadas)
+  {let prev=tmin;for(let t=tmin+.4;t<=tmax;t+=.4){const x=O.x+D.x*t,y=O.y+D.y*t,z=O.z+D.z*t;if(y<terrH(x,z)){let a=prev,b=t;for(let k=0;k<6;k++){const m=(a+b)/2;if(O.y+D.y*m<terrH(O.x+D.x*m,O.z+D.z*m))b=m;else a=m;}ev.push({t:b,ground:1,n:[0,1,0]});break;}prev=t;}}
+  ev.sort((a,b)=>a.t-b.t);return ev;}
+
+// ---------- daño al zombi (lo de antes, por la fuerza que le queda a la bala) ----------
+function zHit55(z,part,pt,mul){const vest=z.armor==='vest'&&part==='body';let dmg=(part==='head'?220:part==='leg'?24:vest?10:44)*mul;
+  if(part==='leg'){z.leg-=45*mul;if(z.leg<=0&&!z.downed&&z.hp>dmg){z.downed=true;z.spd*=.3;z.atk='none';popText('¡Le volaste la rodilla!');}}
+  z.hp-=dmg;z.flash=.15;z.stun=Math.max(z.stun,.45*Math.max(.5,mul));burst(pt.x,pt.y,pt.z,part==='head'?20:12,0x8a0b0b,2);stain(z.x,z.z,.2);
+  if(part!=='leg')popText(part==='head'?(mul<.95?'¡A la cabeza! (a través)':'¡A la cabeza!'):vest?'El chaleco lo paró':mul<.95?'Impacto (a través)':'Impacto');
+  if(z.state!=='chase')startChase(z);if(z.hp<=0){if(part==='head'&&mul>.5){z.crush=true;killZ(z);}else bodyKill(z,false,null,null,part==='leg');}GUN55.st.zHits++;}
+
+// ---------- un disparo: recorre el camino y aplica lo de cada material ----------
+const IMP55={ladrillo:0xa0684c,concreto:0xb8ae9c,piedra:0xa8a294,mosaico:0xc8c0b0,madera:0x8a6a42,vidrio:0xc8dce6,plastico:0xdedede,tela:0xc8b89a,carton:0xb89a6a,arbol:0x6a4a2a,grava:0x8a8478,tablaroca:0xe0dcd4,yeso:0xe0dcd4};
+function spark55(mat,x,y,z){const metal=mat==='lamina'||mat==='fierro'||mat==='acero'||mat==='aluminio';
+  burst(x,y,z,metal?6:8,metal?0xffd27a:(IMP55[mat]||0xb8ae9c),metal?2.4:1.3);if(metal)sfx('clink',.45);}
+function shoot55(O,D,tmin,muzzle){const tmax=tmin+GUN55.range,ev=trace55(O,D,tmin,tmax),done=new Set();let mul=1,end=null,via=[];
+  for(const e of ev){const px=O.x+D.x*e.t,py=O.y+D.y*e.t,pz=O.z+D.z*e.t;
+    if(e.z){zHit55(e.z,e.part,_p55.set(px,py,pz),mul);end={t:e.t,what:'zombi:'+e.part};if(e.t>24)GUN55.st.far++;break;}
+    if(e.tank){explodeTank(e.tank);end={t:e.t,what:'tanque'};break;}
+    if(e.ground){spark55(groundMat55(px,pz),px,py+.02,pz);hole55(px,py,pz,e.n,groundMat55(px,pz),D);end={t:e.t,what:'piso'};break;}
+    const c=e.c,R=rule55(c);if(R.k==='skip')continue;
+    const key=c.car||R.door||c;if(done.has(key))continue;done.add(key);
+    if(R.k==='car'){const car=c.car,Z=carPart55(car,px,py,pz);carAlarm(car,false);
+      if(Z.z==='llanta'){if(!(((car.flat52||0)>>Z.i)&1)){flatCar52(car,Z.i);GUN55.st.tires++;}else{sfx('thud',.3);}end={t:e.t,what:'llanta'};break;}
+      if(Z.z==='vidrio'){if((car.winB||0)<2){car.winB=(car.winB||0)+1;try{paneBreak44(car,px,pz);}catch(_){}carSave(car);}sfx('glass');burst(px,py,pz,12,0xc8dce6,2);GUN55.st.glass++;mul*=.85;via.push('vidrio del coche');continue;}
+      spark55('lamina',px,py,pz);mul*=.5;via.push('lámina del coche');GUN55.st.pass++;continue;}
+    if(R.k==='tank'){const t=tanks.find(q=>q.c===c);if(t){explodeTank(t);end={t:e.t,what:'tanque'};break;}R.k='stop';}
+    if(R.door){const d=R.door;
+      if(R.glassDoor){shatterDoor55(d,D.x,D.z);mul*=R.mul;via.push('puerta de vidrio');continue;}
+      d.shake=Math.max(d.shake||0,.2);
+      if(R.k==='pass'){if(!R.bars){doorHole55(d,px,py,pz,R.mat);if(typeof damageDoor==='function'&&!d.gone52)damageDoor(d,3,D.x,D.z,true);}spark55(R.mat,px,py,pz);mul*=R.mul;via.push(R.bars?'reja':'puerta de '+R.mat);GUN55.st.pass++;continue;}
+      spark55(R.mat,px,py,pz);if(!R.bars)doorHole55(d,px,py,pz,'lamina');end={t:e.t,what:R.bars?'barrote':'puerta de '+R.mat};break;}
+    if(R.glass){hitGlass(c);mul*=R.mul;via.push('vidrio');GUN55.st.glass++;continue;}
+    if(R.lam){hole55(px,py,pz,e.n,'vidrio',D);sfx('crack',.6);burst(px,py,pz,6,0xc8dce6,1);mul*=R.mul;via.push('vidrio laminado');continue;}
+    if(R.k==='pass'){if(!R.bars){hole55(px,py,pz,e.n,R.mat,D);spark55(R.mat,px,py,pz);}mul*=R.mul;via.push(R.bars?'reja':R.mat);GUN55.st.pass++;if(mul<.2){end={t:e.t,what:'sin fuerza'};break;}continue;}
+    spark55(R.mat,px,py,pz);hole55(px,py,pz,e.n,R.mat,D);noise(px,pz,5,false);end={t:e.t,what:R.mat};GUN55.st.stop++;break;}
+  const T=end?end.t:tmax;_q55.set(O.x+D.x*T,O.y+D.y*T,O.z+D.z*T);if(muzzle)tracer55(muzzle,_q55);
+  GUN55.last={fin:end?end.what:'nada (se fue lejos)',dist:+(T-tmin).toFixed(1),via,fuerza:+mul.toFixed(2)};return GUN55.last;}
+function groundMat55(x,z){try{if(typeof surfAt==='function'){const s=surfAt(x,z);if(s==='tie'||s==='ter')return'grava';}}catch(e){}return'concreto';}
+
+// ---------- la pistola: de dónde sale y hacia dónde va ----------
+// con ayuda de puntería: al centro de la parte que se eligió (no al punto del rayo que pasó cerca)
+function partPt55(z,part,pt){const h=z.h;if(!h)return pt;const v=new THREE.Vector3();
+  if(part==='head'&&h.head&&h.head.visible){h.head.getWorldPosition(v);v.y+=.1;return v;}
+  if(part==='leg'&&h.kL&&h.kR){const a=new THREE.Vector3(),b=new THREE.Vector3();h.kL.getWorldPosition(a);h.kR.getWorldPosition(b);return a.distanceToSquared(pt)<b.distanceToSquared(pt)?a:b;}
+  if(h.chest){h.chest.getWorldPosition(v);v.y+=.12;return v;}return pt;}
+{const _fp=firePistol;firePistol=function(hit){if(P.ammo<=0)return _fp(hit);
+  const ch=_o55.set(P.x,P.y+(P.crouch?1.0:1.35),P.z);let O=new THREE.Vector3(),D=new THREE.Vector3(),tmin=0,sp;
+  if(hit&&hit.z&&hit.point){O.copy(ch);D.copy(partPt55(hit.z,hit.part,hit.point)).sub(O).normalize();sp=P.aim?.004:.012;}
+  else if(P.aim){camera.getWorldPosition(O);camera.getWorldDirection(D);tmin=Math.max(.2,(ch.x-O.x)*D.x+(ch.y-O.y)*D.y+(ch.z-O.z)*D.z);sp=.0035;}
+  else{O.copy(ch);D.set(Math.sin(P.yaw),-.02,Math.cos(P.yaw)).normalize();sp=.02;}
+  sp+=GUN55.heat;const a=Math.random()*Math.PI*2,r=sp*Math.sqrt(Math.random());   // dispersión (y más si disparas seguido)
+  _w55.set(-D.z,0,D.x).normalize();const up=new THREE.Vector3().crossVectors(_w55,D);D.addScaledVector(_w55,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();
+  _fp(null);   // bala gastada, estruendo, culatazo, fogonazo, ruido
+  GUN55.heat=Math.min(.03,GUN55.heat+.008);GUN55.st.shots++;
+  let mz=null;try{const hd=weaponHand();mz=new THREE.Vector3();hd.getWorldPosition(mz);}catch(e){}
+  return shoot55(O,D,tmin,mz);};}
+
+// ---------- el tiempo: el trazo se apaga y el pulso se calma ----------
+{const _up=updatePlayer;updatePlayer=function(dt){
+  GUN55.heat=Math.max(0,GUN55.heat-(dt||0)*.05);holeTick55();if(TRC55.m&&TRC55.m.visible){TRC55.life-=dt||0;TRC55.m.material.opacity=Math.max(0,TRC55.life/.09)*.85;if(TRC55.life<=0)TRC55.m.visible=false;}
+  return _up.apply(this,arguments);};}
+
+// ---------- quién está "pegado": el que está abajo en el piso no, salvo que venga trepando ----------
+// el de antes (sin importar la altura) sigue decidiendo el toque corto de B: si te está arañando desde abajo, lo pateas
+const _cf55=closeFoe;function kickFoe55(){return _cf55(2.3);}
+closeFoe=function(r){for(const z of zombies){if(z.dead||z.fall>0)continue;if(hyp(z.x-P.x,z.z-P.z)>=r)continue;const dy=P.y-zY(z);
+  if(dy>.9&&!z.cl44&&!z.up44)continue;if(dy<-.9)continue;if(LOS(P.x,P.z,z.x,z.z))return true;}return false;};
+// desde arriba se ve por encima de lo bajo: el blanco se busca con la vista en 3D
+function clear55(z){const e=_o55.set(P.x,P.y+1.5,P.z),t=_p55.set(z.x,zY(z)+1.2,z.z),L=e.distanceTo(t);if(L<.3)return true;const D=_d55.copy(t).sub(e).normalize();
+  for(const ev of trace55(e,D,.3,L-.3)){if(!ev.c)continue;const R=rule55(ev.c);if(R.k==='stop'||R.k==='car'&&ev.c.seg==='cab'&&!(P.y>ev.c.h-.05))return false;}return true;}
+// solo para los tiros (12–14 m); la mirada, los golpes y el vidrio enfrente siguen igual que antes
+{const _at=aimTarget;aimTarget=function(dirYaw,maxD,cone){const r=_at.apply(this,arguments);if(r||maxD<12||!P.hasPistol||!elev55())return r;let best=null,bs=1e9;
+  for(const z of zombies){if(z.dead||z.fall>0)continue;const dx=z.x-P.x,dz=z.z-P.z,d=hyp(dx,dz);if(d>maxD)continue;const ad=Math.abs(angDiff(Math.atan2(dx,dz),dirYaw));if(ad>cone)continue;
+    if(!clear55(z))continue;const sc=d+ad*1.5;if(sc<bs){bs=sc;best=z;}}return best;};}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
