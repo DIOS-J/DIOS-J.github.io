@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.8</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 4.9</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -8817,7 +8817,7 @@ function holAdd44(car){const H=holSpec44(car.sk||car.kind);if(!H||car.hol44)retu
   const sm=new THREE.Mesh(M.S,VC);sm.castShadow=sm.receiveShadow=true;g.add(sm);
   const doors=H.D.map((d,i)=>{const pv=new THREE.Group();pv.position.set(d.hx,0,d.hz);const m=new THREE.Mesh(M.D[i],VC);m.castShadow=m.receiveShadow=true;pv.add(m);g.add(pv);return pv;});
   let lid=null;if(H.lid){lid=new THREE.Group();lid.position.set(0,H.lid.hy,H.lid.hz);const m=new THREE.Mesh(M.lid,VC);m.castShadow=m.receiveShadow=true;lid.add(m);g.add(lid);}
-  const panes=H.G.map((p,i)=>{const m=new THREE.Mesh(Gm[i].g,GLASS44);m.renderOrder=3;const par=p.door>=0?doors[p.door]:g;par.add(m);
+  const panes=H.G.map((p,i)=>{const m=new THREE.Mesh(Gm[i].g,GLASS44);m.renderOrder=3;const par=p.lid&&lid?lid:p.door>=0?doors[p.door]:g;par.add(m);
     if(Gm[i].r){const r=new THREE.Mesh(Gm[i].r,GLASS44);r.renderOrder=3;r.visible=false;par.add(r);m.userData.rem=r;}
     if(p.crack){const q=p.part,c=new THREE.Mesh(new THREE.PlaneGeometry(q[5],q[7]),GLASSC44);c.position.set(q[2],q[3],q[4]);c.rotation.x=q[8]-Math.PI/2;c.renderOrder=3;c.visible=false;par.add(c);m.userData.rem=c;}return m;});
   const h={car,H,g,doors,lid,panes,ang:H.D.map(()=>0),la:0};car.hol44=h;HOL44.list.push(h);scene.add(g);HOL44.stat.made++;
@@ -8826,10 +8826,11 @@ function holDrop44(h,restore){scene.remove(h.g);h.g.traverse(o=>{if(o.geometry&&
 // qué puertas van abiertas: la del conductor al entrar/salir (un momento), la de la guantera ya revisada, la que quedó abierta en un choque
 function doorTgt44(car,d,i){let t=0;if(car.dp44&&car.dp44[i]>0)t=d.max*.9;
   if(d.front&&d.s<0&&(car.gb||car.gbO44))t=d.max;if(d.front&&d.s>0&&car.openF44)t=d.max;return t;}
+function lidTgt44(car,h){return car.tr||car.trO44?h.H.lid.max:0;}
 function holAnim44(h,dt,snap){const car=h.car;h.g.position.set(car.x,car.y44||0,car.z);h.g.rotation.y=car.yaw;
   for(let i=0;i<h.doors.length;i++){const d=h.H.D[i];if(car.dp44&&car.dp44[i]>0)car.dp44[i]-=dt;const tg=doorTgt44(car,d,i),a=h.ang[i],na=snap?tg:a+clamp(tg-a,-dt*3.4,dt*3.4);
     if(na!==a||snap){h.ang[i]=na;h.doors[i].rotation.y=-d.s*na;}}
-  if(h.lid){const tg=car.tr||car.trO44?h.H.lid.max:0,na=snap?tg:h.la+clamp(tg-h.la,-dt*2.2,dt*2.2);if(na!==h.la||snap){h.la=na;h.lid.rotation.x=na;}}
+  if(h.lid){const tg=lidTgt44(car,h),na=snap?tg:h.la+clamp(tg-h.la,-dt*2.2,dt*2.2);if(na!==h.la||snap){h.la=na;h.lid.rotation.x=na;}}
   const pb=car.pane44||0;for(let i=0;i<h.panes.length;i++){const m=h.panes[i],br=!!(pb>>i&1);
     m.visible=!br;if(m.userData.rem)m.userData.rem.visible=br;}}
 // local del coche ↔ mundo
@@ -8916,7 +8917,9 @@ const ge48=k=>q=>q[0]-k,le48=k=>q=>k-q[0],vge48=k=>q=>q[1]-k,vle48=k=>q=>k-q[1];
 function topV48(p,u){let m=-1e9;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[0]-u)*(b[0]-u)>0||a[0]===b[0])continue;const t=(u-a[0])/(b[0]-a[0]);m=Math.max(m,a[1]+(b[1]-a[1])*t);}return m;}
 function sideU48(p,v,front){let m=front?-1e9:1e9;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[1]-v)*(b[1]-v)>0||a[1]===b[1])continue;const t=(v-a[1])/(b[1]-a[1]),u=a[0]+(b[0]-a[0])*t;m=front?Math.max(m,u):Math.min(m,u);}return m;}
 // parche pegado a la superficie (faros, calaveras, parrillas, defensas, letreros): sigue la curva del perfil
-function patchF48(B,v0,v1,out,inn,front){const n=v1-v0>.2?4:2,a=[],b=[];for(let k=0;k<=n;k++){const v=v0+(v1-v0)*k/n,u=sideU48(B,v,front),s=front?1:-1;a.push([u+s*out,v]);b.push([u-s*inn,v]);}return a.concat(b.reverse());}
+// si el parche sale arriba o abajo del perfil, toma la orilla del perfil a la altura más cercana (antes daba u=±1e9: franjas al infinito)
+function patchF48(B,v0,v1,out,inn,front){const n=v1-v0>.2?4:2,a=[],b=[];let yl=1e9,yh=-1e9;for(const q of B){yl=Math.min(yl,q[1]);yh=Math.max(yh,q[1]);}
+  for(let k=0;k<=n;k++){const v=v0+(v1-v0)*k/n,u=sideU48(B,Math.min(Math.max(v,yl+.004),yh-.004),front),s=front?1:-1;a.push([u+s*out,v]);b.push([u-s*inn,v]);}return a.concat(b.reverse());}
 function patchT48(B,u0,u1,out,inn){const n=4,a=[],b=[];for(let k=0;k<=n;k++){const u=u0+(u1-u0)*k/n,v=topV48(B,u);a.push([u,v+out]);b.push([u,v-inn]);}return a.concat(b.reverse());}
 
 // ---------- extrusiones sin crecer (la silueta queda exacta; las orillas se redondean hacia adentro) ----------
@@ -8969,14 +8972,14 @@ function gen48(d){const t0=performance.now(),A=[];const P=(q,t)=>{t=t||'S';if(q.
   if(C)far.push(W48(C,cw,d.bvC,d.btC,0,d.cabC||'B',.26,1));
   const gl=d.gl||0x141c24;
   const panes=[];if(DLO){for(const dr of doors){const p=cutA48(DLO,ge48(dr.lo+.035),le48(dr.hi-.035));if(p)panes.push({p,door:doors.indexOf(dr)});}
-    const q=cut48(DLO,le48(xR-.035));if(q)panes.push({p:q,door:-1});const qf=cut48(DLO,ge48(xF+.035));if(qf)panes.push({p:qf,door:-1});
+    if(d.qw){for(const[a,b]of d.qw){const q=cutA48(DLO,ge48(a),le48(b));if(q)panes.push({p:q,door:-1});}}else{const q=cut48(DLO,le48(xR-.035));if(q)panes.push({p:q,door:-1});}const qf=cut48(DLO,ge48(xF+.035));if(qf)panes.push({p:qf,door:-1});
     for(const pn of panes)far.push(W48(pn.p,cw+.026,0,0,0,gl,.08));
     if(d.bp)for(const s of[-1,1])P(BX48(BLK48,s*(cw/2+.006),(vb+vt)/2,(d.bp[0]+d.bp[1])/2,.014,vt-vb+.03,d.bp[1]-d.bp[0]+.1,.5),'F');}
   // parabrisas y medallón
   const wsA=[wsU(d.ws[0][1]+.015),d.ws[0][1]+.015],wsB=[wsU(vt+.02),vt+.02],wsW=(d.wsW||cw-2*d.btC-.02);
   const wsG=slopeGlass(wsA,wsB,wsW,.008,gl);far.push(wsG);
   let rgG=null;if(d.rw){const ra=[rwU(vt+.02),vt+.02],rb=[rwU(d.rw[1][1]+.03),d.rw[1][1]+.03];rgG=slopeGlass(ra,rb,cw-2*d.btC-.04,.008,gl);far.push(rgG);}
-  else if(C){rgG=BX48(gl,0,(vb+vt)/2,d.rwU-.006,cw-.34,vt-vb-.06,.014,.08);far.push(rgG);}
+  else if(C&&!d.cargo){rgG=BX48(gl,0,(vb+vt)/2,d.rwU-.006,cw-.34,vt-vb-.06,.014,.08);far.push(rgG);}
   // ----- detalles: faros, parrilla, calaveras, espejos, manijas, llantas… (d.dress) -----
   for(const x of[-1,1])for(const u of[W.uF,W.uR])wheel48(P,d,x*(bw/2-W.w/2-.025),u);
   if(d.box){const X=d.box,bl=X.u0-X.u1,bh=X.y1-X.y0,bm=(X.u0+X.u1)/2,ym=(X.y0+X.y1)/2;
@@ -8998,6 +9001,7 @@ function gen48(d){const t0=performance.now(),A=[];const P=(q,t)=>{t=t||'S';if(q.
     for(const s of[-1,1])S.push(BX48(X.col,s*(X.w/2-.03),ym,bm,.06,bh,bl,.4));
     S.push(BX48(X.col,0,X.y1-.03,bm,X.w,.06,bl,.4),BX48(X.col,0,ym,X.u0-.03,X.w,bh,.06,.4),BX48(0x4a4038,0,X.y0+.03,bm,X.w-.12,.06,bl-.08,.9),BX48(0x2a2a2c,0,ym,X.u0-.07,X.w-.14,bh-.1,.02,.9));
     lidP.push(BX48(0xdcdcd8,0,ym,X.u1+.02,X.w-.1,bh-.08,.04,.4));H.lid={hy:X.y1-.03,hz:X.u1+.02,max:1.35,parts:lidP};}
+  else if(d.cargo&&rear)cargo49(d,{S,D,H,lidP,far,P,bodyW,liv,B,C,xR,xF,vb,vt,rwU,gl,g});
   else if(d.bed){S.push(...bodyW(cutA48(rear,ge48(d.bed.front+g))));S.push(...bedP);lidP.push(...gateP);
     H.lid={hy:d.bed.floor+.02,hz:d.bed.tl+.03,max:-1.5,parts:lidP};}
   else if(rear){const T=d.trunk;S.push(...bodyW(cut48(rear,vle48(T.v))));S.push(...bodyW(cutA48(rear,vge48(T.v),ge48(T.h))));
@@ -9005,19 +9009,19 @@ function gen48(d){const t0=performance.now(),A=[];const P=(q,t)=>{t=t||'S';if(q.
     S.push(BX48(0x19191b,0,T.v+.004,(T.h+sideU48(B,T.v+.02,false))/2,bw-.3,.01,T.h-sideU48(B,T.v+.02,false)-.14,.95));
     H.lid={hy:topV48(B,T.h-.03)-.02,hz:T.h-.02,max:1.15,parts:lidP};}
   // cabina hueca: techo, postes y vidrios
-  if(C){const roof=cut48(C,vge48(vt+.004));if(roof)S.push(W48(roof,cw,d.bvC,d.btC,0,d.cabC||'B',.26));
-    S.push(BX48(HEAD44,0,vt-.004,(Au(vt)+Cu(vt))/2,cw-.12,.012,Au(vt)-Cu(vt)+.06,.95));
+  if(C){const roof=cut48(d.cargo?cut48(C,ge48(xR-g)):C,vge48(vt+.004));if(roof)S.push(W48(roof,cw,d.bvC,d.btC,0,d.cabC||'B',.26));
+    const hb=d.cargo?xR:Cu(vt);S.push(BX48(HEAD44,0,vt-.004,(Au(vt)+hb)/2,cw-.12,.012,Au(vt)-hb+.06,.95));
     const Ap=cutA48(C,q=>q[0]-Au(q[1]),vge48(vb-.04),vle48(vt+.01)),Cp=cutA48(C,q=>Cu(q[1])-q[0],vge48(vb-.04),vle48(vt+.01));
     for(const s of[-1,1]){for(const pp of[Ap,Cp])if(pp)S.push(W48(pp,.07,.014,.014,s*(cw/2-.035),d.cabC||'B',.28));
       if(d.bp)S.push(BX48(d.bpC||BLK48,s*(cw/2-.03),(vb+vt)/2,(d.bp[0]+d.bp[1])/2,.07,vt-vb+.04,d.bp[1]-d.bp[0]+.08,.5));}
-    if(!d.rw){const z=d.rwU-.03;S.push(BX48(d.cabC||'B',0,vb-.01,z,cw-.02,.1,.06,.3),BX48(d.cabC||'B',0,vt+.01,z,cw-.02,.08,.06,.3));
+    if(!d.rw&&!d.cargo){const z=d.rwU-.03;S.push(BX48(d.cabC||'B',0,vb-.01,z,cw-.02,.1,.06,.3),BX48(d.cabC||'B',0,vt+.01,z,cw-.02,.08,.06,.3));
       for(const s of[-1,1])S.push(BX48(d.cabC||'B',s*(cw/2-.09),(vb+vt)/2,z,.18,vt-vb,.06,.3));}}
   else if(d.conv){// convertible: marco del parabrisas, sin techo; la capota doblada atrás
     for(const s of[-1,1])S.push(W48([[wsU(d.ws[0][1]),d.ws[0][1]],[d.ws[1][0],d.ws[1][1]],[d.ws[1][0]-.07,d.ws[1][1]],[wsU(d.ws[0][1])-.07,d.ws[0][1]]],.06,.012,.012,s*(cw/2-.03),'B',.28));
     S.push(BX48('B',0,d.ws[1][1]-.02,d.ws[1][0]-.03,cw-.02,.05,.08,.3,Math.atan2(d.ws[1][0]-d.ws[0][0],d.ws[1][1]-d.ws[0][1])));}
   // vidrios que se rompen: parabrisas y medallón (se estrellan), los de las puertas y los fijos (se caen)
   H.G.push({part:slopeGlass(wsA,wsB,wsW,.008,0xffffff),door:-1,crack:1,c:[0,(wsA[1]+wsB[1])/2,(wsA[0]+wsB[0])/2]});
-  if(rgG){const q=rgG.slice();q[1]=0xffffff;H.G.push({part:q,door:-1,crack:d.rw?1:0,c:[0,q[3],q[4]]});}
+  if(rgG){const q=rgG.slice();q[1]=0xffffff;H.G.push({part:q,door:-1,crack:d.rw?1:0,c:[0,q[3],q[4]],lid:d.cargo&&d.cargo.lg?1:0});}
   // puertas: lámina con su perfil, repisa de hule, forro y manijas; bisagra en la orilla de adelante
   const DS={};for(const s of[-1,1])doors.forEach((dr,i)=>{const p=cutA48(B,ge48(dr.lo+g),le48(dr.hi-g),vge48(yb+.09),vle48(d.belt));if(!p)return;
     const o={s,front:dr.front,hx:s*bw/2,hz:dr.hi,top:d.belt,max:dr.front?1.12:1.0,parts:[]};
@@ -9039,8 +9043,9 @@ function gen48(d){const t0=performance.now(),A=[];const P=(q,t)=>{t=t||'S';if(q.
   for(const o of D)o.parts=o.parts.map(p=>{const c=p.slice();c[2]-=o.hx;c[4]-=o.hz;return c;});
   for(const gp of H.G)if(gp.door>=0){const o=D[gp.door],sh=q=>{const c=q.slice();c[2]-=o.hx;c[4]-=o.hz;return c;};gp.part=sh(gp.part);if(gp.rem)gp.rem=sh(gp.rem);}
   if(H.lid)H.lid.parts=H.lid.parts.map(p=>{const c=p.slice();c[3]-=H.lid.hy;c[4]-=H.lid.hz;return c;});
+  if(H.lid)for(const gp of H.G)if(gp.lid){const sh=q=>{const c=q.slice();c[3]-=H.lid.hy;c[4]-=H.lid.hz;return c;};gp.part=sh(gp.part);if(gp.rem)gp.rem=sh(gp.rem);}
   // letreros (solo de cerca): en la puerta van relativos a su bisagra
-  for(const e of(d.decals?d.decals(d,{xF,xR,doors,B}):[])){if(e.door!=null){const k=DS[e.s+':'+e.door];if(k==null)continue;e.door=k;e.x-=D[k].hx;e.z-=D[k].hz;}else e.door=-1;
+  for(const e of(d.decals?d.decals(d,{xF,xR,doors,B}):[])){if(e.rd&&H.cargo49&&H.cargo49.rd){const k=H.cargo49.rd[e.rd>0?1:0];e.door=k;e.x-=D[k].hx;e.z-=D[k].hz;dec.push(e);continue;}if(e.door!=null){const k=DS[e.s+':'+e.door];if(k==null)continue;e.door=k;e.x-=D[k].hx;e.z-=D[k].hz;}else e.door=-1;
     if(e.lid){if(!H.lid)continue;e.y-=H.lid.hy;e.z-=H.lid.hz;}dec.push(e);}
   if(d.pl)for(const[fr,a]of[[1,d.pl.F],[-1,d.pl.R]]){const v=(a[0]+a[1])/2,u=sideU48(B,v,fr>0)+fr*(a[2]+.004);dec.push({t:'#PL',c:0x1a2440,zf:fr,x:0,y:v,z:u,w:.3,h:(a[1]-a[0])*.85,door:-1});}
   // choques: cofre, cabina y cajuela/batea con sus alturas de verdad
@@ -9280,6 +9285,7 @@ function decTex48(t,c,bg){const k=t+'|'+c+'|'+(bg||'');let m=CAR48.tex[k];if(m)r
 const PLL48='ABCDEFGHJKLMNPRSTUVWXYZ';
 function plate48(car){const h=k=>{const v=Math.sin(car.x*(12.9898+k)+car.z*(78.233-k)+k)*43758.5453;return v-Math.floor(v);};return'G'+PLL48[Math.floor(h(1)*23)]+PLL48[Math.floor(h(2)*23)]+'-'+(100+Math.floor(h(3)*900))+'-'+PLL48[Math.floor(h(4)*23)];}
 function boxTxt48(car){const L=['FLETES Y MUDANZAS','REPARTO A DOMICILIO','MATERIALES Y ACABADOS','ABARROTES Y CREMERÍA','PURIFICADORA DE AGUA'];return L[Math.floor(h48(car.x,car.z)*L.length)%L.length];}
+function txt48(t,car){return t==='#PV'?unitNo48(car,'PV'):t==='#LE'?unitNo48(car,'LE'):t==='#PL'?plate48(car):t==='#BOX'?boxTxt48(car):t;}
 function unitNo48(car,pre){const h=Math.abs(Math.sin(car.x*12.9898+car.z*78.233)*43758.5453)%1;return pre+(pre==='LE'?' ':'-')+(100+Math.floor(h*900));}
 
 // ---------- armar los diseños, ponerlos en lugar de los de antes ----------
@@ -9305,8 +9311,8 @@ function pickSty48(kind,x,z){if(CAR48.D[kind]&&!STY48[kind])return kind;const L=
 // letreros y vidrio verdoso cuando el coche se vuelve hueco
 {const _ha=holAdd44;holAdd44=function(car){const h=_ha(car);if(!h||h.dec48)return h;h.dec48=1;const H=h.H;
   if(H.gm)for(const m of h.panes){m.material=H.gm;if(m.userData.rem&&m.userData.rem.material===GLASS44)m.userData.rem.material=H.gm;}
-  for(const e of H.dec||[]){const t=e.t==='#PV'?unitNo48(car,'PV'):e.t==='#LE'?unitNo48(car,'LE'):e.t==='#PL'?plate48(car):e.t==='#BOX'?boxTxt48(car):e.t,m=new THREE.Mesh(new THREE.PlaneGeometry(e.w,e.h),decTex48(t,e.c,e.bg));
-    m.position.set(e.x,e.y,e.z);if(e.top){m.rotation.x=-Math.PI/2;if(e.top==='rear')m.rotation.z=Math.PI;}else if(e.zf)m.rotation.y=e.zf>0?0:Math.PI;else m.rotation.y=e.s>0?Math.PI/2:-Math.PI/2;m.renderOrder=2;
+  for(const e of H.dec||[]){const t=txt48(e.t,car);if(!t)continue;const m=new THREE.Mesh(new THREE.PlaneGeometry(e.w,e.h),decTex48(t,e.c,e.bg));
+    m.position.set(e.x,e.y,e.z);if(e.top){m.rotation.x=-Math.PI/2;if(e.top==='rear')m.rotation.z=Math.PI;}else if(e.zf)m.rotation.y=e.zf>0?0:Math.PI;else m.rotation.y=e.s>0?Math.PI/2:-Math.PI/2;m.renderOrder=2;if(e.mir)m.scale.x=-1;
     (e.lid&&h.lid?h.lid:e.door>=0?h.doors[e.door]:h.g).add(m);}
   return h;};}
 // más colores de coche (azul metálico de la ref 44, blanco, plata, vino)
@@ -9323,6 +9329,191 @@ CAR_COL.push(0x2d5a8e,0xd0d0cc,0x9a9ea4,0x4a1a22);
   for(const c of cs){if(!c.sight)continue;if(py>0&&c.h<=py)continue;
     if((ca||cb)&&c.id==='car'){const k=c.car||c;if(k===ca||k===cb||(!c.car&&((ca&&!pa&&in48(ax,az,c))||(cb&&!pb&&in48(bx,bz,c)))))continue;}
     if(segBox(ax,az,bx,bz,c))return false;}return true;};}
+
+
+// =====================================================================
+//  v4.9 AMBULANCIAS, VANS, COMBIS Y MINIVANS
+//  · Carrocerías nuevas con el mismo generador de la v4.8: van de carga, ambulancia (techo alto),
+//    combi de pasajeros y minivan.
+//  · Atrás se abren de verdad: dos puertas con bisagra en las esquinas (van, ambulancia, combi)
+//    o un portón que se levanta (minivan). La caja de atrás va hueca: piso, paredes, techo y lo de adentro.
+//  · Atrás puedes: abrir, revisar (botiquín en la ambulancia) y meterte a esconderte con las puertas cerradas.
+// =====================================================================
+const ORG49=0xe8741c,REDA49=0xc81e1e,BLUE49=0x1f4fa0,CARD49=0x9a7a4a;
+// ---------- la caja de atrás (la llama gen48 cuando el diseño trae d.cargo) ----------
+function cargo49(d,k){const{S,D,H,lidP,far,bodyW,liv,B,C,xR,vb,vt,rwU,gl,g}=k,K=d.cargo,bw=d.bw,cw=d.cw,fy=K.fy,ceil=K.ceil||vt;
+  const rear=cut48(B,le48(xR-g)),uB=sideU48(B,Math.min(fy+.3,d.belt-.05),false);
+  H.cargo49={fy,uB,xR,ceil,spk:K.spk,rd:null,lg:!!K.lg,hv:K.hv||null};
+  // abajo del piso la lámina entera; a los lados, pared delgada (adentro queda hueco)
+  S.push(...bodyW(cutA48(rear,vle48(fy))));
+  for(const s of[-1,1])S.push(...bodyW(cutA48(rear,vge48(fy-g)),s*(bw/2-.04),.08,.014,.014));
+  S.push(BX48(K.floorC||0x2b2b2e,0,fy+.015,(xR+uB)/2+.02,bw-.14,.03,xR-uB-.06,.92));
+  if(C){const cr=cut48(C,le48(xR+.035));
+    const roof=cut48(cr,vge48(ceil));if(roof)S.push(W48(roof,cw,d.bvC,d.btC,0,d.cabC||'B',.26));
+    S.push(BX48(K.ceilC||HEAD44,0,ceil-.006,(xR+uB)/2+.02,cw-.1,.012,xR-uB-.06,.95));
+    // costados arriba de la cintura, con hueco donde hay ventana
+    const wl=(d.qw||[]).slice().sort((a,b)=>a[0]-b[0]),pcs=[cut48(cr,vle48(vb)),cut48(cr,vge48(vt))];let u=-99;
+    for(const[a,b]of wl){pcs.push(cutA48(cr,ge48(u),le48(a),vge48(vb-g),vle48(vt+g)));u=b;}
+    pcs.push(cutA48(cr,ge48(u),vge48(vb-g),vle48(vt+g)));
+    for(const s of[-1,1])for(const pp of pcs)if(pp)S.push(W48(pp,.07,.014,.014,s*(cw/2-.035),d.cabC||'B',.28));}
+  // dos puertas con bisagra en las esquinas; abren hacia afuera
+  if(K.rd){const R=K.rd,w=R.w,y0=fy+.012,y1=Math.min(R.y1||ceil,ceil),zt=uB+.028,ids=[],dc=R.col||'B';
+    for(const s of[-1,1]){const o={s,front:false,rear:1,hx:s*w/2,hz:zt,top:y1,max:R.max||1.85,parts:[]},cx=s*w/4,hw=w/2-.006;
+      if(R.win){const[v0,v1]=R.win,wx0=.07,wx1=w/2-.09,gx=s*(wx0+wx1)/2,gw=wx1-wx0,gy=(v0+v1)/2;
+        o.parts.push(BX48(dc,cx,(y0+v0)/2,zt,hw,v0-y0,.05,.3),BX48(dc,cx,(v1+y1)/2,zt,hw,y1-v1,.05,.3),
+          BX48(dc,s*wx0/2,gy,zt,wx0-.006,v1-v0,.05,.3),BX48(dc,s*(wx1+w/2)/2,gy,zt,w/2-wx1,v1-v0,.05,.3));
+        H.G.push({part:BX48(0xffffff,gx,gy,zt-.004,gw,v1-v0,.012,.08),door:D.length,crack:0,c:[gx,gy,zt]});
+        far.push(BX48(gl,gx,gy,uB-.004,gw,v1-v0,.012,.08));}
+      else o.parts.push(BX48(dc,cx,(y0+y1)/2,zt,hw,y1-y0,.05,.3));
+      // tapiz por dentro: arriba y abajo de la ventana (no la tapa)
+      if(R.win){const[v0,v1]=R.win;o.parts.push(BX48(TRIM44,cx,(y0+.06+v0-.02)/2,zt+.031,hw-.06,v0-.02-y0-.06,.012,.85),BX48(TRIM44,cx,(v1+.02+y1-.06)/2,zt+.031,hw-.06,y1-.06-v1-.02,.012,.85));}
+      else o.parts.push(BX48(TRIM44,cx,(y0+y1)/2,zt+.031,hw-.06,y1-y0-.12,.012,.85));
+      o.parts.push(BX48(CHR48,s*.075,(y0+y1)/2-.1,zt-.033,.03,.17,.03,.3));
+      for(const v of[y0+.2,y1-.2])o.parts.push(BX48(0x2a2a2c,s*(w/2-.015),v,zt-.03,.035,.12,.03,.5));
+      ids.push(D.length);D.push(o);}
+    H.cargo49.rd=ids;
+    far.push(BX48(0x101012,0,(y0+y1)/2,uB-.003,.012,y1-y0-.04,.008,.6),BX48(CHR48,.075,(y0+y1)/2-.1,uB-.01,.03,.17,.02,.3));}
+  // portón que se levanta con todo y medallón (bisagra arriba)
+  if(K.lg){const L=K.lg;
+    const lb=cutA48(rear,le48(uB+L.dep),vge48(L.v0));if(lb)for(const[pp,c]of liv(lb))lidP.push(W48(pp,bw,d.bvB,d.btB,0,c,.26));
+    // lo de arriba del portón: marco alrededor del medallón (arriba, abajo y postes); el centro queda libre para el vidrio
+    if(C&&d.rw){const lc=cut48(C,q=>rwU(q[1])+.05-q[0]),gT=vt+.02,gB=d.rw[1][1]+.03,gx=(cw-2*d.btC-.04)/2,pw=cw/2-gx+.02;
+      if(lc){const t=cut48(lc,vge48(gT-.01)),bt=cut48(lc,vle48(gB+.01)),md=cutA48(lc,vge48(gT-.02),vle48(gB+.02));
+        if(t)lidP.push(W48(t,cw,d.bvC,d.btC,0,d.cabC||'B',.26));if(bt)lidP.push(W48(bt,cw,d.bvC,d.btC,0,d.cabC||'B',.26));
+        if(md)for(const s of[-1,1])lidP.push(W48(md,pw,.012,.012,s*(cw/2-pw/2),d.cabC||'B',.26));}}
+    lidP.push(BX48(CHR48,0,L.v0+.3,uB-.012,.24,.03,.03,.3),BX48(TRIM44,0,(L.v0+d.belt)/2,uB+.13,bw-.3,d.belt-L.v0-.1,.012,.85));
+    H.lid={hy:L.hy,hz:L.hz,max:L.max||1.2,parts:lidP};}}
+
+// ---------- lo de adentro de la caja ----------
+function box49(S,x,y,u,w,h,dp,c){S.push(BX48(c||CARD49,x,y+h/2,u,w,h,dp,.92));S.push(BX48(0xb8a070,x,y+h+.002,u,w*.2,.004,dp+.01,.9));}
+function benchRow49(S,cw,fy,u){S.push(RB48(SEATC48,0,fy+.42,u,cw-.24,.12,.46,.04,.92));S.push(RB48(SEATC48,0,fy+.74,u-.21,cw-.24,.5,.1,.04,.92,-.12));}
+function starLife49(P,x,y,u,sz,tag){for(const a of[0,Math.PI/3,-Math.PI/3])P(BX48(BLUE49,x,y,u,.008,sz,sz*.3,.35,a),tag||'S');}
+
+// ---------- los diseños ----------
+const VAN49={kind:'van',len:5.42,bw:2.0,cw:1.94,yb:.38,bvB:.05,btB:.07,bvC:.05,btC:.09,
+  chain:[[2.6,.4,.03],[2.69,.48,.04],[2.71,.74,.05],[2.66,.94,.08],[2.42,1.04,.14],[1.98,1.1,0],[.42,1.12,0],[-2.66,1.12,0],[-2.71,1.08,.03],[-2.71,.48,.03],[-2.64,.4,.03]],
+  wh:{r:.39,w:.27,uF:1.86,uR:-1.72,ar:.47,steel:1,rimC:0xb8babe},
+  cab:[[1.98,1.1,0],[1.36,1.98,.16],[1.1,2.1,.12],[-2.62,2.12,.08],[-2.71,2.04,.05],[-2.71,1.1,0]],ws:[[1.98,1.1],[1.36,1.98]],rw:null,rwU:-2.71,
+  dlo:{vb:1.2,vt:1.86,a:.1,c:.07},doors:[[.44,1.4]],belt:1.12,qw:[],
+  segs:[[2.71,1.98,1.06],[1.98,-2.71,2.1]],view:[.45,1.6,.86]};
+const VANDR49={gr:[.66,.94,1.2],grC:0x161618,grBars:2,barC:0x6a6c70,frameC:0x8a8c90,hl:[.8,.98,.32,.72],fog:[.55,.6,.68],bp:[.42,.62],bpOut:.07,bpC:0x2a2a2c,plF:[.5,.6],
+  tl:[.72,1.08],bpR:[.42,.6],plR:[.47,.57],steps:0,roofV:2.12,flaps:1,crease:.9,mirC:BLK48,hdC:BLK48};
+const vanIn49=extra=>inside48({floorY:.47,dashY:1.12,dashU:1.6,wY:1.2,wU:1.3,wR:.19,wT:.78,seatY:.82,seatU:.86,mirror:[1.45,1.86],extra});
+// van de carga: sin ventanas atrás, mampara detrás de los asientos, cajas y un anaquel
+DES48.panel=Object.assign({},VAN49,{key:'panel',
+  cargo:{fy:.64,rd:{w:1.82,win:[1.3,1.76],max:1.85},spk:'caja_panel'},
+  dress:dressTruck48(VANDR49),
+  decals:(d)=>{const o=[];for(const s of[-1,1])o.push({t:'#BOXP',c:0x1f3a6a,s,x:s*(d.cw/2+.005),y:1.55,z:-1.15,w:2.6,h:.36});return o;},
+  inside:vanIn49((S,d,k)=>{const fy=.64;S.push(BX48(0x3a3b3e,0,(fy+1.86)/2,k.xR-.03,d.cw-.08,1.86-fy,.03,.7));
+    box49(S,.42,fy,-2.0,.5,.42,.5);box49(S,.4,fy+.42,-1.95,.42,.34,.4,0x8f7048);box49(S,-.5,fy,-.75,.6,.36,.46);box49(S,-.45,fy,-2.2,.5,.3,.5,0x8f7048);
+    for(const u of[-.15,-1.15])S.push(BX48(0x55585c,.88,1.25,u,.04,1.2,.04,.5));for(const y of[.98,1.4])S.push(BX48(0x6a6c70,.76,y,-.65,.28,.02,1.04,.5));})});
+// ambulancia: la van con techo alto de fibra, franjas, torretas, estrella de la vida, letreros; adentro camilla, banca, gabinetes y oxígeno
+DES48.ambu=Object.assign({},VAN49,{key:'ambu',kind:'ambu',
+  cab:[[1.98,1.1,0],[1.36,1.98,.16],[1.12,2.08,.1],[.9,2.12,.03],[.8,2.46,.05],[-2.64,2.48,.06],[-2.71,2.42,.04],[-2.71,1.1,0]],
+  segs:[[2.71,1.98,1.06],[1.98,.85,2.1],[.85,-2.71,2.46]],
+  cargo:{fy:.64,ceil:2.3,rd:{w:1.82,win:[1.5,1.95],max:1.85},spk:'caja_ambu',floorC:0x7a7e82,ceilC:0xe6e6e2},
+  dress:dressTruck48(Object.assign({},VANDR49,{crease:0,roofV:2.48,extra:(P,d,k)=>{const cw=d.cw;
+    strip48(P,d,k,.95,REDA49,.12);strip48(P,d,k,1.06,ORG49,.045);
+    for(const s of[-1,1]){P(BX48(REDA49,s*(cw/2+.006),2.17,-.95,.012,.1,3.3,.4),'S');starLife49(P,s*(cw/2+.01),1.58,-2.05,.5);
+      P(RB48(0xd01010,s*(cw/2+.01),2.38,.62,.03,.1,.16,.01,.15),'S');P(RB48(0xd01010,s*(cw/2+.01),2.38,-2.58,.03,.1,.16,.01,.15),'S');
+      P(RB48(0xd01010,s*(cw/2-.12),2.38,-2.72,.16,.1,.03,.01,.15),'S');}
+    for(const[x,c]of[[-.5,0xd01010],[0,0xf2f2f2],[.5,0xd01010]])P(RB48(c,x,2.38,.86,.36,.1,.08,.02,.15),'S');
+    P(RB48(0xe8a020,0,2.4,-2.72,.3,.08,.03,.01,.2),'S');}})),
+  decals:(d)=>{const o=[],uB=sideU48(d.B,.94,false);for(const s of[-1,1]){o.push({t:'AMBULANCIA',c:0xc01818,s,x:s*(d.cw/2+.005),y:1.6,z:-.55,w:1.75,h:.3});
+      o.push({t:'#AM',c:0x16223c,s,x:s*(d.cw/2+.005),y:1.98,z:-.55,w:.8,h:.16});}
+    o.push({t:'AMBULANCIA',mir:1,c:0xc01818,top:1,x:0,y:topV48(d.B,2.2)+.006,z:2.2,w:.86,h:.15});
+    o.push({t:'#AM',c:0x16223c,top:1,x:0,y:2.485,z:-1.2,w:1.2,h:.3});
+    o.push({t:'URGENCIAS',c:0xc01818,rd:-1,zf:-1,x:-.45,y:1.22,z:uB-.002,w:.72,h:.13},{t:'#AM',c:0x16223c,rd:1,zf:-1,x:.45,y:1.22,z:uB-.002,w:.6,h:.13});return o;},
+  inside:vanIn49((S,d,k)=>{const fy=.64,ce=2.3,cw=d.cw;
+    S.push(BX48(0xd8d8d4,0,(fy+ce)/2,k.xR-.03,cw-.08,ce-fy,.03,.7));
+    // camilla: colchón, marco, patas, almohada, cintas
+    S.push(BX48(0x9a9ca0,.32,fy+.48,-1.25,.56,.04,1.9,.4));for(const u of[-.45,-2.05])for(const x of[.1,.54])S.push(BX48(0x7a7c80,x,fy+.24,u,.03,.46,.03,.4));
+    S.push(RB48(0x24508a,.32,fy+.56,-1.25,.56,.1,1.86,.03,.85),RB48(0xf2f2ee,.32,fy+.64,-.45,.4,.07,.26,.03,.9));
+    for(const u of[-.9,-1.6])S.push(BX48(0x101012,.32,fy+.615,u,.58,.006,.05,.8));
+    // banca del lado de la banqueta, con respaldo; gabinetes arriba
+    S.push(RB48(0x24508a,-.66,fy+.44,-1.35,.44,.1,1.6,.03,.85),BX48(0xb8bcc0,-.66,fy+.2,-1.35,.42,.38,1.58,.5),RB48(0x24508a,-.88,fy+.8,-1.35,.07,.46,1.5,.02,.85));
+    S.push(BX48(0xe6e6e2,-.74,ce-.32,-1.3,.36,.5,2.4,.5));for(const u of[-.7,-1.3,-1.9])S.push(BX48(0x9a9ca0,-.555,ce-.32,u,.006,.46,.01,.5));
+    S.push(BX48(0xe6e6e2,.74,ce-.26,-1.6,.36,.4,1.6,.5));
+    // oxígeno, monitor, suero, luces del techo
+    S.push([G.cyl,0x2e8a3e,.8,fy+.5,.0,.09,1.0,.09,0,0,.35],[G.cyl,0xb8babe,.8,fy+1.05,.0,.03,.1,.03,0,0,.3]);
+    S.push(BX48(0x1a1a1c,.3,fy+1.3,k.xR-.08,.32,.24,.06,.5),BX48(0x2a9a5a,.3,fy+1.3,k.xR-.112,.25,.16,.004,.2));
+    S.push(BX48(0x9a9ca0,.32,ce-.05,-.7,.02,.1,.02,.4),RB48(0xdde8ee,.32,ce-.28,-.7,.1,.16,.04,.02,.2));
+    for(const u of[-.6,-1.9])S.push(BX48(0xf8f8f2,0,ce-.016,u,.5,.012,.26,.2));})});
+// combi de pasajeros: blanca con franja verde, ventanas a todo lo largo, bancas, letrero de la ruta
+DES48.combi=Object.assign({},VAN49,{key:'combi',kind:'combi',qw:[[-.66,.36],[-1.72,-.78],[-2.58,-1.84]],
+  cargo:{fy:.64,rd:{w:1.82,win:[1.3,1.76],max:1.85},spk:'caja_combi',hv:[-2.0,1.5]},
+  dress:dressTruck48(Object.assign({},VANDR49,{crease:0,extra:(P,d,k)=>{strip48(P,d,k,.96,0x1e7a3a,.16);strip48(P,d,k,1.09,0x1e7a3a,.03);
+    for(const s of[-1,1])P(BX48(0x1e7a3a,s*(d.cw/2+.006),1.92,-1.15,.012,.05,3.0,.4),'S');}})),
+  decals:(d)=>[{t:'#RUTA',c:0x111111,bg:'#f4f4ee',zf:1,x:0,y:1.9,z:1.37,w:.7,h:.13}],
+  inside:vanIn49((S,d,k)=>{for(const u of[0,-.8,-1.6])benchRow49(S,d.cw,.64,u);})});
+// minivan familiar: cofre corto inclinado, puerta corrediza (fija), tres filas, portón que se levanta
+DES48.minivan=sedanBase48({key:'minivan',kind:'van',len:5.05,bw:1.96,cw:1.76,yb:.34,bvB:.06,btB:.09,bvC:.05,btC:.11,
+  chain:[[2.43,.36,.04],[2.5,.44,.05],[2.53,.62,.06],[2.47,.8,.08],[2.2,.92,.2],[1.55,1.0,.25],[1.15,1.03,0],[-2.38,1.04,0],[-2.5,1.0,.05],[-2.52,.6,.05],[-2.45,.36,.04]],
+  wh:{r:.34,w:.24,uF:1.62,uR:-1.45,ar:.43,spokes:5,rimC:0xa8aaae},
+  cab:[[1.2,1.01,0],[.4,1.68,.24],[-2.12,1.74,.16],[-2.44,1.12,.04],[-2.44,1.03,0]],ws:[[1.2,1.01],[.4,1.68]],rw:[[-2.12,1.74],[-2.44,1.12]],
+  dlo:{vb:1.09,vt:1.62,a:.09,c:.13},doors:[[.02,1.0]],bp:[-.05,.03],belt:1.04,qw:[[-.98,-.05],[-1.95,-1.06]],
+  segs:[[2.53,1.2,.98],[1.2,-2.44,1.72],[-2.44,-2.53,1.0]],view:[.38,1.38,.2],
+  cargo:{fy:.58,ceil:1.62,lg:{v0:.62,dep:.18,hy:1.71,hz:-2.1,max:1.2},spk:'caja_mini',hv:[-1.42,1.3]},
+  dress:dressCar48({hl:[.74,.86,.38,.6],fog:[.5,.55,.66],gr:[.6,.72,.8],grFrame:CHR48,grBars:1,in:[.42,.54,1.2],plF:[.48,.56],tl:[.86,1.2,.14,.84],plR:[.45,.55],sm:[2.2,.62],fuel:-1.75,
+    extra:(P,d)=>{for(const s of[-1,1]){const x=s*(d.bw/2+.003);P(BX48(BLK48,x,.74,-.02,.008,.58,.012,.6),'S');P(BX48(BLK48,x,.74,-1.0,.008,.58,.012,.6),'S');
+      P(BX48(0x2a2a2c,x,1.0,-1.5,.01,.02,.9,.5),'S');P(BX48(CHR48,s*(d.bw/2+.008),.94,-.18,.014,.028,.13,.3),'H');
+      P(BX48(BLK48,s*(d.cw/2-.12),1.77,-.85,.04,.03,2.2,.5),'S');for(const u of[.1,-.85,-1.8])P(BX48(BLK48,s*(d.cw/2-.12),1.745,u,.05,.04,.08,.5),'S');}}}),
+  inside:inside48({dashY:1.0,dashU:.82,wY:1.05,wU:.55,wR:.17,wT:.62,seatY:.62,seatU:.42,mirror:[.5,1.6],extra:(S,d)=>{
+    for(const s of[-1,1])seat48(S,s*.38,.66,-.55,.46);S.push(RB48(SEATC48,0,.68,-1.5,d.cw-.22,.14,.5,.05,.92),RB48(SEATC48,0,.99,-1.78,d.cw-.22,.55,.13,.05,.92,-.2));
+    box49(S,.3,.6,-2.12,.4,.28,.3,0x3a4a6a);}})});
+
+// ---------- registrar ----------
+Object.assign(BASE48,{panel:'van',minivan:'van',ambu:'ambu',combi:'combi'});
+for(const k of['panel','minivan','ambu','combi']){try{const r=gen48(DES48[k]);CARP[k]=r.far;HOL44.spec[k]=r.H;CARSEG44[k]=r.segs;CAR48.D[k]=DES48[k];}
+  catch(e){CAR48.stat.err=(CAR48.stat.err||'')+k+': '+String(e&&e.stack||e).slice(0,300)+'\n';}}
+HOL44.cache={};HOL44.gcache={};
+STY48.van=[['panel',4],['minivan',4],['reparto',2]];
+// letreros de esta versión
+function boxTxtP49(car){const L=['','','','PLOMERÍA Y GAS','REFRIGERACIÓN DEL BAJÍO','PAQUETERÍA EXPRESS','LIMPIEZA INDUSTRIAL','TAPICERÍA LA ESTRELLA','ELECTRICIDAD Y CLIMAS'];
+  return L[Math.floor(Math.abs(Math.sin(car.x*3.17+car.z*7.91)*9301.7)%1*L.length)];}
+{const _t=txt48;txt48=function(t,car){if(t==='#AM')return unitNo48(car,'AM');if(t==='#BOXP')return boxTxtP49(car);
+  if(t==='#RUTA')return 'RUTA '+(1+Math.floor(Math.abs(Math.sin(car.x*5.1+car.z*2.3)*7717.3)%1*58));return _t(t,car);};}
+
+// ---------- atrás: abrir, revisar, esconderse ----------
+Object.assign(SPK,{
+  caja_ambu:{v:'Revisar la ambulancia',t:2.2,nz:3,max:4,L:[['venda',.95,'vendas'],['venda',.75,'más vendas'],['alcohol',.8],['trapo',.6,'gasas'],['w:scissors',.45,'unas tijeras'],['cinta',.4,'cinta (esparadrapo)'],['linterna',.25]]},
+  caja_panel:{v:'Revisar la caja de carga',t:2.0,nz:4,max:3,L:[['carton',.5,'cajas de cartón'],['cuerda',.35],['cable',.25],['tabla',.3],['clavos',.3],['w:crowbar',.12],['w:martillo',.12],['w:pipe',.15],['cinta',.2]]},
+  caja_mini:{v:'Revisar atrás',t:1.8,nz:2,max:3,L:[['mochila',.3],['comida',.45,'galletas y agua'],['botella',.35],['trapo',.3],['linterna',.18],['venda',.2],['carton',.2,'revistas']]},
+  caja_combi:{v:'Revisar la combi',t:1.8,nz:2,max:2,L:[['carton',.4,'periódicos'],['botella',.4],['comida',.25,'una torta'],['trapo',.3],['venda',.12]]}});
+const cargo49Of=car=>{const H=HOL44.spec[car.sk||car.kind];return H&&H.cargo49||null;};
+function pulseBack49(car,t){const K=cargo49Of(car);if(!K)return;if(K.rd){car.dp44=car.dp44||[];for(const i of K.rd)car.dp44[i]=t;}if(K.lg)car.lp49=performance.now()+t*1000;}
+function spotBack49(car,K){car.sp=car.sp||{};const p=carPts(car);if(!car.sp.tr||car.sp.tr.kind!==K.spk)car.sp.tr={kind:K.spk,x:p.rear[0],z:p.rear[1],car,slot:'tr',r:1};return car.sp.tr;}
+function openBack49(car){const K=cargo49Of(car);car.rdO49=1;sfx('door',.7);noise(car.x,car.z,5,true);try{holAdd44(car);}catch(e){}carSave(car);
+  if(car.kind==='ambu')say('Una ambulancia… aquí debe haber vendas.',2.5,'amb1');else hint('Adentro cabe una persona: sirve para esconderse',3.5,'hback0');}
+function hideBack49(car){const K=cargo49Of(car),p=carPts(car);sfx('door',.7);
+  const hv=K.hv||[K.xR-.35,K.fy+.95],v=c2w44(car,0,hv[1],hv[0]),s={x:p.rear[0],z:p.rear[1],hx:car.x,hz:car.z,label:'Salir de atrás',car,back49:1,view:{x:v[0],y:v[1],z:v[2],yaw:car.yaw+Math.PI,type:'car2'}};
+  hide(s);P.enterX=p.rear[0];P.enterZ=p.rear[1];car.rIn49=1;pulseBack49(car,.8);try{holAdd44(car);}catch(e){}
+  hint('Adentro, con '+(K.lg?'el portón cerrado':'las puertas cerradas')+' · X salir',4.5,'hback');}
+// el coche se escoge por su parte de atrás más cercana (no por el centro): con dos coches pegados no se confunde
+{const _cc=carCtx;carCtx=function(){if(P.carry)return _cc();let car=null,bd=1.15;
+  for(const c of CITY.cars){if(!CAR_IN[c.kind]||Math.abs(c.x-P.x)>5||Math.abs(c.z-P.z)>5||!cargo49Of(c))continue;const q=carPts(c).rear,d=hyp(q[0]-P.x,q[1]-P.z);if(d<bd){bd=d;car=c;}}
+  if(!car)return _cc();const K=cargo49Of(car);
+  const open=car.trO44||car.rdO49,chased=zombies.some(z=>!z.dead&&!z.civ&&z.state==='chase'&&hyp(z.x-P.x,z.z-P.z)<14);
+  if(chased||(open&&car.tr))return{label:K.lg?'Meterte atrás y cerrar el portón':'Meterte atrás y cerrar',fn:()=>hideBack49(car)};
+  if(!open)return{label:K.lg?'Abrir el portón':'Abrir las puertas de atrás',fn:()=>openBack49(car)};
+  const s=spotBack49(car,K);return{label:SPK[K.spk].v+(s.left?' (quedó algo)':''),fn:()=>searchSpot(s)};};}
+// las puertas de atrás y el portón: abiertos si los abriste o revisaste; cerrados mientras estás adentro (se abren un momento al entrar/salir)
+{const _dt=doorTgt44;doorTgt44=function(car,d,i){if(!d.rear)return _dt(car,d,i);let t=(car.tr||car.trO44||car.rdO49)&&!car.rIn49?d.max:0;
+  if(car.dp44&&car.dp44[i]>0)t=Math.max(t,d.max*.9);return t;};}
+{const _lt=lidTgt44;lidTgt44=function(car,h){if(!h.H.cargo49)return _lt(car,h);
+  return(car.lp49&&performance.now()<car.lp49)||((car.tr||car.trO44||car.rdO49)&&!car.rIn49)?h.H.lid.max*(car.lp49&&performance.now()<car.lp49&&car.rIn49?.85:1):0;};}
+{const _uh=unhide;unhide=function(){const s=P.hideSpot,car=s&&s.back49?s.car:null;const r=_uh.apply(this,arguments);
+  if(car){car.rIn49=0;pulseBack49(car,.9);const H=holSpec44(car.sk||car.kind);if(car.dp44&&H)H.D.forEach((d,i)=>{if(d.front)car.dp44[i]=0;});}return r;};}
+// si te vieron meterte atrás, van a las puertas de atrás y rompen ESE vidrio (no el de la cabina)
+{const _cb=carBang;carBang=function(z,s,dt){if(!s||!s.back49)return _cb(z,s,dt);const car=s.car;if(hyp(z.x-s.x,z.z-s.z)>1.6)return false;
+  const ox=z.x,oz=z.z,pb=car.pane44||0;let r=false;z.x=car.x;z.z=car.z;try{r=_cb(z,s,dt);}finally{z.x=ox;z.z=oz;}
+  if(r){car.pane44=pb;paneBreak44(car,ox,oz);}return r;};}
+{const _ca=contextAction;contextAction=function(){const r=_ca.apply(this,arguments);if(r&&P.hidden&&P.hideSpot&&P.hideSpot.back49)r.label='Salir de atrás';return r;};}
+{const _hk=honk;honk=function(car){if(P.hidden&&P.hideSpot&&P.hideSpot.back49){if(!car.bk49){car.bk49=1;say('Desde aquí atrás no alcanzo el claxon.',2.5);}return;}return _hk.apply(this,arguments);};}
+// lo que se guarda por cuadra: puertas de atrás abiertas
+{const _cs=carSave;carSave=function(car){_cs(car);const st=car.ch&&car.ch.st;if(st&&st.cars[car.ci])st.cars[car.ci].rdO49=car.rdO49;};}
+{const _dc=dropChunk;dropChunk=function(c){const keep=[];for(const car of CITY.cars)if(car.ch===c&&car.rdO49)keep.push(car.ci);_dc.apply(this,arguments);for(const ci of keep)if(c.st.cars[ci])c.st.cars[ci].rdO49=1;};}
+{const _bc=buildChunk;buildChunk=function(c){const r=_bc.apply(this,arguments);try{for(const car of CITY.cars)if(car.ch===c){const s=c.st.cars[car.ci];if(s)car.rdO49=s.rdO49;}}catch(e){}return r;};}
 
 // Arranque
 rebuildGrid();makePlayer();buildZombies();buildPickups();buildProps();
