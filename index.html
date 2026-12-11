@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.8</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.9</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -13928,7 +13928,295 @@ function bang58(z,dt){const Z=z.w58,W=Z.W,B=W.box;Z.t+=dt;Z.life+=dt;
 // Se arman al cargar la página, antes de que existan las reglas de v5.1 en adelante (puertas por piezas, muros, ventanas…).
 // Se vuelven a armar aquí, igual que cuando uno se aleja y regresa, para que todo el mapa siga las mismas reglas desde el principio.
 window.M58ON=true;
-try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D58.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err58(e);}
+// (la reconstruccion de las cuadras del arranque ahora va al final de m59)
+
+
+// =====================================================================
+//  v5.9 LA VENTANA COMO ARMA (y los tipos de ventana que faltaban)
+//  Una sola regla para todo lo que se ve a través: ventanas, protecciones, rejas de puerta y celdas.
+//  · Lo que hay en medio decide el golpe: el vidrio entero se lleva el golpe (se rompe); entre los tubos solo cabe
+//    lo delgado (cuchillo, varilla, palo, tubo, barreta…) y entra como piquete; el hueco abierto deja pasar todo.
+//  · Los zombis igual: no te alcanzan a través del vidrio; entre los tubos solo meten las manos (arañan, no muerden).
+//  · El zombi que se mete por la ventana se atora: se le pega con ventaja, se le saca de una patada o se le azota la
+//    ventana; los picos lo cortan. El brazo que mete entre los tubos se le corta o se le quiebra.
+//  · De la ventana sale material: el tubo de la protección, la tela de la cortina, las tablas de las hojas de madera
+//    y las tablillas de vidrio de la persiana.
+//  · Tipos nuevos: persiana de vidrio (tablillas), block de vidrio (19×19×8) y mosquitero en las corredizas.
+// =====================================================================
+const D59={st:{thruGlass:0,thruBars:0,thruOpen:0,poke:0,wideBlock:0,zGlass:0,zBars:0,climb:0,zin:0,kickout:0,slam:0,stuckHit:0,picosZ:0,arm:0,armCut:0,armBreak:0,
+  tube:0,curtain:0,tablas:0,slats:0,block:0,blockHit:0,mq:0,P:0,B:0,MQ:0},err:null};
+const err59=e=>{if(!D59.err)D59.err=String(e&&e.stack||e).slice(0,400);};
+// lo delgado que cabe entre tubos (14 cm): cuánto del golpe entra como piquete
+const POKE59={knife:.85,kknife:.85,spear:1,staff:.8,rebar:.9,pipe:.75,crowbar:.8,halligan:.85,tolete:.7,leg:.6,shard:.85,shard0:.85,botrota:.8,cutter:.6,scissors:.75,
+  hojatij:.7,desarm:.8,estaca:.9,machete:.55,cleaver:.45,bat:.45,rolling:.4,stilson:.45,serrucho:.4,podar:.55};
+function poke59(w){if(!w||w==='fists')return 0;if(POKE59[w]!=null)return POKE59[w];const W=WEAP[w];if(!W)return 0;
+  if(typeof WCLS!=='undefined'&&WCLS[w]==='pole')return .8;if(W.type==='cut'&&typeof ONEH!=='undefined'&&ONEH[w])return .7;return 0;}
+const HEAVY59={marro:1,pico:.8,halligan:.6,martillo:.5,axe:.5,extinguisher:.5,crowbar:.4,stilson:.35,pipe:.25,bat:.25,rebar:.25,defensaf:.3,cruceta:.3};
+const inBox59=(x,z,B)=>x>=B[0]&&x<=B[2]&&z>=Math.min(B[1],B[3])&&z<=Math.max(B[1],B[3]);
+
+// ---------------------------------------------------------------------
+//  1) ¿QUÉ HAY ENTRE A Y B?  (vidrio entero, tubos, hueco)
+// ---------------------------------------------------------------------
+function thru59(ax,az,bx,bz,y){let R=null;const rank={open:1,bars:2,glass:3,wall:4},put=(k,W,c)=>{if(!R||rank[k]>rank[R.k])R={k,W,c};};
+  for(const W of WIN58){if(W.blind)continue;const da=az-W.zm,db=bz-W.zm;if(da*db>=0)continue;if(Math.max(ax,bx)<W.a-.05||Math.min(ax,bx)>W.b+.05)continue;
+    const t=da/(da-db),x=ax+(bx-ax)*t;if(x<W.a||x>W.b)continue;
+    const s=sash58(W,x,y);if(s===-1){put('wall',W);continue;}
+    const bars=W.bars&&!W.barsOff;
+    if(W.fr==='B'){if(W.g[0]===0)put('glass',W);else put(bars?'bars':'open',W);continue;}
+    if(W.fr==='P'){if(W.g[s]===0)put(W.op?'bars':'glass',W);else put(bars?'bars':'open',W);continue;}
+    if(s>=0&&W.g[s]===0){put('glass',W);continue;}
+    put(bars?'bars':'open',W);}
+  // rejas de celda y de puerta (todo lo de tubo que deja ver)
+  for(const c of qCols(Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz))){if(c.sight||c.zonly||c.gridOnly)continue;
+    if((c.bars56||(c.id==='door'&&c.h>1.5))&&segBox(ax,az,bx,bz,c))put('bars',null,c);}
+  return R;}
+
+// el golpe del jugador: quién y qué se mete por dónde
+let CTX59=null;const THRU59=new Map();
+{const _los=LOS;LOS=function(ax,az,bx,bz){const r=_los.apply(this,arguments);if(!r||!CTX59||ax!==P.x||az!==P.z)return r;
+  try{const T=thru59(ax,az,bx,bz,(P.y||0)+1.2);if(!T)return true;let z=null;for(const o of zombies)if(o.x===bx&&o.z===bz){z=o;break;}
+    if(CTX59==='touch'){return false;}
+    if(T.k==='glass'||T.k==='wall'){D59.st.thruGlass++;return false;}
+    const kick=CTX59==='kick';
+    if(T.k==='bars'){const arm=z&&z.w58&&z.w58.arm>0;
+      if(arm&&!kick){if(z)THRU59.set(z,{k:'arm',T});return true;}
+      if(!kick&&poke59(P.weapon)>0){if(z)THRU59.set(z,{k:'bars',T});return true;}
+      D59.st.wideBlock++;return false;}
+    if(z)THRU59.set(z,{k:'open',T});return true;}catch(e){err59(e);return r;}};}
+{const _rm=resolveMove;resolveMove=function(a,i){const mv=a&&a.mv;const prev=CTX59;
+  CTX59=!mv?'hit':/impale|derribo|empotrar|tackle|izuna|grab/.test(mv.id||'')?'touch':mv.src==='k'?'kick':'hit';THRU59.clear();
+  try{return _rm.apply(this,arguments);}finally{CTX59=prev;}};}
+try{const _st=stealthTarget;stealthTarget=function(){const prev=CTX59;CTX59='touch';try{return _st.apply(this,arguments);}finally{CTX59=prev;}};}catch(e){}
+try{const _gt=groundTarget;groundTarget=function(){const prev=CTX59;CTX59='touch';try{return _gt.apply(this,arguments);}finally{CTX59=prev;}};}catch(e){}
+
+// la regla de v4.4 ("si hay pared entre tú y el zombi, el arma pega en la pared") veía el hueco de la ventana como pared,
+// abierta o no: ahora solo cuenta como pared lo que de verdad tapa (el vidrio entero ya lo decidió la regla de arriba)
+{const _r44=reach44;reach44=function(ax,az,bx,bz,ly){const r=_r44.apply(this,arguments);if(r||!P||ax!==P.x||az!==P.z)return r;
+  try{let z=null;for(const o of zombies)if(o.x===bx&&o.z===bz){z=o;break;}if(!z||(!THRU59.get(z)&&!z.c59))return r;ly=ly||0;
+    for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.h<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||y0+c.h<ly+1.05)continue;
+      if(c.id==='win58'||c.bars56||(c.id==='door'&&!c.sight))continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}catch(e){err59(e);return r;}};}
+// el golpe que sí pasa: piquete entre los tubos, brazo metido, zombi atorado en la ventana
+{const _hz=hitZ;hitZ=function(z,mv,i,blunt){try{
+    if(z.c59&&!z.dead)return stuckHit59(z,mv,i,blunt,_hz);
+    const T=THRU59.get(z);
+    if(T&&T.k==='bars'){const k=poke59(P.weapon)||.5;D59.st.poke++;const m=Object.assign({},mv,{mul:(mv.mul||1)*k,knock:0,kb:.12,wide:false,stun:Math.min(mv.stun||0,.25)});
+      const r=_hz.call(this,z,m,i,blunt);popText('¡Piquete entre los tubos!');sfx('clink',.35);
+      if(!PANC_said.poke59){PANC_said.poke59=1;say('Entre los tubos solo cabe algo delgado… pero sí le llego.',3);}return r;}
+    if(T&&T.k==='arm')return armHit59(z,mv,blunt);
+    if(T&&T.k==='open'&&T.T.W&&T.T.W.mq===1){T.T.W.mq=2;redraw58(T.T.W);D59.st.mq++;}
+  }catch(e){err59(e);}return _hz.apply(this,arguments);};}
+
+// los zombis: a través del vidrio no; entre los tubos solo las manos
+{const _zs=zStrike;zStrike=function(z,d,toP){try{if(z.w58||z.c59)return;const T=thru59(z.x,z.z,P.x,P.z,1.3);
+    if(T){if(T.k==='glass'||T.k==='wall'){D59.st.zGlass++;return;}
+      if(T.k==='bars'){D59.st.zBars++;const ak=z.akind;z.akind='swipe';try{return _zs.apply(this,arguments);}finally{z.akind=ak;}}}}catch(e){err59(e);}
+  return _zs.apply(this,arguments);};}
+
+// ---------------------------------------------------------------------
+//  2) EL ZOMBI QUE SE METE POR LA VENTANA SE ATORA
+// ---------------------------------------------------------------------
+function startClimb59(z,W,oa){const x=clamp(z.x,oa.x0+.25,oa.x1-.25);z.feeding=false;
+  z.c59={W,t:0,dur:(z.type==='runner'?1.4:z.type==='obese'?2.6:1.9)+(oa.picos?.6:0),x,picos:oa.picos,cut:0};z.w58=null;z.w58cd=T58()+999;D59.st.climb++;
+  if(W.fr==='A'&&W.mq===1){W.mq=2;redraw58(W);D59.st.mq++;}
+  sfx('thud',.5);noise(W.cx,W.zo,6,true);popText('¡Se está metiendo por la ventana!');
+  if(!PANC_said.climb59){PANC_said.climb59=1;say('¡Se está metiendo! Atorado ahí no se defiende… o le azoto la ventana.',3.5);}}
+function climbStep59(z,dt){const C=z.c59,W=C.W;if(z.dead){endClimb59(z,false);return;}if(z.fall>0||z.rag||z.downed){endClimb59(z,false);return;}
+  C.t+=dt;const k=Math.min(1,C.t/C.dur),e=k*k*(3-2*k),z0=W.zo+W.ns*.42,z1=W.zi-W.ns*.5;
+  z.x=C.x;z.z=z0+(z1-z0)*e;z.vx=z.vz=0;z.atk='none';z.stun=Math.max(z.stun||0,.12);
+  z.yo=k<.35?.9*Math.sin(k/.35*Math.PI/2):k<.72?.9:.9*Math.cos((k-.72)/.28*Math.PI/2);
+  const g=z.h&&z.h.g;if(g){g.rotation.order='YXZ';g.rotation.x=Math.sin(k*Math.PI)*.8;z.yaw=Math.atan2(0,-W.ns);g.rotation.y=z.yaw;g.position.set(z.x,z.yo,z.z);
+    const s=Math.sin(k*Math.PI),h=z.h;z.feeding=false;if(h.body){h.body.rotation.x=0;h.body.rotation.z=0;h.body.position.y=0;}
+    if(h.lL&&h.kL){h.lL.rotation.x=-1.25*s;h.kL.rotation.x=1.9*s;}if(h.lR&&h.kR){h.lR.rotation.x=-.35*s;h.kR.rotation.x=.8*s;}
+    for(const a of[h.aL,h.aR])if(a&&a.p)a.p.rotation.x=-1.5+Math.sin(C.t*7)*.3;}
+  if(C.picos&&!C.cut&&k>.45){C.cut=1;const d=rnd(10,16);z.hp-=d;D59.st.picosZ++;burst(z.x,.9+z.yo*.5,W.zm,12,0x8a0b0b,1.4);sfx('glass',.35);
+    if(!PANC_said.pz59){PANC_said.pz59=1;say('Los picos lo están cortando…',2.5);}if(z.hp<=0){killZ(z);endClimb59(z,false);return;}}
+  if(k>=1)endClimb59(z,true);}
+function endClimb59(z,inside){const C=z.c59;if(!C)return;const W=C.W;z.c59=null;
+  if(inside){z.x=C.x;z.z=W.zi-W.ns*.55;D59.st.zin++;D58.st.zin++;popText('¡Se metió por la ventana!');
+    if(C.picos){let ch=false;for(let s=0;s<W.g.length;s++)if(W.g[s]===1&&Math.random()<.5){W.g[s]=2;ch=true;}if(ch)redraw58(W);}}
+  else if(!z.dead){const k=Math.min(1,C.t/C.dur);if(k<.6)z.z=W.zo+W.ns*.5;else z.z=W.zi-W.ns*.5;z.x=C.x;}
+  z.yo=0;z.w58cd=T58()+(inside?0:3);z.stun=Math.max(z.stun||0,inside?.5:0);
+  const g=z.h&&z.h.g;if(g){g.rotation.x=0;g.rotation.order='XYZ';g.position.set(z.x,0,z.z);}}
+function climber59(W){for(const z of zombies)if(z.c59&&z.c59.W===W&&!z.dead)return z;return null;}
+// sacarlo de una patada
+function kickOut59(z,why){const C=z.c59,W=C.W;endClimb59(z,false);z.x=C.x;z.z=W.zo+W.ns*.55;if(z.h)z.h.g.position.set(z.x,0,z.z);
+  z.w58cd=T58()+4;knockDown(z,0,W.ns,1.1,2.4);sfx('thud');shake=Math.max(shake,.25);hitstop=Math.max(hitstop,.08);noise(W.cx,W.zo,8,true);
+  popText(why||'¡Afuera! Lo sacaste de una patada');if(z.hp<=0)bodyKill(z,false,0,W.ns);}
+function stuckHit59(z,mv,i,blunt,_hz){const C=z.c59,W=C.W;D59.st.stuckHit++;
+  if(mv.src==='k'){z.hp-=6;D59.st.kickout++;kickOut59(z);return;}
+  const hp0=z.hp,m=Object.assign({},mv,{knock:0,kb:0});const r=_hz.call(this,z,m,i,blunt);
+  if(!z.dead&&z.hp<hp0){z.hp-=(hp0-z.hp)*.6;popText('¡Atorado en la ventana!');}
+  if(z.hp<=0&&!z.dead){endClimb59(z,false);killZ(z);return r;}
+  if(z.c59){z.c59.t=Math.max(0,z.c59.t-.5);if((mv.knock||0)>.6&&Math.random()<.6)kickOut59(z,'¡Lo regresaste para afuera!');}
+  return r;}
+// azotarle la ventana
+function slam59(W,z){P.act={type:'win58',t:0,dur:.28,label:'¡Azotando la ventana!',pose:'hands',mm:0,fn:()=>{if(!z.c59||z.c59.W!==W)return;
+  W.op=0;sfx(W.fr==='A'?'scrape':'door',.8);sfx('thud');z.hp-=16;D59.st.slam++;
+  const s=W.g.findIndex(v=>v===0);if(s>=0&&Math.random()<.4)brkSash58(W,s,'melee',-1);else redraw58(W);
+  kickOut59(z,'¡Le azotaste la ventana!');}};}
+{const _zt=zTick;zTick=function(z,dt){const r=_zt.apply(this,arguments);try{
+    if(z.c59)climbStep59(z,dt);
+    else if(z.w58&&z.w58.arm>0&&z.h){z.w58.arm=Math.max(0,z.w58.arm-dt);const a=(z.armOff&&!z.lostL)?z.h.aL:z.h.aR;if(a&&a.p){a.p.rotation.x=-1.55;a.p.rotation.z=0;a.p.rotation.y=0;if(a.e)a.e.rotation.x=-.05;}const o=a===z.h.aR?z.h.aL:z.h.aR;if(o&&o.p){o.p.rotation.x=-1.25;o.p.rotation.z=a===z.h.aR?.35:-.35;}}}catch(e){err59(e);}return r;};}
+
+// ---------------------------------------------------------------------
+//  3) EL BRAZO METIDO ENTRE LOS TUBOS
+// ---------------------------------------------------------------------
+function armHit59(z,mv,blunt){const Z=z.w58,W=Z&&Z.W;D59.st.arm++;z.flash=.12;if(z.state!=='chase')startChase(z);
+  const w=P.weapon,cut=WEAP[w]&&WEAP[w].type==='cut'&&w!=='fists',heavy=mv.src==='wh'||(mv.mul||1)>1.2;
+  if(Z)Z.arm=0;
+  if(cut&&(z.armOff||0)<2&&Math.random()<(heavy?.8:.5)){severArm(z,0,W?-W.ns:0);D59.st.armCut++;z.hp-=10;if(Z)Z.armT=T58()+2.5;
+    burst(z.x,1.3,W?W.zi:z.z,16,0x8a0b0b,1.8);sfx('slash');sfx('squish',.6);hitstop=.09;shake=.25;popText('¡Le cortaste el brazo entre los tubos!');
+    if(!PANC_said.arm59){PANC_said.arm59=1;say('Que meta el otro… a ver.',2.5);}}
+  else if(w==='fists'){z.hp-=2;if(Z)Z.armT=T58()+1.5;sfx('thud',.4);popText('Le pegaste en la mano');}
+  else if(cut){z.hp-=9;if(Z)Z.armT=T58()+2;burst(z.x,1.3,W?W.zi:z.z,8,0x8a0b0b,1.4);sfx('slash',.7);popText('¡Tajo al brazo!');}
+  else{z.hp-=7;if(Z)Z.armT=T58()+5;D59.st.armBreak++;sfx('crack');sfx('thud',.6);hitstop=.06;popText('¡Le quebraste el brazo contra los tubos!');}
+  if(typeof wearOut==='function'&&w!=='fists')wearOut(1);
+  P.hitN++;P.hitT=1.5;noise(z.x,z.z,5,true);if(z.hp<=0)killZ(z);}
+
+// ---------------------------------------------------------------------
+//  4) LOS ZOMBIS EN LA VENTANA (reemplaza la regla de v5.8 con los tipos nuevos, el atorón y el brazo)
+// ---------------------------------------------------------------------
+bang58=function(z,dt){const Z=z.w58,W=Z.W,B=W.box;Z.t+=dt;Z.life+=dt;
+  if(!inBox59(P.x,P.z,B)||Z.life>14){z.w58=null;z.w58cd=T58()+6;return;}
+  if(Z.t<1.2)return;Z.t=0;Z.n++;
+  const bars=W.bars&&!W.barsOff,oa=open58(W);
+  if(W.fr==='B'&&W.g[0]===0){sfx('thud',.5);noise(W.cx,W.zo,8,true);if(!PANC_said.zb59){PANC_said.zb59=1;say('Le pega al block de vidrio… ese no lo rompe.',3);}return;}
+  if(W.fr==='P'){const L=[];W.g.forEach((v,i)=>{if(v===0)L.push(i);});if(L.length){for(let n=0;n<2&&L.length;n++)brkSash58(W,L.splice(Math.floor(Math.random()*L.length),1)[0],'zbang',1);
+      D58.st.zbang++;if(!PANC_said.zw58){PANC_said.zw58=1;say('¡Están rompiendo la ventana!',2.5);}return;}}
+  else if(!W.lo){const s=W.g.findIndex((v,i)=>v===0&&i<2);if(s>=0&&!(W.fr!=='A'&&W.op)){brkSash58(W,s,'zbang',1);D58.st.zbang++;if(!PANC_said.zw58){PANC_said.zw58=1;say('¡Están rompiendo la ventana!',2.5);}return;}}
+  if(oa){startClimb59(z,W,oa);return;}
+  // no cabe: mete el brazo (entre los tubos, o por el vidrio roto de la hoja de herrería)
+  const din=(P.z-W.zi)*-W.ns,hole=W.g.some(v=>v>=1)||W.op;
+  if(hole&&din<1.35&&P.x>W.a-.4&&P.x<W.b+.4&&(z.armOff||0)<2&&T58()>(Z.armT||0)){Z.arm=1.1;
+    if(W.g.some(v=>v===1)&&Math.random()<.5){z.hp-=3;burst(z.x,1.3,W.zf,5,0x8a0b0b,1);D59.st.picosZ++;}
+    if(din<1.0){const d=z.armOff?4:6;P.hp-=d;P.stats.dmg+=d;if(typeof hurtFx==='function')hurtFx();popText(bars?'¡Te alcanzó entre los barrotes!':'¡Te alcanzó por la ventana!');D58.st.zreach++;}
+    if(!PANC_said.arm59b){PANC_said.arm59b=1;say('¡Mete el brazo! Si le atino… se lo corto.',3);}}};
+
+// ---------------------------------------------------------------------
+//  5) TIPOS NUEVOS: PERSIANA DE VIDRIO (P), BLOCK DE VIDRIO (B) Y MOSQUITERO (en corredizas)
+// ---------------------------------------------------------------------
+function setup59(W){const ch=W.ch;let tipo='otro';try{tipo=FAROL_K[ch.kind]?'centro':colTipo(ch);}catch(e){}
+  const sv=ch.st&&ch.st.w58&&ch.st.w58[W.id]||null,pre=W.g.some(v=>v>=1);
+  if(W.frost){const h=h41(W.cx,W.zo,591);let t=null;
+    if(tipo==='popular')t=h<.5?'P':h<.75?'B':null;else if(tipo==='fracc')t=h<.4?'B':null;else if(tipo!=='centro')t=h<.35?'P':h<.55?'B':null;
+    if(t==='P'){W.fr='P';W.frC=0xb8bcc0;W.cur=false;if(!(sv&&sv.g&&sv.g.length===8)){W.g=[0,0,0,0,0,0,0,0];if(pre)for(const s of[2,3,5])W.g[s]=2;}D59.st.P++;}
+    if(t==='B'){W.fr='B';W.frC=0xd8d4cc;W.cur=false;W.bars=false;if(!(sv&&sv.g&&sv.g.length===1))W.g=[0];W.bh=0;D59.st.B++;}}
+  if(W.fr==='A'&&!W.frost&&h41(W.cx,W.zo,592)<(tipo==='fracc'?.75:tipo==='popular'?.45:.55)){W.mq=1;D59.st.MQ++;}
+  if(sv){if(sv.mq!=null)W.mq=sv.mq;if(sv.lo)W.lo=1;if(sv.cu)W.cu=1;if(sv.bh)W.bh=sv.bh;if(W.lo)W.op=1;}}
+{const _wb=win58Build;win58Build=function(R,L){const ch=BUILD,n0=ch&&ch.w58E?ch.w58E.length:0;const r=_wb.apply(this,arguments);
+  try{if(ch&&ch.w58E)for(let i=n0;i<ch.w58E.length;i++)setup59(ch.w58E[i]);}catch(e){err59(e);}return r;};}
+{const _sv=save58;save58=function(W){_sv.apply(this,arguments);try{const st=W.ch.st;if(st&&st.w58&&st.w58[W.id])Object.assign(st.w58[W.id],{mq:W.mq,lo:W.lo,cu:W.cu,bh:W.bh});}catch(e){err59(e);}};}
+{const _s=sash58;sash58=function(W,x,y){if(W.fr==='P'||W.fr==='B'){if(x<W.a-.02||x>W.b+.02||y<SILL58-.02||y>TOP58+.02)return-1;if(W.fr==='B')return 0;
+    return clamp(Math.floor((y-SILL58)/((TOP58-SILL58)/W.g.length)),0,W.g.length-1);}return _s.apply(this,arguments);};}
+{const _o=open58;open58=function(W){if(W.bars&&!W.barsOff)return null;
+  if(W.fr==='P')return W.g.every(v=>v>=1)?{x0:W.a+.05,x1:W.b-.05,picos:false}:null;
+  if(W.fr==='B')return W.g[0]>=1?{x0:W.a+.22,x1:W.b-.22,picos:W.g[0]===1}:null;
+  if(W.lo)return{x0:W.a,x1:W.b,picos:false};return _o.apply(this,arguments);};}
+{const _b=brkSash58;brkSash58=function(W,s,how,side){
+  if(W.fr==='P'){if(s<0||W.g[s]!==0)return false;W.g[s]=2;const n=s+(Math.random()<.5?1:-1);if(how!=='zbang'&&n>=0&&n<W.g.length&&W.g[n]===0&&Math.random()<.5)W.g[n]=2;redraw58(W);
+    const y=SILL58+(s+.5)*(TOP58-SILL58)/W.g.length;burst(W.cx,y,W.zf,10,0xdfe6e8,1.6,0,W.ns*(side||1));sfx('glass',.8);noise(W.cx,W.zo,10,true);
+    if(how!=='boom')matPickup('vidrio',W.cx+rnd(-.4,.4),W.zm+W.ns*(side||1)*(W.thick/2+rnd(.3,.6)));D58.st[how]=(D58.st[how]||0)+1;return true;}
+  if(W.fr==='B'){if(how==='boom'){W.bh=(W.bh||0)+2;if(W.bh>=3&&W.g[0]===0){W.g[0]=1;redraw58(W);sfx('glass');}return true;}return false;}
+  return _b.apply(this,arguments);};}
+// balas: el block de vidrio (8 cm, hueco) para la bala; las tablillas se rompen y la bala sigue
+{const _r=rule55;rule55=function(c){if(c&&c.id==='win58'&&c.w58&&c.w58.fr==='B'&&c.w58.g[0]===0)return{k:'stop',mat:'vidrio'};return _r.apply(this,arguments);};}
+// golpes a la ventana misma (cuando no hay zombi enfrente)
+{const _h=hit58;hit58=function(mv){try{const r=hit59(mv);if(r!=null)return r;}catch(e){err59(e);}return _h.apply(this,arguments);};}
+function hit59(mv){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),kick=mv.src==='k',fist=!kick&&P.weapon==='fists',hy=(P.y||0)+(kick?1.0:1.2);
+  const w=wallHit(P.x,P.z,fx,fz,1.3,1.4,99,P.y);if(!w||!w.c.w58)return null;const W=w.c.w58,hx=P.x+fx*w.t,side=Math.sign((P.z-W.zm)*W.ns)>0?-1:1;
+  if(W.fr==='B'&&W.g[0]===0){const pw=kick?.15:fist?0:(HEAVY59[P.weapon]||.12);D59.st.blockHit++;
+    if(fist){cut58(3,0,'¡Au! Es block de vidrio');sfx('thud',.5);return true;}
+    W.bh=(W.bh||0)+pw;sfx('clink',.7);sfx('thud',.4);burst(W.cx,hy,W.zm,5,0xbfd6d6,1.1);noise(W.cx,W.zo,9,true);
+    if(W.bh>=3){W.g[0]=1;redraw58(W);sfx('glass');for(let k=0;k<2;k++)matPickup('vidrio',W.cx+rnd(-.4,.4),W.zm-W.ns*side*(W.thick/2+rnd(.3,.6)));popText('¡Abriste un hueco en el block!');D59.st.block++;}
+    else if(pw<.3){popText('Ni se raja: es block de vidrio');if(!PANC_said.bk59){PANC_said.bk59=1;say('Block de vidrio… eso solo con marro.',2.5);}}
+    else popText('Se está rajando…');
+    if(!kick&&typeof wearOut==='function')wearOut(2);return true;}
+  if(W.fr==='A'&&W.mq===1&&W.op&&hx>=W.cx&&hy>SILL58&&hy<TOP58){W.mq=2;redraw58(W);D59.st.mq++;sfx('scrape',.4);popText('Rompiste el mosquitero');return true;}
+  if(W.bars&&!W.barsOff&&!kick&&!fist&&side>0&&!poke59(P.weapon)){const s=sash58(W,hx,hy);if(s===-2||(s>=0&&W.g[s]>=1)){sfx('clink',.8);popText('Pega en los tubos');
+    if(!PANC_said.wide59){PANC_said.wide59=1;say('Entre los tubos no cabe… necesito algo delgado: un cuchillo, una varilla, un palo.',3.5);}
+    if(typeof wearOut==='function')wearOut(1);return true;}}
+  return null;}
+// ---------- dibujo de los tipos nuevos ----------
+function bars59(W,Lo){const a=W.a,b=W.b,w=b-a,H=TOP58-SILL58,y0=SILL58,zb=W.zo+W.ns*.05,bc=W.barsC,n=Math.max(6,Math.round((w+.1)/.12));PTR=.55;
+  for(let k=0;k<=n;k++){const x=a-.05+k*(w+.1)/n;Lo.push(pt(G58.tube,bc,x,y0+H/2,zb,.011,H+.18,.011));}
+  for(const y of[y0+.12,y0+H*.5,TOP58-.12])bx58(Lo,bc,W.cx,y,zb,w+.16,.035,.008);
+  for(const x of[a-.08,b+.08])for(const y of[y0+.12,TOP58-.12])bx58(Lo,bc,x,y,W.zo+W.ns*.025,.03,.03,.05);}
+function draw59(W,Lo,Lg){const a=W.a,b=W.b,w=b-a,H=TOP58-SILL58,y0=SILL58,fc=W.frC;
+  if(W.fr==='P'){const z=W.zf,ft=.04,fd=.06;PTR=.35;
+    bx58(Lo,fc,W.cx,TOP58-ft/2,z,w,ft,fd);bx58(Lo,fc,W.cx,y0+ft/2,z,w,ft,fd);bx58(Lo,fc,a+ft/2,y0+H/2,z,ft,H,fd);bx58(Lo,fc,b-ft/2,y0+H/2,z,ft,H,fd);
+    for(const x of[a+ft+.014,b-ft-.014])bx58(Lo,fc,x,y0+H/2,z,.028,H-2*ft,.045);
+    const n=W.g.length,sh=(H-2*ft)/n,tilt=(W.op?1.05:.12)*W.ns;
+    for(let s=0;s<n;s++){const yc=y0+ft+sh*(s+.5);PTR=.35;for(const x of[a+ft+.035,b-ft-.035])bx58(Lo,fc,x,yc,z,.02,.045,.035);
+      if(W.g[s]===0){PTR=.05;const sw=w-2*ft-.07,ny=Math.cos(tilt),nz=Math.sin(tilt);Lg.push(pt(G.box,0xe8eef0,W.cx,yc,z,sw,sh+.03,.005,tilt,0,0));Lg.push(pt(G.box,0xe8eef0,W.cx,yc-nz*.004,z+ny*.004,sw,sh+.03,.005,tilt,0,0));}}
+    PTR=.35;bx58(Lo,0x8a8e92,b-ft-.09,y0+.22,W.zf-W.ns*.05,.03,.07,.06);
+    if(W.bars&&!W.barsOff)bars59(W,Lo);PTR=.8;return;}
+  if(W.fr==='B'){const zc=W.zm,nx=Math.max(4,Math.round(w/.195)),ny=Math.max(4,Math.round(H/.195)),cw=w/nx,chh=H/ny,mc=0xd8d4cc,gc=0xbfd6d6,T=Math.min(.08,W.thick-.01);
+    if(W.g[0]===0){PTR=.05;Lg.push(pt(G.box,gc,W.cx,y0+H/2,zc,w,H,T));PTR=.95;
+      for(let i=1;i<nx;i++)bx58(Lo,mc,a+i*cw,y0+H/2,zc,.012,H,T+.004);for(let j=1;j<ny;j++)bx58(Lo,mc,W.cx,y0+j*chh,zc,w,.012,T+.004);}
+    else{PTR=.05;Lg.push(pt(G.box,gc,W.cx,y0+chh/2,zc,w,chh,T));Lg.push(pt(G.box,gc,W.cx,TOP58-chh/2,zc,w,chh,T));
+      Lg.push(pt(G.box,gc,a+cw/2,y0+H/2,zc,cw,H-2*chh,T));Lg.push(pt(G.box,gc,b-cw/2,y0+H/2,zc,cw,H-2*chh,T));PTR=.95;
+      for(const y of[y0+chh,TOP58-chh])bx58(Lo,mc,W.cx,y,zc,w,.012,T+.004);for(const x of[a+cw,b-cw])bx58(Lo,mc,x,y0+H/2,zc,.012,H,T+.004);
+      if(W.g[0]===1){PTR=.05;Lg.push(pt(G50.brk1,gc,W.cx,y0+chh,zc,w-2*cw,H-2*chh,1,0,0,0));}}
+    PTR=.8;return;}}
+{const _d=draw58;draw58=function(W,Lo,Lg){if(!W.blind&&(W.fr==='P'||W.fr==='B')){draw59(W,Lo,Lg);return;}const cur=W.cur;if(W.cu)W.cur=false;
+  try{_d.apply(this,arguments);}finally{W.cur=cur;}
+  try{if(!W.blind&&W.fr==='A'&&W.mq){const zq=W.zf+W.ns*.034,x0=W.cx,x1=W.b-.045,H=TOP58-SILL58,y0=SILL58+.045,h=H-.09,mc=0xb0b4b8;PTR=.35;
+    bx58(Lo,mc,x0+.01,y0+h/2,zq,.02,h,.012);bx58(Lo,mc,x1-.01,y0+h/2,zq,.02,h,.012);bx58(Lo,mc,(x0+x1)/2,y0+h-.01,zq,x1-x0,.02,.012);bx58(Lo,mc,(x0+x1)/2,y0+.01,zq,x1-x0,.02,.012);
+    PTR=.05;if(W.mq===1)Lg.push(pt(G.box,0x2c3034,(x0+x1)/2,y0+h/2,zq,x1-x0-.04,h-.04,.003));
+    else Lg.push(pt(G.box,0x2c3034,(x0+x1)/2,y0+.25,zq+W.ns*.05,x1-x0-.06,.42,.003,.6*W.ns,0,.08));PTR=.8;}}catch(e){err59(e);}};}
+{const _l=leaf58;leaf58=function(Lo,Lg,W,s){if(W.lo&&s<2)return;return _l.apply(this,arguments);};}
+
+// ---------------------------------------------------------------------
+//  6) LO QUE SE SACA DE LA VENTANA
+// ---------------------------------------------------------------------
+function dropTube59(W,inside){const m=weaponMesh('pipe');m.rotation.set(Math.PI/2,rnd(0,3),0);const x=clamp(P.x,W.a,W.b),z=inside?W.zi-W.ns*.6:W.zo+W.ns*.6;
+  addPickup('weapon',x,z,x,.05,z,m);const p=pickups[pickups.length-1];p.w='pipe';p.wear=Math.round((WDUR.pipe||140)*.8);D59.st.tube++;}
+{const _p=pry58;pry58=function(W,tool){_p.apply(this,arguments);const a=P.act;if(a&&a.type==='win58p'&&a.w58===W){const f=a.fn;
+  a.fn=function(){f.apply(this,arguments);try{dropTube59(W,(P.z-W.zm)*W.ns<0);popText('Se zafó un tubo de la protección');}catch(e){err59(e);}};}};}
+function curtain59(W){act58('Arrancando la cortina…',1.0,()=>{W.cu=1;redraw58(W);sfx('pick',.5);for(let k=0;k<2;k++)matPickup('trapo',P.x+rnd(-.3,.3),P.z+rnd(-.3,.3));
+  popText('La tela de la cortina sirve de trapo');D59.st.curtain++;});}
+function leaves59(W){const wood=W.fr==='W',tool=['crowbar','halligan','marro'].find(k=>P.weapon===k||P.alt===k);
+  P.act={type:'win58p',t:0,dur:wood?(tool?2.2:3.4):4,label:wood?'Desprendiendo las hojas…':'Botando las hojas a marrazos…',pose:'hands',mm:0,w58:W,tool:wood?'crowbar':'marro',fn:()=>{
+    for(let s=0;s<2;s++)if(W.g[s]===0){W.g[s]=2;burst(W.cx,SILL58+.6,W.zf,6,0xc8dce6,1.2);sfx('glass',.6);matPickup('vidrio',P.x+rnd(-.4,.4),P.z+rnd(-.4,.4));}
+    W.lo=1;W.op=1;redraw58(W);noise(W.cx,W.zo,wood?8:20,true);D59.st.tablas++;
+    if(wood){for(let k=0;k<2;k++)matPickup('tabla',P.x+rnd(-.4,.4),P.z+rnd(-.4,.4));popText('Dos tablas de las hojas');}
+    else{popText('¡Botaste las hojas!');try{if(typeof pzMake52==='function'){const g=new THREE.BoxGeometry((W.b-W.a)/2,TOP58-SILL58-.4,.04);g.translate(W.cx,SILL58+.6,W.zi-W.ns*.3);
+      const p=pzMake52(g,MM(W.frC,.5,.4),{mat:'fierro',k:.1,what:'hoja de herrería'});pzKick52(p,0,-W.ns,.4,.2);}}catch(e){}}
+    if(typeof wearOut==='function')wearOut(3);}};sfx('scrape',.6);}
+function slats59(W){act58('Sacando las tablillas…',3.2,()=>{let n=0;for(let s=0;s<W.g.length;s++)if(W.g[s]===0){W.g[s]=2;n++;}redraw58(W);noise(P.x,P.z,2,true);
+  for(let k=0;k<Math.min(3,Math.ceil(n/3));k++)matPickup('vidrio',P.x+rnd(-.3,.3),P.z+rnd(-.3,.3));popText('Sacaste las tablillas sin hacer ruido');D59.st.slats++;});}
+function block59(W,tool){P.act={type:'win58p',t:0,dur:tool==='marro'?4:tool==='pico'?4.5:6,label:'Rompiendo el block…',pose:'hands',mm:0,w58:W,tool:'marro',fn:()=>{
+  W.g[0]=1;W.bh=3;redraw58(W);sfx('glass');sfx('bang',.6);noise(W.cx,W.zo,18,true);burst(W.cx,SILL58+.7,W.zm,16,0xbfd6d6,1.8);
+  for(let k=0;k<2;k++)matPickup('vidrio',P.x+rnd(-.3,.3),P.z+rnd(-.3,.3));popText('¡Abriste un hueco en el block!');D59.st.block++;if(typeof wearOut==='function')wearOut(8);}};sfx('clink',.6);}
+// pasar por donde hay mosquitero lo rompe
+{const _ps=pass58;pass58=function(W){if(W.fr==='A'&&W.mq===1&&W.op){W.mq=2;redraw58(W);D59.st.mq++;sfx('scrape',.4);}return _ps.apply(this,arguments);};}
+
+// ---------- acciones (todas las ventanas, todos los tipos) ----------
+ctx58=function(){const n=near58();if(!n)return null;const W=n.W,inside=n.inside,bars=W.bars&&!W.barsOff,oa=open58(W),prio=n.d<.9,T=[];
+  const has=k=>WEAP[k]&&(P.weapon===k||P.alt===k),tool=['crowbar','halligan','marro'].find(has),heavy=['marro','pico','martillo','halligan','axe','crowbar','extinguisher'].find(has);
+  const zc=climber59(W),canOC=W.fr!=='B'&&!W.lo;
+  if(inside&&zc&&W.op&&canOC)T.push({label:'¡Azotarle la ventana!',fn:()=>slam59(W,zc)});
+  if(inside){if(canOC&&!W.op)T.push({label:W.fr==='P'?'Abrir la persiana':W.fr==='A'?'Abrir la ventana (correrla)':'Abrir la ventana',fn:()=>openClose58(W,1)});
+    if(oa)T.push({label:'Salir por la ventana',fn:()=>pass58(W)});
+    if(canOC&&W.op)T.push({label:W.fr==='P'?'Cerrar la persiana':'Cerrar la ventana',fn:()=>openClose58(W,0)});}
+  else{if(oa)T.push({label:'Meterse por la ventana',fn:()=>pass58(W)});
+    else if(!bars&&W.fr==='P'&&W.g.some(v=>v===0))T.push({label:'Sacar las tablillas (sin ruido)',fn:()=>slats59(W)});
+    else if(!bars&&(W.fr==='H'||W.fr==='W')&&!W.op&&W.g.some(s=>s>=1))T.push({label:'Meter la mano y abrir',fn:()=>reach58(W)});}
+  if(bars&&tool)T.push({label:'Arrancar la protección con '+WEAP[tool].name.toLowerCase(),fn:()=>pry58(W,tool)});
+  if(W.fr==='B'&&W.g[0]===0&&heavy&&HEAVY59[heavy]>=.4)T.push({label:'Romper el block con '+WEAP[heavy].name.toLowerCase(),fn:()=>block59(W,heavy)});
+  if(W.g.some(s=>s===1))T.push({label:'Quitar los picos del vidrio',fn:()=>clean58(W,inside)});
+  if(inside&&W.cur&&!W.cu)T.push({label:'Arrancar la cortina (trapo)',fn:()=>curtain59(W)});
+  if(inside&&W.op&&!W.lo&&(W.fr==='W'||(W.fr==='H'&&has('marro'))))T.push({label:W.fr==='W'?'Desprender las hojas (tablas)':'Botar las hojas a marrazos',fn:()=>leaves59(W)});
+  if(!T.length){const msg=W.fr==='B'?'Block de vidrio: no abre, es para que entre luz. Solo a marrazos se rompe.'
+      :bars?'Protección de tubo empotrada en el muro. Con una barreta o un marro la arranco… haciendo mucho ruido. Entre los tubos cabe un cuchillo o una varilla.'
+      :W.fr==='A'?'Tiene el seguro por dentro. Si rompo el vidrio de una hoja, sí quepo.':W.fr==='P'?'Persiana de vidrio: las tablillas se sacan por fuera… o se rompen.':'Cerrada por dentro. Si rompo un vidrio, meto la mano y la abro.';
+    T.push({label:W.fr==='B'?'Block de vidrio':bars?'Ventana con protección':W.fr==='P'?'Persiana de vidrio':'Ventana (cerrada por dentro)',fn:()=>say(msg,4)});}
+  return{label:T[0].label,fn:T[0].fn,alt:T[1]||null,alt2:T[2]||null,prio};};
+
+// ---------------------------------------------------------------------
+//  Las cuadras del arranque se arman otra vez aquí, ya con todas las reglas de estructuras (v5.1 → v5.9)
+// ---------------------------------------------------------------------
+try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D59.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err59(e);}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
