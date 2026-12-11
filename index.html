@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.9</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.0</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -13968,7 +13968,7 @@ function thru59(ax,az,bx,bz,y){let R=null;const rank={open:1,bars:2,glass:3,wall
     put(bars?'bars':'open',W);}
   // rejas de celda y de puerta (todo lo de tubo que deja ver)
   for(const c of qCols(Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz))){if(c.sight||c.zonly||c.gridOnly)continue;
-    if((c.bars56||(c.id==='door'&&c.h>1.5))&&segBox(ax,az,bx,bz,c))put('bars',null,c);}
+    if(c.id==='door'&&c.k60==='vidrio'){if(segBox(ax,az,bx,bz,c))put('glass',null,c);}else if((c.bars56||(c.id==='door'&&c.h>1.5))&&segBox(ax,az,bx,bz,c))put('bars',null,c);}
   return R;}
 
 // el golpe del jugador: quién y qué se mete por dónde
@@ -13978,7 +13978,7 @@ let CTX59=null;const THRU59=new Map();
     if(CTX59==='touch'){return false;}
     if(T.k==='glass'||T.k==='wall'){D59.st.thruGlass++;return false;}
     const kick=CTX59==='kick';
-    if(T.k==='bars'){const arm=z&&z.w58&&z.w58.arm>0;
+    if(T.k==='bars'){const arm=z&&((z.w58&&z.w58.arm>0)||(z.r60&&z.r60.arm>0));
       if(arm&&!kick){if(z)THRU59.set(z,{k:'arm',T});return true;}
       if(!kick&&poke59(P.weapon)>0){if(z)THRU59.set(z,{k:'bars',T});return true;}
       D59.st.wideBlock++;return false;}
@@ -13994,7 +13994,7 @@ try{const _gt=groundTarget;groundTarget=function(){const prev=CTX59;CTX59='touch
 {const _r44=reach44;reach44=function(ax,az,bx,bz,ly){const r=_r44.apply(this,arguments);if(r||!P||ax!==P.x||az!==P.z)return r;
   try{let z=null;for(const o of zombies)if(o.x===bx&&o.z===bz){z=o;break;}if(!z||(!THRU59.get(z)&&!z.c59))return r;ly=ly||0;
     for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.h<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||y0+c.h<ly+1.05)continue;
-      if(c.id==='win58'||c.bars56||(c.id==='door'&&!c.sight))continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}catch(e){err59(e);return r;}};}
+      if(c.id==='win58'||c.bars56||(c.id==='door'&&!c.sight&&c.k60!=='vidrio'))continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}catch(e){err59(e);return r;}};}
 // el golpe que sí pasa: piquete entre los tubos, brazo metido, zombi atorado en la ventana
 {const _hz=hitZ;hitZ=function(z,mv,i,blunt){try{
     if(z.c59&&!z.dead)return stuckHit59(z,mv,i,blunt,_hz);
@@ -14061,7 +14061,7 @@ function slam59(W,z){P.act={type:'win58',t:0,dur:.28,label:'¡Azotando la ventan
 // ---------------------------------------------------------------------
 //  3) EL BRAZO METIDO ENTRE LOS TUBOS
 // ---------------------------------------------------------------------
-function armHit59(z,mv,blunt){const Z=z.w58,W=Z&&Z.W;D59.st.arm++;z.flash=.12;if(z.state!=='chase')startChase(z);
+function armHit59(z,mv,blunt){const Z=z.w58||z.r60,W=z.w58&&z.w58.W;D59.st.arm++;z.flash=.12;if(z.state!=='chase')startChase(z);
   const w=P.weapon,cut=WEAP[w]&&WEAP[w].type==='cut'&&w!=='fists',heavy=mv.src==='wh'||(mv.mul||1)>1.2;
   if(Z)Z.arm=0;
   if(cut&&(z.armOff||0)<2&&Math.random()<(heavy?.8:.5)){severArm(z,0,W?-W.ns:0);D59.st.armCut++;z.hp-=10;if(Z)Z.armT=T58()+2.5;
@@ -14216,7 +14216,99 @@ ctx58=function(){const n=near58();if(!n)return null;const W=n.W,inside=n.inside,
 // ---------------------------------------------------------------------
 //  Las cuadras del arranque se arman otra vez aquí, ya con todas las reglas de estructuras (v5.1 → v5.9)
 // ---------------------------------------------------------------------
-try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D59.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err59(e);}
+// (la reconstruccion de las cuadras del arranque ahora va al final de m60)
+
+// =====================================================================
+//  v6.0 ESTRUCTURAS 5: lo que se ve a través y lo enrejado, una sola regla en todo el mapa
+//  · Puertas de vidrio (cristal templado) y puertas de reja: se ve a través de ellas desde que se arman
+//    (antes solo las ventanas; las de reja solo cuando las tenías enfrente). El zombi te ve por la puerta
+//    de vidrio, viene y la golpea hasta hacerla granizo; tu golpe se lo lleva el vidrio, no el zombi.
+//  · Lo enrejado (celdas, rejas de puerta, protecciones de ventana): el zombi se pega a los tubos, mete el
+//    brazo y araña (no muerde ni jala), y ese brazo queda expuesto igual que en la ventana: con filo se lo
+//    cortas, con algo romo se lo quiebras. Con algo delgado le picas entre los tubos (regla de v5.9).
+// =====================================================================
+const D60={st:{glassDoor:0,rejaDoor:0,late:0,reach:0,reachHit:0,near:0,armPose:0,edgeBash:0,strikeBars:0,grabBars:0,zShatter:0,crack:0,apaCrack:0,apaBreak:0},err:null};
+const err60=e=>{if(!D60.err)D60.err=String(e&&e.stack||e).slice(0,400);};
+
+// ---------- 1) la puerta se ve a través según su material, desde que se arma ----------
+function see60(d,k){if(!d||!d.c)return;const was=d.c.k60;d.c.k60=k;d.c.dr60=d;if(k==='vidrio'||k==='reja'){if(d.c.sight!==false){d.c.sight=false;D60.st[k==='vidrio'?'glassDoor':'rejaDoor']++;}}
+  else if((was==='vidrio'||was==='reja')&&d.c.sight===false)d.c.sight=true;}
+{const _md=makeDoor;makeDoor=function(x1,z1,x2,z2,mat,name,double){const d=_md.apply(this,arguments);try{see60(d,kindPre56(mat,name));}catch(e){err60(e);}return d;};}
+// por si alguna se armó antes (o cambió de tipo al revisarla de cerca)
+{const _k=kind56;kind56=function(d){const k=_k.apply(this,arguments);try{if(d&&d.c&&d.c.k60!==k)see60(d,k);}catch(e){err60(e);}return k;};}
+
+// ---------- 2) el zombi contra los tubos: se pega, mete el brazo y araña ----------
+const bd60=(x,z,c)=>Math.hypot(Math.max(c.x1-x,0,x-c.x2),Math.max(c.z1-z,0,z-c.z2));   // distancia a la caja de los tubos
+function reach60(z,dt){if(z.dead||z.dog||z.civ||z.scripted||z.w58||z.c59||z.fall>0||z.downed||z.rag||z.feeding||z.state!=='chase')return;
+  const dx=P.x-z.x,dz=P.z-z.z,d=Math.hypot(dx,dz);if(d>2.4||d<.05||Math.abs((P.y||0)-zY(z))>.9)return;
+  if(!LOS(z.x,z.z,P.x,P.z))return;                       // pared o algo sólido en medio: nada
+  const T=thru59(z.x,z.z,P.x,P.z,1.2);if(!T||T.k!=='bars'||!T.c)return;   // solo tubos de celda o de puerta (la ventana enrejada ya tiene su regla)
+  const zb=bd60(z.x,z.z,T.c),pb=bd60(P.x,P.z,T.c);
+  if(zb>.7)return;                                       // todavía no llega a los tubos: lo mueve su persecución normal
+  const R=z.r60||(z.r60={arm:0,cd:0,n:0});if(!R.near){R.near=1;D60.st.near++;}
+  z.yaw+=angDiff(Math.atan2(dx,dz),z.yaw)*Math.min(1,dt*8);
+  R.cd=(R.cd||0)-dt;if(pb>1.1||R.cd>0||(z.armOff||0)>=2)return;     // lejos de los tubos: ni lo intenta
+  R.cd=1.3+Math.random()*.7;R.arm=1.1;R.n++;D60.st.reach++;sfx('clink',.35);
+  // el brazo pasa unos 70 cm del otro lado de los tubos
+  if(pb<.72&&zb+pb<1.3){const dm=z.armOff?3:5;P.hp-=dm;P.stats.dmg+=dm;if(typeof hurtFx==='function')hurtFx();popText('¡Te alcanzó entre los barrotes!');D60.st.reachHit++;
+    if(!PANC_said.r60){PANC_said.r60=1;say('Mete los brazos entre los tubos… no me le pego.',3);}}}
+function armPose60(z,dt){const R=z.r60;if(!R||!(R.arm>0)||!z.h)return;R.arm=Math.max(0,R.arm-dt);D60.st.armPose++;
+  const a=(z.armOff&&!z.lostL)?z.h.aL:z.h.aR;if(a&&a.p){a.p.rotation.x=-1.55;a.p.rotation.z=0;a.p.rotation.y=0;if(a.e)a.e.rotation.x=-.05;}
+  const o=a===z.h.aR?z.h.aL:z.h.aR;if(o&&o.p){o.p.rotation.x=-1.25;o.p.rotation.z=a===z.h.aR?.35:-.35;}}
+// ---------- 3) te ve a través y no hay camino: va derecho a la barrera (no se queda dando vueltas) ----------
+// El A* no pasa por una puerta cerrada ni por tubos, así que antes el zombi se quedaba yendo y viniendo a un metro.
+// Ahora, si lo único entre él y tú es vidrio de puerta o tubos, camina derecho hasta topar; ahí golpea la puerta o mete el brazo.
+function press60(z,dt){if(z.dead||z.dog||z.civ||z.scripted||z.w58||z.c59||z.state!=='chase'){if(z.np60){z.np60=0;z.noPath=false;z.b60=null;}return;}
+  z.p60t=(z.p60t||0)-dt;if(z.p60t<=0){z.p60t=.2;z.b60=null;const d=Math.hypot(P.x-z.x,P.z-z.z);
+    if(d<7&&Math.abs((P.y||0)-zY(z))<.9&&LOS(z.x,z.z,P.x,P.z)){const T=thru59(z.x,z.z,P.x,P.z,1.2);
+      if(T&&T.c&&(T.k==='bars'||(T.k==='glass'&&T.c.k60==='vidrio'))){const dr=T.c.dr60;if(!dr||!dr.open)z.b60=T.c;}
+      // aparador de la calle (vidrio de piso a techo): la misma regla
+      if(!T)for(const c of qCols(Math.min(z.x,P.x),Math.min(z.z,P.z),Math.max(z.x,P.x),Math.max(z.z,P.z)))if(c.id==='glass'&&c.city&&!c.broken&&segBox(z.x,z.z,P.x,P.z,c)){z.b60=c;break;}}
+    if(z.b60&&!z.noPath){z.noPath=true;z.np60=1;}else if(!z.b60&&z.np60){z.np60=0;z.noPath=false;}}
+  // pegado a una puerta (vidrio o reja) lejos de su centro: la golpea igual (la regla de la puerta medía al centro)
+  const c=z.b60,dr=c&&c.dr60;if(dr&&!dr.open&&doors.includes(dr)&&bd60(z.x,z.z,c)<.6&&Math.hypot(z.x-dr.cx,z.z-dr.cz)>=1.25&&z.stun<=0&&!(z.fall>0)){
+    dr.shake=.3;damageDoor(dr,dt*2.3*(z.type==='runner'?1.3:1),dr.alongZ?Math.sign(dr.cx-z.x):0,dr.alongZ?0:Math.sign(dr.cz-z.z),false);D60.st.edgeBash++;}
+  // pegado al aparador: lo golpea con las palmas; se estrella y luego revienta (vidrio de aparador, más delgado que el templado de la puerta: aguanta menos)
+  if(c&&c.id==='glass'&&!c.broken&&bd60(z.x,z.z,c)<.75&&z.stun<=0&&!(z.fall>0)){c.gv60=(c.gv60||0)+dt*1.15*(z.type==='runner'?1.3:1);z.gT60=(z.gT60||0)-dt;
+    if(z.gT60<=0){z.gT60=rnd(.5,1.1);sfx('bang',clamp(1-hyp(P.x-z.x,P.z-z.z)/14,.1,.6));if(hyp(P.x-z.x,P.z-z.z)<6)say('Están golpeando el vidrio… no va a aguantar.',3,'bang60');}
+    if(c.gv60>=6&&!c.crk60){c.crk60=1;crackShow51(c);D60.st.apaCrack++;if(hyp(P.x-z.x,P.z-z.z)<10)popText('Se estrelló el aparador');}
+    if(c.gv60>=18){cityGlassBreak(c);D60.st.apaBreak++;if(hyp(P.x-z.x,P.z-z.z)<12){popText('¡Rompieron el aparador!');say('¡Rompieron el vidrio! Ya entran…',3);}}}}
+{const _zt=zTick;zTick=function(z,dt){try{press60(z,dt);}catch(e){err60(e);}const r=_zt.apply(this,arguments);try{if(!z.dead){reach60(z,dt);armPose60(z,dt);}}catch(e){err60(e);}return r;};}
+
+// ---------- 3b) una puerta de vidrio que los zombis vencen se estrella (antes: "reventaron la cerradura" y el vidrio entero) ----------
+// La patada del jugador sigue forzando solo la chapa (regla de v5.6); lo pesado ya la hacía granizo.
+{const _bd=breakDoor;breakDoor=function(d,ux,uz,byPlayer){try{if(d&&!byPlayer&&!d.glass55&&!d.safe&&(d.k56==='vidrio'||(d.c&&d.c.k60==='vidrio'))&&typeof shatterDoor55==='function'){D60.st.zShatter++;shatterDoor55(d,ux||0,uz||0);
+  if(hyp(P.x-d.cx,P.z-d.cz)<12)say('¡Rompieron el vidrio de la puerta! Ya vienen…',3);return;}}catch(e){err60(e);}return _bd.apply(this,arguments);};}
+
+// ---------- 3c) desgaste a la vista: el vidrio de la puerta se estrella antes de romperse (igual que los aparadores) ----------
+function glassDmg60(d){const g=d.s56&&d.s56.gv||0,h=d.hpMax?1-Math.max(0,d.hp)/d.hpMax:0;return Math.max(g/26,h);}
+// textura propia para la hoja de vidrio (alta como la puerta): golpe a la altura del pecho, rayos y anillos con contorno oscuro para que se lea con luz de día
+const CRK60=(()=>{const mk=(stage)=>{const W=256,H=512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');let sd=6000+stage*77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    const star=(cx,cy,rays,len,rings)=>{const paths=[];for(let k=0;k<rays;k++){let a=k/rays*6.283+r()*.5,x=cx,y=cy;const P=[[x,y]];const segs=4+Math.floor(r()*4);for(let q=0;q<segs;q++){a+=(r()-.5)*.6;const L=len*(.5+r()*.7)/segs;x+=Math.cos(a)*L;y+=Math.sin(a)*L;P.push([x,y]);}paths.push(P);}
+      for(let ring=1;ring<=rings;ring++){const P=[];for(let k=0;k<=14;k++){const a=k/14*6.283,rr=len*.13*ring*(1+(r()-.5)*.35);P.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]);}paths.push(P);}
+      for(const[w,c]of[[3.2,'rgba(30,40,45,.55)'],[1.4,'rgba(240,248,252,.95)']]){g.lineWidth=w;g.strokeStyle=c;g.lineJoin='round';for(const P of paths){g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const p of P)g.lineTo(p[0],p[1]);g.stroke();}}
+      const gr=g.createRadialGradient(cx,cy,0,cx,cy,len*.12);gr.addColorStop(0,'rgba(235,242,246,.85)');gr.addColorStop(1,'rgba(235,242,246,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,len*.12,0,6.283);g.fill();};
+    star(W*.52,H*.42,12,W*.75,2);if(stage>1){star(W*.3,H*.55,9,W*.55,1);star(W*.7,H*.3,8,W*.5,1);star(W*.5,H*.7,7,W*.6,1);}
+    const t=new THREE.CanvasTexture(cv);return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});};
+  return[null,mk(1),mk(2)];})();
+// dos láminas (una por cara) del tamaño exacto del vidrio: no depende de cómo venga mapeada la caja
+function crkLayer60(o,mat){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox,c=b.getCenter(new THREE.Vector3()),sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;
+  const thinX=sx<sz,w=thinX?sz:sx,t=(thinX?sx:sz)/2+.004,G=new THREE.Group();G.userData.isCrk=1;
+  for(const k of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,sy*.97),mat);m.userData.isCrk=1;m.renderOrder=3;m.position.copy(c);
+    if(thinX){m.position.x+=k*t;m.rotation.y=k*Math.PI/2;}else{m.position.z+=k*t;m.rotation.y=k>0?0:Math.PI;}G.add(m);}return G;}
+function crack60(d,stage){if((d.crk60||0)>=stage)return;let n=0;for(const p of d.panels||[])p.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.transparent&&!o.userData.isCrk&&o.geometry){
+    let G=o.userData.crk60;if(!G){G=crkLayer60(o,CRK60[stage]);o.add(G);o.userData.crk60=G;}else for(const m of G.children)m.material=CRK60[stage];n++;}});if(n){d.crk60=stage;D60.st.crack++;}}
+{const _dd=damageDoor;damageDoor=function(d,dmg,ux,uz,byPlayer){const r=_dd.apply(this,arguments);try{if(d&&!d.glass55&&!d.gone52&&(d.k56==='vidrio'||(d.c&&d.c.k60==='vidrio'))&&glassDmg60(d)>=.3){const st=glassDmg60(d)>=.65?2:1;if((d.crk60||0)<st&&hyp(P.x-d.cx,P.z-d.cz)<10)popText(st>1?'El vidrio ya está todo estrellado':'El vidrio de la puerta se estrelló');crack60(d,st);}}catch(e){err60(e);}return r;};}
+
+// entre tubos de celda o de reja solo entra el brazo (la regla de arriba): ni zarpazo completo, ni agarrón, ni mordida
+const bars60=z=>{const T=thru59(z.x,z.z,P.x,P.z,1.2);return!!(T&&T.k==='bars'&&T.c);};
+{const _zs=zStrike;zStrike=function(z,d,toP){try{if(z&&!z.w58&&!z.c59&&bars60(z)){z.atk='recover';z.atkT=0;z.atkCd=Math.max(z.atkCd||0,.8);D60.st.strikeBars++;return;}}catch(e){err60(e);}return _zs.apply(this,arguments);};}
+{const _sg=startGrab;startGrab=function(z){try{if(z&&!z.dead&&!z.w58&&bars60(z)){D60.st.grabBars++;return;}}catch(e){err60(e);}return _sg.apply(this,arguments);};}
+{const _lb=legBite;legBite=function(z){try{if(z&&!z.w58&&bars60(z))return;}catch(e){err60(e);}return _lb.apply(this,arguments);};}
+
+// ---------- 4) arranque: las cuadras ya armadas se vuelven a armar con todas las reglas ----------
+try{for(const d of doors)if(d&&d.c&&d.c.k60==null){D60.st.late++;see60(d,kind56(d));}}catch(e){err60(e);}
+try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D60.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err60(e);}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
