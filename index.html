@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.5</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.6</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -4041,9 +4041,9 @@ function furnishInst(ch,kind,x1,z1,x2,z2,f){const V=ch.V,sg=f==='S'?1:-1,fz=f===
     for(const s of[-6,-2,2,6])if(Math.abs(s)<(x2-x1)/2-6)desk(cx+s,Z(6.5));
     // celda con reja (la puerta de la reja está cerrada con llave)
     const cX=x1+5.2,ca=Z(6),cb=f==='S'?z2-.05:z1+.05,lo=Math.min(ca,cb),hi=Math.max(ca,cb),dz0=Math.min(Z(7),Z(8)),dz1=Math.max(Z(7),Z(8));
-    PTR=.4;for(let z=lo;z<hi;z+=.22){if(z>dz0-.05&&z<dz1+.05)continue;V.push(pt(G.cyl,0x5a5a5a,cX,1.25,z,.025,2.5,.025));}V.push(pt(G.box,0x5a5a5a,cX,2.5,(lo+hi)/2,.06,.06,hi-lo));PTR=.8;
-    ccol(cX-.06,lo,cX+.06,dz0,2.5,{sight:false});ccol(cX-.06,dz1,cX+.06,hi,2.5,{sight:false});
-    PTR=.5;for(let x=x1+.2;x<cX;x+=.22)V.push(pt(G.cyl,0x5a5a5a,x,1.25,lo,.025,2.5,.025));PTR=.8;ccol(x1,lo-.06,cX,lo+.06,2.5,{sight:false});
+    PTR=.4;for(let z=lo+.07;z<hi;z+=.14){if(z>dz0-.04&&z<dz1+.04)continue;V.push(pt(G.cyl,0x5a5a5a,cX,1.25,z,.016,2.5,.016));}for(const yy of[.875,1.915])for(const[s0,s1]of[[lo,dz0],[dz1,hi]])if(s1-s0>.05)V.push(pt(G.box,0x5a5a5a,cX,yy,(s0+s1)/2,.012,.05,s1-s0));V.push(pt(G.box,0x5a5a5a,cX,2.5,(lo+hi)/2,.06,.06,hi-lo));PTR=.8;
+    ccol(cX-.06,lo,cX+.06,dz0,2.5,{sight:false,bars56:{a:'z',p:cX,o:lo+.07,s:.14,r:.016}});ccol(cX-.06,dz1,cX+.06,hi,2.5,{sight:false,bars56:{a:'z',p:cX,o:lo+.07,s:.14,r:.016}});
+    PTR=.5;for(let x=x1+.2;x<cX;x+=.14)V.push(pt(G.cyl,0x5a5a5a,x,1.25,lo,.016,2.5,.016));for(const yy of[.875,1.915])V.push(pt(G.box,0x5a5a5a,(x1+cX)/2,yy,lo,cX-x1,.05,.012));PTR=.8;ccol(x1,lo-.06,cX,lo+.06,2.5,{sight:false,bars56:{a:'x',p:lo,o:x1+.2,s:.14,r:.016}});
     const cd=cityDoor(cX-.06,dz0,cX+.06,dz1,MM(0x5a5a5a,.5,.6),'reja de la celda',{locked:true,lockMsg:'La reja de la celda tiene candado.'});
     bx(0x3a3a3a,x1+1.2,.25,(lo+hi)/2,1.6,.5,.7,true);
     for(let k=0;k<6;k++){const x=x2-.6-k*.62;bx(0x5a6a7a,x,.95,f==='S'?z2-.35:z1+.35,.58,1.9,.5,true,true);}
@@ -4860,8 +4860,8 @@ function policiaBlock2(ch){const{x0,z0,x1,z1}=ch.r,V=ch.V,bx0=x0+2,bx1=x1-2,bz1=
   fbox(ch,0x2a2a2e,r[3]+1.4,.45,iz2-.45,2.4,.9,.6,true);fbox(ch,0x3a3a3a,r[3]+1.2,1.15,iz2-.45,1.4,.5,.4,false);ch.LAMPW.push(pt(G.box,0xffffff,r[3]+.9,1.22,iz2-.66,.3,.08,.01));
   addSpot('radio',r[3]+1.3,iz2-1.3,{r:1.2});poster(ch,(r[3]+r[4])/2+.4,1.75,zc+.08,2.2,1.3,0xd8d4c0,0,1);for(let k=0;k<6;k++)poster(ch,(r[3]+r[4])/2+.4+cr(-.9,.9),1.75+cr(-.5,.5),zc+.095,cr(.3,1),.03,cpick([0x3a5a8a,0xc83a2a,0x2a7a3a]),0,1);fbox(ch,0x8a8680,r[4]-.4,.45,zm,.6,.9,2.4,true);addSpot('cocineta',r[4]-1.2,zm,{r:1.2});lamp(ch,(r[3]+r[4])/2,zm);
   // separos: celdas con reja (adentro todavía hay)
-  const sx=r[4]+.2;for(let k=0;k*2.6+2.4<ix2-sx;k++){const a=sx+k*2.6,b=a+2.4;PTR=.4;for(let x=a+.1;x<b;x+=.22){if(x>a+.8&&x<a+1.7)continue;V.push(pt(G.cyl,0x5a5a5a,x,1.25,zm-.3,.025,2.5,.025));}PTR=.8;
-    ccol(a,zm-.36,a+.8,zm-.24,2.5,{sight:false});ccol(a+1.7,zm-.36,b,zm-.24,2.5,{sight:false});if(k>0||a>sx)pwall(ch,a,zm-.3,a,iz2,[],0x8a8e92);
+  const sx=r[4]+.2;for(let k=0;k*2.6+2.4<ix2-sx;k++){const a=sx+k*2.6,b=a+2.4;PTR=.4;for(let x=a+.1;x<b;x+=.14){if(x>a+.76&&x<a+1.74)continue;V.push(pt(G.cyl,0x5a5a5a,x,1.25,zm-.3,.016,2.5,.016));}for(const yy of[.875,1.915])for(const[s0,s1]of[[a,a+.8],[a+1.7,b]])V.push(pt(G.box,0x5a5a5a,(s0+s1)/2,yy,zm-.3,s1-s0,.05,.012));PTR=.8;
+    ccol(a,zm-.36,a+.8,zm-.24,2.5,{sight:false,bars56:{a:'x',p:zm-.3,o:a+.1,s:.14,r:.016}});ccol(a+1.7,zm-.36,b,zm-.24,2.5,{sight:false,bars56:{a:'x',p:zm-.3,o:a+.1,s:.14,r:.016}});if(k>0||a>sx)pwall(ch,a,zm-.3,a,iz2,[],0x8a8e92);
     cityDoor(a+.8,zm-.36,a+1.7,zm-.24,MM(0x5a5a5a,.5,.6),'reja del separo',{locked:true,lockMsg:'La reja tiene candado… y adentro hay uno que no deja de golpear.'});
     fbox(ch,0x3a3a3a,(a+b)/2,.25,iz2-.5,1.6,.5,.6,true);if(k<2)spawnIn('police',(a+b)/2,iz2-1.3);}
   lamp(ch,(sx+ix2)/2,zm,0xd0e0ff,1.1);
@@ -12718,6 +12718,7 @@ function shoot55(O,D,tmin,muzzle){const tmax=tmin+GUN55.range,ev=trace55(O,D,tmi
     if(e.ground){spark55(groundMat55(px,pz),px,py+.02,pz);hole55(px,py,pz,e.n,groundMat55(px,pz),D);end={t:e.t,what:'piso'};break;}
     const c=e.c,R=rule55(c);if(R.k==='skip')continue;
     const key=c.car||R.door||c;if(done.has(key))continue;done.add(key);
+    if(c.bars56&&typeof barsCol56==='function'){if(!barsCol56(c,O,D)){GUN55.st.pass++;via.push('entre los barrotes');continue;}spark55('fierro',px,py,pz);end={t:e.t,what:'barrote'};GUN55.st.stop++;break;}
     if(R.k==='car'){const car=c.car,Z=carPart55(car,px,py,pz);carAlarm(car,false);
       if(Z.z==='llanta'){if(!(((car.flat52||0)>>Z.i)&1)){flatCar52(car,Z.i);GUN55.st.tires++;}else{sfx('thud',.3);}end={t:e.t,what:'llanta'};break;}
       if(Z.z==='vidrio'){if((car.winB||0)<2){car.winB=(car.winB||0)+1;try{paneBreak44(car,px,pz);}catch(_){}carSave(car);}sfx('glass');burst(px,py,pz,12,0xc8dce6,2);GUN55.st.glass++;mul*=.85;via.push('vidrio del coche');continue;}
@@ -12725,6 +12726,10 @@ function shoot55(O,D,tmin,muzzle){const tmax=tmin+GUN55.range,ev=trace55(O,D,tmi
     if(R.k==='tank'){const t=tanks.find(q=>q.c===c);if(t){explodeTank(t);end={t:e.t,what:'tanque'};break;}R.k='stop';}
     if(R.door){const d=R.door;
       if(R.glassDoor){shatterDoor55(d,D.x,D.z);mul*=R.mul;via.push('puerta de vidrio');continue;}
+      const S6=typeof shotDoor56==='function'?shotDoor56(d,px,py,pz,D):null;
+      if(S6){d.shake=Math.max(d.shake||0,.2);if(S6.k==='gap'){via.push(S6.via);continue;}
+        if(S6.k==='pass'){spark55(R.mat,px,py,pz);mul*=S6.mul;via.push(S6.via);GUN55.st.pass++;continue;}
+        spark55(S6.mat||'fierro',px,py,pz);end={t:e.t,what:S6.what};GUN55.st.stop++;break;}
       d.shake=Math.max(d.shake||0,.2);
       if(R.k==='pass'){if(!R.bars){doorHole55(d,px,py,pz,R.mat);if(typeof damageDoor==='function'&&!d.gone52)damageDoor(d,3,D.x,D.z,true);}spark55(R.mat,px,py,pz);mul*=R.mul;via.push(R.bars?'reja':'puerta de '+R.mat);GUN55.st.pass++;continue;}
       spark55(R.mat,px,py,pz);if(!R.bars)doorHole55(d,px,py,pz,'lamina');end={t:e.t,what:R.bars?'barrote':'puerta de '+R.mat};break;}
@@ -12771,6 +12776,420 @@ function clear55(z){const e=_o55.set(P.x,P.y+1.5,P.z),t=_p55.set(z.x,zY(z)+1.2,z
 {const _at=aimTarget;aimTarget=function(dirYaw,maxD,cone){const r=_at.apply(this,arguments);if(r||maxD<12||!P.hasPistol||!elev55())return r;let best=null,bs=1e9;
   for(const z of zombies){if(z.dead||z.fall>0)continue;const dx=z.x-P.x,dz=z.z-P.z,d=hyp(dx,dz);if(d>maxD)continue;const ad=Math.abs(angDiff(Math.atan2(dx,dz),dirYaw));if(ad>cone)continue;
     if(!clear55(z))continue;const sc=d+ad*1.5;if(sc<bs){bs=sc;best=z;}}return best;};}
+
+
+// =====================================================================
+//  v5.6 · ESTRUCTURAS (1): una sola regla para TODAS las puertas del mapa
+//  · Toda puerta se arma por piezas según su tipo (lo decide el nombre del lugar y el material, igual en todo el mapa).
+//    Investigado (puertas reales): en la de madera maciza lo primero que falla es el MARCO, que se raja junto al cerradero;
+//    la de tambor (hueca, interiores) la atraviesa la patada antes de que ceda la chapa; la lámina (cal. 22–26) se abolla y
+//    la bala la pasa fácil; la de acero (cal. 16–18 con marco de acero anclado) aguanta patadas, hace falta palanca; el
+//    cristal templado es 4–5 veces más fuerte que el común, pide golpe contundente y al romperse se hace granizo completo.
+//      tambor  → hoja lisa de triplay sobre bastidor hueco: la patada la atraviesa (queda el hueco con el cartón de adentro)
+//      madera  → maciza de tableros: bastidor y tableros; a golpes se raja el marco en la chapa y se cae el cerradero
+//      lámina  → lámina sobre tubular, tableros realzados: se abolla donde pegas, la bala la atraviesa casi entera
+//      metal   → acero (bodegas, servicio, emergencia): casi no se abolla, la patada no la abre; barra antipánico en salidas
+//      reja    → herrería de tubo redondo de verdad, caja de chapa y candado: se ve y se dispara entre los tubos
+//      vidrio  → templado con cancelería de aluminio y jaladera: a patadas no; con algo pesado o un balazo se hace granizo
+//      blindada→ lugares seguros: no cede
+//  · El golpe cae en un punto de la hoja:
+//      junto a la chapa la revienta antes (×1.5); en medio, ×0.9; del lado de las bisagras casi no le hace (×0.55)
+//      en madera, el tablero donde pega se estrella y luego se rompe: queda el hueco, salen astillas con física
+//      en lámina se abolla donde pegas; en reja las patadas no hacen nada (es fierro): hace falta herramienta
+//  · La chapa: rota (a golpes, forzada o de un balazo) se le cae la manija o el candado y ya no traba.
+//  · Con la chapa rota, más golpes aflojan las bisagras (la hoja se cuelga) y al final la puerta se cae:
+//      entera si la hoja está sana; en pedazos si ya tiene muchos huecos.
+//  · Forzar la chapa depende de la herramienta (barreta, halligan, hacha, marro, pico, stilson, desarmador, cuchillo,
+//      varilla, tubo, pala): cada una con su tiempo y su ruido. Hueco junto a la chapa = metes la mano y abres.
+//  · La bala: en madera pasa y daña el tablero; por un hueco pasa limpia; si pega en la chapa o el candado los daña;
+//      en las rejas (puertas y celdas) sólo se detiene si pega en un tubo de verdad.
+//  · Todo esto se guarda con la cuadra (al volver la puerta sigue como la dejaste).
+// =====================================================================
+const D56={st:{built:0,tab:0,lock:0,fall:0,split:0,force:0,reach:0,dents:0,shotLock:0,gap:0,bar:0,crk:0},last:null};
+const _v56=new THREE.Vector3(),_w56=new THREE.Vector3(),_q56=new THREE.Quaternion(),_e56=new THREE.Euler(),_s56=new THREE.Vector3(1,1,1);
+// características por tipo: tablero/zona (aguante), multiplicadores del golpe según dónde pega (chapa, centro, bisagras),
+// zombis, bala (fuerza que le queda al pasar), chapa (aguante a balazos) y abolladura
+const K56={tambor:{tab:9,ch:1.3,ce:.6,bi:.4,zb:1.3,shot:.9,lock:30,mat:'madera',hi:.6},madera:{hi:.5,tab:30,ch:1.5,ce:.8,bi:.55,zb:1,shot:.6,lock:40,mat:'madera'},
+  lamina:{ch:1.4,ce:.6,bi:.5,zb:.8,shot:.8,lock:45,dent:1,mat:'lamina',hi:.4},metal:{ch:.2,ce:.1,bi:.08,zb:.2,shot:.45,lock:75,dent:.3,mat:'acero',hi:.085},
+  reja:{ch:.15,ce:.15,bi:.15,zb:.15,lock:46,mat:'fierro',hi:.07},blindada:{ch:0,ce:0,bi:0,zb:0,lock:1e9,mat:'acero'}};
+const TABHP56=24,LOCKHP56={tambor:30,madera:40,lamina:45,metal:75,reja:46,blindada:1e9};
+const HWM56={madera:MM(0xb08a3a,.35,.85),tambor:MM(0xa8a8a0,.35,.8),lamina:MM(0xa0a6ac,.4,.8),metal:MM(0xa8aeb4,.4,.5),blindada:MM(0x8a9096,.45,.5),reja:MM(0xb89a48,.4,.8)};
+const TAMB56=[MM(0xc8a070,.6,0),MM(0xe6e2d8,.7,0),MM(0x8a5a36,.55,0),MM(0xb08860,.6,0)],METC56=[MM(0x7a8088,.5,.55),MM(0x3e5a4a,.5,.5),MM(0x5a4030,.5,.5),MM(0xc8c0a8,.5,.45),MM(0x4a5a70,.5,.5)],
+  LAMC56=[MM(0x2a2a2a,.5,.45),MM(0x4a3020,.55,.35),MM(0xd8d8d0,.5,.35),MM(0x2f5a3a,.5,.4),MM(0x6a2030,.5,.4),MM(0x6a6f74,.45,.5)],REJM56=MM(0x5a5a5a,.45,.25);
+const VENTM56=new THREE.MeshStandardMaterial({color:0xdfe8e6,roughness:.25,metalness:0,transparent:true,opacity:.6});
+const ALU56=MM(0x9aa0a4,.35,.7);
+
+// ---------- tipo de puerta: misma regla en todo el mapa ----------
+const RX56={reja:/reja|celda|separo/i,metal:/emergencia|servidor|sistemas|m[aá]quinas|armer[ií]a|bodega|almac[eé]n|taller|cochera|el[eé]ctric|obrador|limpieza|escalera|azotea|laboratorio|radio|torre|lateral|acero|fierro|metal/i,
+  lamina:/patio|zagu[aá]n|port[oó]n|l[aá]mina|corral|herrer/i,madera:/calle|entrada|principal|atr[aá]s|estaci[oó]n|comandancia|gerencia|comandante|direcci[oó]n|biblioteca|oficina|casa|local/i};
+function kindName56(mat,name,dbl){const mt=mat&&mat.isMaterial?mat:null;if(mt&&mt.transparent&&mt.opacity<.8)return'vidrio';const n=name||'';
+  if(RX56.reja.test(n))return'reja';if(RX56.metal.test(n))return'metal';if(RX56.lamina.test(n))return'lamina';if(mt&&mt.metalness>.3)return dbl?'lamina':'metal';
+  if(RX56.madera.test(n))return'madera';return'tambor';}
+function kind56(d){if(d.k56)return d.k56;const m=d.panels[0]&&d.panels[0].g.children[0],mt=m&&m.material;let k=kindName56(mt,d.name,d.double);
+  if(d.safe&&k!=='vidrio')k='blindada';return d.k56=k;}
+function kindPre56(mat,name){return kindName56(mat,name,false);}
+// material de la hoja según su tipo (para que se vea lo que es)
+function mat56(d,k,m0){const h=h41(d.cx,d.cz,562),mt=m0&&m0.material,pk=L=>L[Math.floor(h*L.length)%L.length];
+  if(k==='madera')return mt&&!mt.transparent&&mt.metalness<.3?mt:matDarkWood;if(k==='tambor')return pk(TAMB56);if(k==='metal')return pk(METC56);
+  if(k==='lamina')return!d.city&&mt&&mt.metalness>.3?mt:pk(LAMC56);if(k==='reja')return REJM56;return mt||MM(0x5a6068,.45,.7);}
+
+// ---------- geometría: piezas en el marco local de la hoja (u = a lo ancho desde la bisagra, y = altura, z = grosor) ----------
+function merge56(L){let n=0;const A=[];for(const p of L){let g=p.g.index?p.g.toNonIndexed():p.g.clone();if(p.m)g.applyMatrix4(p.m);A.push(g);n+=g.attributes.position.count;p.g.dispose();}
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
+  for(const g of A){const a=g.attributes;pos.set(a.position.array,o*3);if(a.normal)nor.set(a.normal.array,o*3);if(a.uv)uv.set(a.uv.array,o*2);o+=a.position.count;g.dispose();}
+  const R=new THREE.BufferGeometry();R.setAttribute('position',new THREE.BufferAttribute(pos,3));R.setAttribute('normal',new THREE.BufferAttribute(nor,3));R.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  R.computeBoundingBox();R.computeBoundingSphere();return R;}
+function mtx56(x,y,z,rx,ry,rz){return new THREE.Matrix4().compose(_v56.set(x,y,z),_q56.setFromEuler(_e56.set(rx||0,ry||0,rz||0)),_s56.set(1,1,1));}
+function bx56(L,u0,u1,y0,y1,t,z,rz){if(u1-u0<.004||y1-y0<.004)return;L.push({g:boxGeo(u1-u0,y1-y0,t),m:mtx56((u0+u1)/2,(y0+y1)/2,z||0,0,0,rz)});}
+function cy56(L,u,y,z,r,h,ax,seg){L.push({g:new THREE.CylinderGeometry(r,r,h,seg||8),m:mtx56(u,y,z,ax==='z'?Math.PI/2:0,0,ax==='x'?Math.PI/2:0)});}
+function sp56(L,u,y,z,r){L.push({g:new THREE.SphereGeometry(r,8,6),m:mtx56(u,y,z)});}
+function rr56(a,b,c){const x=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453;return x-Math.floor(x);}
+
+// medidas de cada hoja (se calculan una vez)
+function layout56(k,w,H){const Y={w,H,k};
+  if(k==='madera'){Y.T=.042;Y.nc=w>=.7?2:1;Y.rows=[[.2,.82],[1.02,1.55],[1.67,2.03]];
+    Y.cols=Y.nc===2?[[.1,w/2-.04],[w/2+.04,w-.1]]:[[.1,w-.1]];Y.tabs=[];for(const r of Y.rows)for(const c of Y.cols)Y.tabs.push({u0:c[0],u1:c[1],y0:r[0],y1:r[1]});
+    Y.lockU=w-.065;Y.lockY=.95;}
+  else if(k==='tambor'){Y.T=.036;Y.nc=w>=.7?2:1;Y.rows=[[.08,.6],[.6,1.1],[1.1,1.6],[1.6,H-.06]];Y.cols=Y.nc===2?[[.05,w/2],[w/2,w-.05]]:[[.05,w-.05]];
+    Y.tabs=[];for(const r of Y.rows)for(const c of Y.cols)Y.tabs.push({u0:c[0],u1:c[1],y0:r[0],y1:r[1]});Y.lockU=w-.065;Y.lockY=.95;}
+  else if(k==='lamina'||k==='blindada'||k==='metal'){Y.T=k==='blindada'?.05:k==='metal'?.045:.036;Y.lockU=w-.065;Y.lockY=1.0;}
+  else if(k==='reja'){Y.T=.04;Y.lockU=w-.075;Y.lockY=1.02;}
+  return Y;}
+function tabAt56(Y,u,y){if(!Y.tabs)return-1;for(let i=0;i<Y.tabs.length;i++){const t=Y.tabs[i];if(u>=t.u0&&u<=t.u1&&y>=t.y0&&y<=t.y1)return i;}return-1;}
+function tabNear56(Y,u,y,r){if(!Y.tabs)return-1;let b=-1,bd=r;for(let i=0;i<Y.tabs.length;i++){const t=Y.tabs[i],du=Math.max(t.u0-u,0,u-t.u1),dy=Math.max(t.y0-y,0,y-t.y1),dd=Math.hypot(du,dy);if(dd<bd){bd=dd;b=i;}}return b;}
+
+// astillas en la orilla de un hueco (sobresalen hacia adentro)
+function splint56(L,t,T,seed){const per=[[t.u0,t.y0,t.u1,t.y0,0,1],[t.u0,t.y1,t.u1,t.y1,0,-1],[t.u0,t.y0,t.u0,t.y1,1,0],[t.u1,t.y0,t.u1,t.y1,-1,0]];
+  per.forEach((e,j)=>{const n=2+Math.floor(rr56(seed,j,1)*3);for(let q=0;q<n;q++){const f=(q+.5+rr56(seed,j,q)*.5-.25)/n,x=e[0]+(e[2]-e[0])*f,y=e[1]+(e[3]-e[1])*f,len=.03+rr56(seed,q,j)*.07,
+      ang=(rr56(q,seed,j)-.5)*.7,vx=e[4],vy=e[5];L.push({g:boxGeo(vx?len:.016,vy?len:.016,T*(.35+rr56(j,q,seed)*.4)),m:mtx56(x+vx*len/2,y+vy*len/2,(rr56(seed+q,j,2)-.5)*T*.4,0,0,ang)});}});}
+
+function leafGeo56(d,pi){const S=d.s56,Y=S.Y[pi],Lp=S.P[pi],k=S.k,L=[],w=Y.w,H=Y.H,T=Y.T;
+  if(k==='madera'){
+    bx56(L,0,.1,0,H,T);bx56(L,w-.1,w,0,H,T);
+    for(const[a,b]of[[0,.2],[.82,1.02],[1.55,1.67],[2.03,H]])bx56(L,.1,w-.1,a,b,T);
+    if(Y.nc===2)for(const r of Y.rows)bx56(L,w/2-.04,w/2+.04,r[0],r[1],T);
+    Y.tabs.forEach((t,i)=>{if((Lp.tg>>i)&1){splint56(L,t,T,i*7+pi*13+1);return;}
+      bx56(L,t.u0,t.u1,t.y0,t.y1,T*.45);bx56(L,t.u0+.045,t.u1-.045,t.y0+.045,t.y1-.045,T*.72);});
+    if(S.lg&&pi===S.lockPi){for(let q=0;q<7;q++){const a=rr56(q,3,pi)*Math.PI*2,r=.035+rr56(q,5,pi)*.04;
+      L.push({g:boxGeo(.012,.035+rr56(q,7,pi)*.05,T*1.05),m:mtx56(Y.lockU+Math.cos(a)*r,Y.lockY+Math.sin(a)*r,0,0,0,a+Math.PI/2)});}}}
+  else if(k==='tambor'){
+    bx56(L,0,.05,0,H,T);bx56(L,w-.05,w,0,H,T);bx56(L,.05,w-.05,0,.08,T);bx56(L,.05,w-.05,H-.06,H,T);
+    Y.tabs.forEach((t,i)=>{if((Lp.tg>>i)&1){splint56(L,t,T*.25,i*5+pi*11+2);for(const s of[-1,1])splint56(L,t,.004,i*9+s+pi*7);return;}bx56(L,t.u0,t.u1,t.y0,t.y1,T);});
+    if(S.lg&&pi===S.lockPi)for(let q=0;q<6;q++){const a=rr56(q,4,pi)*Math.PI*2,r=.03+rr56(q,6,pi)*.04;L.push({g:boxGeo(.01,.03+rr56(q,8,pi)*.04,T*1.05),m:mtx56(Y.lockU+Math.cos(a)*r,Y.lockY+Math.sin(a)*r,0,0,0,a)});}}
+  else if(k==='metal'){
+    const fr=.045,sw=w-2*fr,sh=H-2*fr,dn=Lp.dents.length>0,g=new THREE.BoxGeometry(sw,sh,T*.9,dn?Math.max(2,Math.round(sw/.09)):1,dn?Math.max(2,Math.round(sh/.09)):1,1);g.translate(w/2,H/2,0);
+    if(Lp.dents.length){const a=g.attributes.position.array;for(let i=0;i<a.length;i+=3){let dz=0;for(const D of Lp.dents){const dd=Math.hypot(a[i]-D[0],a[i+1]-D[1]),r=.18;if(dd<r){const f=1-dd/r;dz+=D[2]*D[3]*f*f;}}a[i+2]+=Math.max(-.025,Math.min(.025,dz));}g.computeVertexNormals();}
+    L.push({g,m:null});bx56(L,0,fr,0,H,T);bx56(L,w-fr,w,0,H,T);bx56(L,fr,w-fr,0,fr,T);bx56(L,fr,w-fr,H-fr,H,T);}
+  else if(k==='lamina'||k==='blindada'){
+    const fr=.035,sw=w-2*fr,sh=H-2*fr,dn=Lp.dents.length>0,nx=dn?Math.max(2,Math.round(sw/.08)):1,ny=dn?Math.max(2,Math.round(sh/.08)):1;
+    const yv=S.vent?H-.5:H-fr,sh2=yv-fr,g=new THREE.BoxGeometry(sw,sh2,.012,nx,dn?Math.max(2,Math.round(sh2/.08)):1,1);g.translate(w/2,fr+sh2/2,0);
+    if(Lp.dents.length){const p=g.attributes.position,a=p.array;for(let i=0;i<a.length;i+=3){let dz=0;for(const D of Lp.dents){const dd=Math.hypot(a[i]-D[0],a[i+1]-D[1]),r=.24;if(dd<r){const f=1-dd/r;dz+=D[2]*D[3]*f*f;}}a[i+2]+=Math.max(-.07,Math.min(.07,dz));}g.computeVertexNormals();}
+    L.push({g,m:null});
+    bx56(L,0,fr,0,H,T);bx56(L,w-fr,w,0,H,T);bx56(L,fr,w-fr,0,fr*2.6,T);bx56(L,fr,w-fr,H-fr,H,T);bx56(L,fr,w-fr,Y.lockY-.05,Y.lockY+.05,T*.8);
+    if(S.vent){bx56(L,fr,w-fr,yv,yv+.035,T);const n=Math.max(3,Math.round((w-2*fr)/.1));for(let q=1;q<n;q++){const u=fr+(w-2*fr)*q/n;bx56(L,u-.006,u+.006,yv+.035,H-fr,.012);}}
+    // tableros realzados (cuatro tiras por cara)
+    for(const s of[-1,1])for(const[y0,y1]of[[.2,Y.lockY-.16],[Y.lockY+.16,S.vent?yv-.08:H-.18]]){const z=s*(.006+.004);bx56(L,.12,w-.12,y0,y0+.02,.008,z);bx56(L,.12,w-.12,y1-.02,y1,.008,z);bx56(L,.12,.14,y0,y1,.008,z);bx56(L,w-.14,w-.12,y0,y1,.008,z);}
+    if(k==='blindada')for(const s of[-1,1])for(let q=0;q<6;q++){sp56(L,.06,.2+q*.38,s*T/2,.009);sp56(L,w-.06,.2+q*.38,s*T/2,.009);}}
+  else if(k==='reja'){
+    const t=.04;bx56(L,0,t,0,H,t);bx56(L,w-t,w,0,H,t);bx56(L,t,w-t,0,.05,t);bx56(L,t,w-t,H-.05,H,t);bx56(L,t,w-t,Y.lockY-.16,Y.lockY-.13,.03);bx56(L,t,w-t,1.9,1.93,.03);
+    Y.barsU=[];const n=Math.max(1,Math.round((w-2*t)/Y.bs));for(let q=0;q<n;q++){const u=t+(w-2*t)*(q+.5)/n;Y.barsU.push(u);cy56(L,u,H/2,0,Y.br,H-.1);}
+    bx56(L,w-.13,w-.03,Y.lockY-.1,Y.lockY+.1,.07);}
+  return merge56(L);}
+
+// herrajes: bisagras y chapa (manija, perilla, cilindro, placa de empuje o candado)
+function hwGeo56(d,pi){const S=d.s56,Y=S.Y[pi],k=S.k,L=[],w=Y.w,T=Y.T,big=k!=='madera'&&k!=='tambor';
+  for(const y of[.25,1.08,Y.H-.25])cy56(L,-.006,y,0,big?.014:.011,big?.12:.095);
+  if(pi===S.lockPi&&!S.lg){const lu=Y.lockU,ly=Y.lockY;
+    if(k==='reja'){bx56(L,w-.02,w+.035,ly-.02,ly+.02,.006,T/2+.012);bx56(L,w+.01,w+.06,ly-.075,ly-.02,.024,T/2+.03);
+      L.push({g:new THREE.TorusGeometry(.017,.0045,6,10,Math.PI),m:mtx56(w+.035,ly-.02,T/2+.03)});}
+    else{const lever=S.lever;
+      for(const s of[-1,1]){const z=s*(T/2+.002);bx56(L,lu-.022,lu+.022,ly-.09,ly+.09,.004,z);
+        cy56(L,lu,ly+.02,s*(T/2+.02),.011,.04,'z');
+        if(lever)bx56(L,lu-.12,lu,ly+.01,ly+.032,.02,s*(T/2+.04));else sp56(L,lu,ly+.02,s*(T/2+.045),.028);
+        if(S.bolt)cy56(L,lu,ly+.17,s*(T/2+.006),.015,.012,'z');}
+      if(S.panic)cy56(L,w/2,ly,-(T/2+.06),.018,w-.2,'x'),bx56(L,.1,.16,ly-.04,ly+.04,.07,-(T/2+.03)),bx56(L,w-.16,w-.1,ly-.04,ly+.04,.07,-(T/2+.03));}}
+  if(d.double&&!(S.lg&&pi===S.lockPi))for(const s of[-1,1])bx56(L,w-.16,w-.06,1.05,1.35,.003,s*(T/2+.002));
+  if(k==='metal'||k==='blindada'){for(const s of[-1,1])bx56(L,.04,w-.04,.04,.27,.0025,s*(T/2+.0015));
+    if(S.closer){const z=-(T/2+.03),Hh=Y.H;bx56(L,.06,.34,Hh-.13,Hh-.05,.055,z);bx56(L,.3,.32,Hh-.07,Hh-.02,.03,z-.01);bx56(L,.1,.31,Hh-.025,Hh-.005,.018,z-.03);}}
+  return L.length?merge56(L):null;}
+
+// grietas (textura hecha a mano: líneas de astilla)
+let CRKM56=null;
+function crkMat56(){if(CRKM56)return CRKM56;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.clearRect(0,0,128,128);
+  g.lineCap='round';for(let q=0;q<9;q++){let x=64,y=64,a=q/9*Math.PI*2+Math.random()*.5;g.beginPath();g.moveTo(x,y);const n=4+Math.floor(Math.random()*4);
+    for(let j=0;j<n;j++){a+=Math.random()*.8-.4;const l=6+Math.random()*9;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);}g.strokeStyle='rgba(210,170,120,.9)';g.lineWidth=2.2;g.stroke();g.strokeStyle='rgba(20,12,6,.95)';g.lineWidth=1;g.stroke();}
+  const t=new THREE.CanvasTexture(c);CRKM56=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,side:THREE.DoubleSide});return CRKM56;}
+const CRKG56=new THREE.PlaneGeometry(1,1);
+function crk56(d,pi,key,u,y,sx,sy){const lf=d.panels[pi]&&d.panels[pi].g.children[0];if(!lf||!lf.userData.l56)return;if(lf.children.some(o=>o.userData.crk56===key))return;
+  const T=d.s56.Y[pi].T;for(const s of[-1,1]){const m=new THREE.Mesh(CRKG56,crkMat56());m.position.set(u,y,s*(T*.4+.003));m.scale.set(sx,sy,1);m.userData.crk56=key;m.userData.noShadow=true;lf.add(m);}D56.st.crk++;}
+function crkDel56(d,pi,key){const lf=d.panels[pi]&&d.panels[pi].g.children[0];if(!lf)return;for(const o of lf.children.slice())if(o.userData.crk56===key)lf.remove(o);}
+
+// ---------- desgaste (regla para todas las puertas): mugre abajo y donde se agarra, marcas de zapato, óxido en lámina y metal ----------
+// una textura por tipo (franja de abajo | mancha de la chapa | escurrimiento de las bisagras); las de afuera más gastadas que las de adentro
+const WEART56={},WEARM56={};
+function wearTex56(k){if(WEART56[k])return WEART56[k];const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a),rust=k==='lamina'||k==='metal';
+  const base={madera:'35,25,15',tambor:'60,55,50',lamina:'70,45,25',metal:'60,50,40'}[k],a0={madera:.5,tambor:.32,lamina:.55,metal:.45}[k];
+  let lg=g.createLinearGradient(0,128,0,0);lg.addColorStop(0,'rgba('+base+','+a0+')');lg.addColorStop(.45,'rgba('+base+','+(a0*.4)+')');lg.addColorStop(1,'rgba('+base+',0)');g.fillStyle=lg;g.fillRect(0,0,256,128);
+  const blot=(x,y,r,col)=>{const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,col);rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(x-r,y-r,2*r,2*r);};
+  if(rust){const n=k==='lamina'?46:22;for(let q=0;q<n;q++)blot(R(0,256),R(96,128),R(3,15),'rgba(140,70,30,'+R(.5,.9).toFixed(2)+')');
+    for(let q=0;q<(k==='lamina'?16:8);q++){let x=R(0,256),y=128;g.beginPath();g.moveTo(x,y);const l=R(12,80);for(let j=0;j<6;j++){y-=l/6;x+=R(-1.5,1.5);g.lineTo(x,y);}g.strokeStyle='rgba(120,60,25,'+R(.35,.7).toFixed(2)+')';g.lineWidth=R(1,3);g.stroke();}
+    for(let q=0;q<28;q++){g.fillStyle='rgba(95,90,85,'+R(.3,.65).toFixed(2)+')';g.fillRect(R(0,256),R(20,128),R(2,7),R(1,4));}}
+  else{for(let q=0;q<24;q++){const x=R(0,256),y=R(55,126),a=R(-.5,.5),l=R(6,26);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5,y-R(1,4),x+Math.cos(a)*l,y+Math.sin(a)*l);g.strokeStyle='rgba(20,18,16,'+R(.3,.6).toFixed(2)+')';g.lineWidth=R(1,3.2);g.stroke();}
+    if(k==='madera'){g.fillStyle='rgba(150,120,80,.28)';g.fillRect(0,118,256,10);for(let q=0;q<30;q++){g.fillStyle='rgba(160,130,90,'+R(.15,.35).toFixed(2)+')';g.fillRect(R(0,256),R(100,128),R(1,3),R(4,20));}}}
+  blot(64,192,60,'rgba(30,22,15,'+(rust?.45:.5)+')');if(rust)for(let q=0;q<6;q++)blot(64+R(-40,40),192+R(-50,50),R(4,10),'rgba(130,65,28,.55)');
+  for(let q=0;q<14;q++){const x=64+R(-14,14),y=192+R(-20,20),a=R(0,6.3),l=R(3,10);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.strokeStyle=rust?'rgba(200,200,195,.55)':'rgba(215,180,130,.5)';g.lineWidth=1;g.stroke();}
+  if(rust){for(let q=0;q<5;q++){let x=192+R(-25,25),y=128;const l=R(30,110),w=R(2,6),lg2=g.createLinearGradient(0,128,0,128+l);lg2.addColorStop(0,'rgba(130,65,28,.75)');lg2.addColorStop(1,'rgba(130,65,28,0)');g.fillStyle=lg2;g.fillRect(x-w/2,128,w,l);}
+    blot(192,134,18,'rgba(110,55,22,.7)');}
+  else blot(192,150,30,'rgba(40,30,20,.25)');
+  const t=new THREE.CanvasTexture(c);WEART56[k]=t;return t;}
+function wearMat56(k,lv){const key=k+lv;if(WEARM56[key])return WEARM56[key];
+  return WEARM56[key]=new THREE.MeshStandardMaterial({map:wearTex56(k),transparent:true,opacity:lv?1:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,roughness:.95,metalness:0});}
+function wear56(d,pi){const S=d.s56,Y=S&&S.Y[pi],k0=S&&S.k;if(!Y||!/^(madera|tambor|lamina|metal|blindada)$/.test(k0))return;const k=k0==='blindada'?'metal':k0;
+  const lf=d.panels[pi]&&d.panels[pi].g.children[0];if(!lf||!lf.userData.l56)return;
+  for(const o of lf.children.slice())if(o.userData.wr56){lf.remove(o);o.geometry.dispose();}
+  const T=Y.T,w=Y.w,H=Y.H,P=[],N=[],U=[],Lp=S.P[pi];
+  const q=(u0,u1,y0,y1,z,a0,a1,b0,b1)=>{for(const s of[-1,1]){const zz=s*z,A=[u0,y0,a0,b0],B=[u1,y0,a1,b0],C=[u1,y1,a1,b1],D=[u0,y1,a0,b1],tr=s>0?[A,B,C,A,C,D]:[A,C,B,A,D,C];
+      for(const v of tr){P.push(v[0],v[1],zz);N.push(0,0,s);U.push(v[2],v[3]);}}};
+  const gone=(u,y)=>{if(!Y.tabs)return false;const ti=tabAt56(Y,u,y);return ti>=0&&((Lp.tg>>ti)&1);};
+  const zt=T/2+.002;
+  // franja de abajo
+  if(k==='lamina'){const fb=.035*2.6;q(0,w,0,fb,zt,0,1,.5,.5+.5*fb/.34);q(0,w,fb,.34,.0075,0,1,.5+.5*fb/.34,1);}
+  else{const hb=k==='madera'?.2:k==='metal'?.34:(Y.tabs&&Y.tabs.slice(0,Y.nc).some((t,i)=>(Lp.tg>>i)&1)?.08:.3);q(0,w,0,hb,zt,0,1,.5,1);}
+  // donde se agarra: la chapa (o la placa de empuje en las dobles)
+  const lu=S.lockPi===pi?Y.lockU:d.double?w-.11:-1,ly=S.lockPi===pi?Y.lockY:1.2;
+  if(lu>0&&!(S.lg&&pi===S.lockPi)&&!gone(lu,ly)&&!gone(lu-.1,ly)){const zl=k==='lamina'?T*.4+.002:zt;q(Math.max(0,lu-.14),Math.min(w,lu+.12),ly-.2,ly+.2,zl,0,.5,0,.5);}
+  // escurrimientos de óxido bajo las bisagras (o mugre en las de madera)
+  for(const yh of[.25,1.08,H-.25])q(0,.13,yh-.24,yh+.02,k==='lamina'?.0075:zt,.5,1,0,.5);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+  const out=/calle|patio|zagu|port[oó]n|atr[aá]s|entrada|cochera|lateral|emergencia|corral|bodega|taller|casa|local|principal/i.test(d.name||'');
+  const m=new THREE.Mesh(geo,wearMat56(k,out&&h41(d.cx,d.cz,566)>.2?1:0));m.userData.wr56=1;m.userData.noShadow=true;m.renderOrder=-1;lf.add(m);D56.st.wear=(D56.st.wear||0)+1;}
+
+// ---------- armar una puerta (la primera vez que se actualiza; para entonces ya se sabe si es lugar seguro o si está cerrada) ----------
+function build56(d){d.b56=1;const k=kind56(d);if(!d.panels.length)return;
+  if(k==='vidrio'){glass56(d);return;}
+  const S=d.s56||(d.s56={P:[],lk:0,lg:false});S.k=k;S.Y=[];S.lockPi=d.double?-1:0;
+  const hsh=h41(d.cx,d.cz,561);S.panic=k==='metal'&&/emergencia|salida/i.test(d.name||'');S.lever=k!=='madera'&&k!=='tambor'||d.locked||hsh<.55||/calle|entrada|principal|atr[aá]s|estaci|comandancia/i.test(d.name||'');S.bolt=d.locked||hsh<.35;
+  S.vent=k==='lamina'&&!d.double&&!!d.city&&h41(d.cx,d.cz,564)<.55;S.closer=k==='metal'&&(!!d.city||h41(d.cx,d.cz,565)<.5);
+  d.panels.forEach((p,pi)=>{const m0=p.g.children[0];if(!m0||!m0.geometry||!m0.geometry.parameters)return;const pr=m0.geometry.parameters;
+    const w=d.alongZ?pr.depth:pr.width,H=pr.height,sg=Math.sign(d.alongZ?m0.position.z:m0.position.x)||1,Y=layout56(k,w,H);Y.sg=sg;
+    if(k==='reja'){const R=d.rb56||{};Y.br=R.r||.0095;Y.bs=R.s||.12;}
+    S.Y[pi]=Y;S.P[pi]=S.P[pi]||{tg:0,td:{},dents:[]};
+    const lf=new THREE.Mesh(leafGeo56(d,pi),mat56(d,k,m0));lf.castShadow=lf.receiveShadow=true;lf.userData.l56=1;if(d.alongZ)lf.rotation.y=-Math.PI/2;lf.scale.x=sg;
+    p.g.remove(m0);m0.geometry.dispose();p.g.add(lf);p.g.children.splice(p.g.children.indexOf(lf),1);p.g.children.unshift(lf);
+    const hg=hwGeo56(d,pi);if(hg){const hw=new THREE.Mesh(hg,HWM56[k]);hw.castShadow=true;hw.userData.hw56=1;lf.add(hw);}
+    if(S.vent&&Y.H>1.9){const fr=.035,yv=Y.H-.5,gh=Y.H-fr-yv-.035,vg=new THREE.Mesh(new THREE.BoxGeometry(Y.w-2*fr,gh,.004),VENTM56);vg.position.set(Y.w/2,yv+.035+gh/2,0);vg.userData.vg56=1;vg.userData.noShadow=true;lf.add(vg);}
+    try{wear56(d,pi);}catch(e){D56.err=String(e);}
+    // ventanilla redonda (puertas dobles): pegada a la cara de la hoja nueva, por los dos lados
+    for(const o of p.g.children)if(o!==lf&&o.isMesh&&o.geometry&&o.geometry.type==='CircleGeometry'&&!o.userData.h55){if(d.alongZ)o.position.x=-(Y.T/2+.003);else o.position.z=-(Y.T/2+.003);
+      const o2=o.clone();if(d.alongZ){o2.position.x=Y.T/2+.003;o2.rotation.y=Math.PI/2;}else{o2.position.z=Y.T/2+.003;o2.rotation.y=0;}p.g.add(o2);break;}
+    const Lp=S.P[pi];for(const ti in Lp.td){const t=Y.tabs&&Y.tabs[ti];if(t&&!((Lp.tg>>ti)&1)&&Lp.td[ti]>=((K56[k]&&K56[k].tab)||TABHP56)*.4)crk56(d,pi,'t'+ti,(t.u0+t.u1)/2,(t.y0+t.y1)/2,t.u1-t.u0,t.y1-t.y0);}
+    if(S.lg&&pi===S.lockPi){lockHole56(d,pi);if(k==='madera'||k==='tambor')try{jamb56(d,false);}catch(e){}}});
+  if(k==='reja'){d.c.sight=false;}
+  D56.st.built++;}
+// puerta de vidrio: cristal delgado y marco de aluminio con jaladera (siempre; al estrellarse queda el marco)
+function glass56(d){for(const p of d.panels){const m=p.g.children[0];if(!m||!m.geometry||!m.geometry.parameters)continue;const pr=m.geometry.parameters,w=d.alongZ?pr.depth:pr.width,H=pr.height,
+    th=d.alongZ?pr.width:pr.depth,sg=Math.sign(d.alongZ?m.position.z:m.position.x)||1;if(th>.02){if(d.alongZ)m.scale.x=.014/th;else m.scale.z=.014/th;}
+    const L=[],T=.045;bx56(L,0,.05,0,H,T);bx56(L,w-.05,w,0,H,T);bx56(L,.05,w-.05,H-.07,H,T);bx56(L,.05,w-.05,0,.13,T);
+    for(const s of[-1,1]){cy56(L,w-.13,1.1,s*.045,.012,.6);cy56(L,w-.13,1.38,s*.025,.008,.045,'z');cy56(L,w-.13,.82,s*.025,.008,.045,'z');}
+    const F=new THREE.Mesh(merge56(L),ALU56);F.castShadow=true;F.userData.f55=1;F.userData.al56=1;if(d.alongZ)F.rotation.y=-Math.PI/2;F.scale.x=sg;p.g.add(F);p.al56=F;}
+  D56.st.built++;}
+{const _f55=frame55;frame55=function(p){if(p&&p.al56){for(const k of p.g.children)if(k.isMesh&&!k.userData.h55&&!k.userData.al56)k.visible=false;return;}return _f55.apply(this,arguments);};}
+
+// ---------- el marco fijo (se arma junto con la pared: va en la geometría de la cuadra, no cuesta dibujos de más) ----------
+{const _md=makeDoor;makeDoor=function(x1,z1,x2,z2,mat,name,double){const d=_md.apply(this,arguments);try{frameFix56(d,mat,name);}catch(e){}return d;};}
+function frameFix56(d,mat,name,noV){const k=kindPre56(mat,name),c=d.c,az=d.alongZ,A0=az?c.z1:c.x1,A1=az?c.z2:c.x2,C=az?(c.x1+c.x2)/2:(c.z1+c.z2)/2,th=az?c.x2-c.x1:c.z2-c.z1;
+  const col=k==='madera'?0x3a2416:k==='tambor'?0x8a6a4a:k==='vidrio'?0x9aa0a4:k==='reja'?0x45484a:0x5a5e62,dep=Math.max(th,.1)+.04;
+  // en una reja de barrotes (celdas): misma medida de tubo que la pared y barrotes fijos arriba de la puerta
+  let bars=null;if(k==='reja'){for(const q of qCols(Math.min(c.x1,c.x2)-.3,Math.min(c.z1,c.z2)-.3,Math.max(c.x1,c.x2)+.3,Math.max(c.z1,c.z2)+.3))if(q.bars56){bars=q;break;}
+    if(bars)d.rb56={r:bars.bars56.r,s:bars.bars56.s,h:bars.h};}
+  const P=[];const J=(a,y0,y1,wd)=>P.push(az?[C,(y0+y1)/2,a,dep,y1-y0,wd]:[a,(y0+y1)/2,C,wd,y1-y0,dep]);
+  if(bars){J(A0,0,bars.h,.05);J(A1,0,bars.h,.05);P.push(az?[C,2.2,(A0+A1)/2,.04,.04,A1-A0]:[(A0+A1)/2,2.2,C,A1-A0,.04,.04]);}
+  else{J(A0,0,2.22,.055);J(A1,0,2.22,.055);P.push(az?[C,2.2,(A0+A1)/2,dep,.1,A1-A0+.11]:[(A0+A1)/2,2.2,C,A1-A0+.11,.1,dep]);}
+  const ch=!noV&&typeof BUILD!=='undefined'?BUILD:null;
+  if(ch&&ch.V){const pr=PTR;PTR=k==='madera'?.7:.45;for(const q of P)ch.V.push(pt(G.box,col,q[0],q[1],q[2],q[3],q[4],q[5]));
+    if(bars){PTR=.4;const s=bars.bars56.s,n=Math.max(1,Math.round((A1-A0)/s));for(let j=0;j<n;j++){const a=A0+(A1-A0)*(j+.5)/n,y0=2.22,y1=bars.h;
+      ch.V.push(az?pt(G.cyl,0x5a5a5a,C,(y0+y1)/2,a,bars.bars56.r,y1-y0,bars.bars56.r):pt(G.cyl,0x5a5a5a,a,(y0+y1)/2,C,bars.bars56.r,y1-y0,bars.bars56.r));}}
+    PTR=pr;}
+  else{const L=[];for(const q of P)L.push({g:boxGeo(q[3],q[4],q[5]),m:mtx56(q[0],q[1],q[2])});const m=new THREE.Mesh(merge56(L),k==='madera'||k==='tambor'?MM(col,.7,0):MM(col,.45,.6));m.castShadow=m.receiveShadow=true;scene.add(m);d.fr56=m;}}
+
+// ---------- dónde pega: punto del mundo → hoja (u, y) ----------
+function leafPt56(d,x,y,z){let best=null;for(let i=0;i<d.panels.length;i++){const p=d.panels[i],lf=p.g.children[0],Y=d.s56&&d.s56.Y&&d.s56.Y[i];if(!lf||!lf.userData.l56||!Y)continue;
+    p.g.updateMatrixWorld(true);const q=lf.worldToLocal(_v56.set(x,y,z));if(q.x<-.08||q.x>Y.w+.08)continue;const s=Math.abs(q.z);if(!best||s<best.s)best={pi:i,u:q.x,y:q.y,z:q.z,s};}return best;}
+// golpe del jugador: el punto donde su golpe toca la puerta y hacia qué lado empuja
+function hitPt56(d){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),c=d.c;let t0=0,t1=3;
+  for(const[o,dd,a,b]of[[P.x,fx,c.x1,c.x2],[P.z,fz,c.z1,c.z2]]){if(Math.abs(dd)<1e-6){if(o<a||o>b)return null;continue;}let ta=(a-o)/dd,tb=(b-o)/dd;if(ta>tb){const q=ta;ta=tb;tb=q;}t0=Math.max(t0,ta);t1=Math.min(t1,tb);}
+  if(t0>t1)return null;const kick=!!(P.act&&P.act.mv&&P.act.mv.src==='k'),yy=(P.y||0)+(kick?.72:P.crouch?.7:1.15);
+  const H=leafPt56(d,P.x+fx*(t0+.02),yy,P.z+fz*(t0+.02));if(!H)return null;H.dir=-side56(d,H.pi,P.x,yy,P.z);H.kick=kick;return H;}
+function side56(d,pi,x,y,z){const p=d.panels[pi],lf=p&&p.g.children[0];if(!lf)return 1;p.g.updateMatrixWorld(true);return lf.worldToLocal(_w56.set(x,y,z)).z>0?1:-1;}
+
+// ---------- tableros de madera: se estrellan y luego se rompen ----------
+function hitTab56(d,pi,u,y,dmg,dir){const S=d.s56,Y=S.Y[pi],Lp=S.P[pi];if(!Y||!Y.tabs)return;let ti=tabAt56(Y,u,y);if(ti<0){ti=tabNear56(Y,u,y,.16);dmg*=.5;}if(ti<0||((Lp.tg>>ti)&1))return;
+  Lp.td[ti]=(Lp.td[ti]||0)+dmg;const t=Y.tabs[ti],hp=(K56[S.k]&&K56[S.k].tab)||TABHP56;
+  if(Lp.td[ti]>=hp){tabGone56(d,pi,ti,dir);return;}
+  if(Lp.td[ti]>=hp*.4)crk56(d,pi,'t'+ti,(t.u0+t.u1)/2,(t.y0+t.y1)/2,t.u1-t.u0,t.y1-t.y0);}
+function tabGone56(d,pi,ti,dir){const S=d.s56,Y=S.Y[pi],Lp=S.P[pi],t=Y.tabs[ti],p=d.panels[pi],lf=p.g.children[0];Lp.tg|=1<<ti;crkDel56(d,pi,'t'+ti);
+  const og=lf.geometry;lf.geometry=leafGeo56(d,pi);og.dispose();D56.st.tab++;try{wear56(d,pi);}catch(e){}
+  // astillas con física: el tablero se parte en dos y sale hacia donde empujaste
+  p.g.updateMatrixWorld(true);const nW=new THREE.Vector3(0,0,dir||1).applyQuaternion(lf.getWorldQuaternion(_q56));
+  try{for(const half of[-1,1]){const g=boxGeo(t.u1-t.u0-.02,t.y1-t.y0-.02,Y.T*.6);g.translate((t.u0+t.u1)/2,(t.y0+t.y1)/2,0);const wg=worldGeo56(g,lf);const yc=(t.y0+t.y1)/2;
+      const c=cut52(wg,1,lf.localToWorld(_v56.set((t.u0+t.u1)/2,yc,0)).y,half);const pc=pzMake52(c,lf.material,{mat:'madera',k:.15});pzKick52(pc,nW.x,nW.z,1.1+Math.random(),.4);}}catch(e){}
+  const wp=lf.localToWorld(_v56.set((t.u0+t.u1)/2,(t.y0+t.y1)/2,0)),tb=S.k==='tambor';burst(wp.x,wp.y,wp.z,14,tb?0xc8a878:0x6a4a2a,1.6,nW.x,nW.z);if(tb)burst(wp.x,wp.y,wp.z,10,0xb89a6a,1.1,nW.x,nW.z);
+  sfx('crack',.9);noise(d.cx,d.cz,tb?6:9,true);
+  if(hyp(P.x-d.cx,P.z-d.cz)<4){popText(tb?'¡La atravesaste! Era de tambor (hueca)':'¡Le abriste un hueco a la puerta!');if(reach56(d)&&d.locked)hint('El hueco quedó junto a la chapa: puedes meter la mano y abrir',4,'h56reach');}}
+// geometría de una pieza local de la hoja → mundo, con las caras bien orientadas aunque la hoja esté reflejada
+function worldGeo56(g,obj){obj.updateMatrixWorld(true);let w=g.index?g.toNonIndexed():g.clone();g.dispose();w.applyMatrix4(obj.matrixWorld);
+  if(obj.matrixWorld.determinant()<0){for(const nm of['position','normal','uv']){const a=w.attributes[nm];if(!a)continue;const s=a.itemSize,A=a.array;for(let i=0;i<A.length;i+=s*3)for(let j=0;j<s;j++){const t=A[i+s+j];A[i+s+j]=A[i+2*s+j];A[i+2*s+j]=t;}}}
+  w.computeBoundingBox();return w;}
+// zombis: empujan por el centro a la altura del pecho; con el tiempo rompen tableros
+function zombTab56(d){const S=d.s56;if(!S||(S.k!=='madera'&&S.k!=='tambor'))return;const pi=Math.floor(Math.random()*d.panels.length),Y=S.Y[pi];if(!Y)return;
+  const row=S.k==='tambor'?(Math.random()<.6?2:1):Math.random()<.7?1:0,c=Math.floor(Math.random()*Y.nc),t=Y.tabs[row*Y.nc+c];if(!t)return;
+  hitTab56(d,pi,(t.u0+t.u1)/2,(t.y0+t.y1)/2,6,side56(d,pi,P.x,1.2,P.z));}
+// ¿hay hueco junto a la chapa? (mismo lado, a la altura de la chapa)
+function reach56(d){const S=d.s56;if(!S||(S.k!=='madera'&&S.k!=='tambor')||S.lockPi<0)return false;const Y=S.Y[S.lockPi],Lp=S.P[S.lockPi];if(!Y)return false;
+  for(let r=0;r<Y.rows.length;r++){const R=Y.rows[r];if(R[1]<Y.lockY-.45||R[0]>Y.lockY+.45)continue;const ti=r*Y.nc+(Y.nc-1);if((Lp.tg>>ti)&1)return true;}return false;}
+
+// ---------- lámina: se abolla donde pegas ----------
+function dent56(d,pi,u,y,dep,dir){const S=d.s56,Lp=S.P[pi];if(!Lp)return;const p=d.panels[pi],lf=p.g.children[0];
+  dep*=(K56[S.k]&&K56[S.k].dent)||1;const o=Lp.dents.find(q=>Math.hypot(q[0]-u,q[1]-y)<.12);if(o)o[2]=Math.min(.06,o[2]+dep);else{Lp.dents.push([u,y,Math.min(.06,dep),dir||1]);if(Lp.dents.length>14)Lp.dents.shift();}
+  const og=lf.geometry;lf.geometry=leafGeo56(d,pi);og.dispose();D56.st.dents++;}
+
+// ---------- la chapa ----------
+function lockHole56(d,pi){const lf=d.panels[pi].g.children[0],Y=d.s56.Y[pi];if(!lf||lf.children.some(o=>o.userData.lh56))return;
+  for(const s of[-1,1]){const m=new THREE.Mesh(DHG55,DHMw55);m.position.set(Y.lockU,Y.lockY+.02,s*(Y.T/2+.003));m.scale.setScalar(d.s56.k==='reja'?.001:.026);m.userData.lh56=1;lf.add(m);}}
+function lockGone56(d,ux,uz,phys){const S=d.s56;if(!S||S.lg||S.lockPi<0)return;const pi=S.lockPi,p=d.panels[pi],lf=p&&p.g.children[0],Y=S.Y[pi];if(!lf||!Y)return;S.lg=true;D56.st.lock++;
+  const og=lf.geometry;lf.geometry=leafGeo56(d,pi);og.dispose();
+  const hw=lf.children.find(o=>o.userData.hw56);if(hw){lf.remove(hw);hw.geometry.dispose();}const hg=hwGeo56(d,pi);if(hg){const h2=new THREE.Mesh(hg,HWM56[S.k]);h2.castShadow=true;h2.userData.hw56=1;lf.add(h2);}
+  lockHole56(d,pi);crkDel56(d,pi,'lock');try{wear56(d,pi);}catch(e){}if(S.k==='madera'||S.k==='tambor')jamb56(d,phys);
+  if(phys){try{p.g.updateMatrixWorld(true);const L=[];
+      if(S.k==='reja'){bx56(L,Y.w+.01,Y.w+.06,Y.lockY-.075,Y.lockY-.02,.024,Y.T/2+.03);}else{bx56(L,Y.lockU-.12,Y.lockU,Y.lockY+.01,Y.lockY+.032,.02,Y.T/2+.04);cy56(L,Y.lockU,Y.lockY+.02,Y.T/2+.02,.011,.04,'z');}
+      const g=worldGeo56(merge56(L),lf),pc=pzMake52(g,HWM56[S.k],{mat:'fierro',k:.25});pzKick52(pc,ux||0,uz||0,1.2,.8);}catch(e){}
+    const wp=lf.localToWorld(_v56.set(Y.lockU,Y.lockY,0));burst(wp.x,wp.y,wp.z,S.k==='madera'?12:8,S.k==='madera'?0x6a4a2a:0xffd27a,1.4,ux||0,uz||0);sfx('clink',.8);}}
+
+// el marco del lado de la chapa se raja: astillas fijas en el marco y el cerradero que sale volando
+function jamb56(d,phys){const S=d.s56;if(!S||S.jb)return;S.jb=1;const c=d.c,az=d.alongZ,p=d.panels[0];if(!p)return;const hx=p.g.position.x,hz=p.g.position.z;
+  const A0=az?c.z1:c.x1,A1=az?c.z2:c.x2,C=az?(c.x1+c.x2)/2:(c.z1+c.z2)/2,hingeA=az?hz:hx,lockA=Math.abs(hingeA-A0)<Math.abs(hingeA-A1)?A1:A0,ly=S.Y[0]?S.Y[0].lockY:.95,th=az?c.x2-c.x1:c.z2-c.z1;
+  const L=[];for(let q=0;q<9;q++){const y=ly-.22+q*.055,len=.05+rr56(q,d.cx,1)*.09,sd=(q%2?1:-1);L.push({g:boxGeo(.012,len,.014),m:mtx56(0,y,sd*(th/2+.01)*(.4+rr56(q,2,d.cz)*.6),(rr56(q,3,1)-.5)*.8,0,(rr56(q,5,2)-.5)*.9)});}
+  const m=new THREE.Mesh(merge56(L),MM(0xc8a070,.8,0));m.position.set(az?C:lockA,0,az?lockA:C);if(az)m.rotation.y=Math.PI/2;(p.g.parent||scene).add(m);d.jm56=m;
+  if(phys){try{const g=boxGeo(.025,.12,.004);g.translate(az?C:lockA,ly,az?lockA:C);const pc=pzMake52(g,HWM56.madera,{mat:'fierro',k:.3});pzKick52(pc,Math.sin(P.yaw),Math.cos(P.yaw),1.5,.9);}catch(e){}
+    if(hyp(P.x-d.cx,P.z-d.cz)<5)say('Se rajó el marco junto a la chapa… el cerradero salió volando.',3,'m56jamb');}}
+// ---------- herramientas para forzar (tiempo según el tipo de puerta, ruido y desgaste) ----------
+const FORCE56={halligan:{v:'Forzar la chapa con la halligan',r:'con la halligan',t:{tambor:.6,madera:.9,lamina:1.3,metal:1.8,reja:1.6},n:2,w:3},
+  crowbar:{v:'Forzar la chapa con la barreta',r:'con la barreta',t:{tambor:1,madera:1.5,lamina:2,metal:3,reja:2.4},n:5,w:3},
+  marro:{v:'Tumbar la chapa a marrazos',r:'a marrazos',t:{tambor:1,madera:1.6,lamina:2.2,metal:3.4,reja:2.6},n:11,w:4},
+  pico:{v:'Romper la chapa con el pico',r:'con el pico',t:{tambor:1.2,madera:2,lamina:2.8,metal:4,reja:3.2},n:10,w:5},
+  axe:{v:'Romper la chapa a hachazos',t:{tambor:1.2,madera:2.2,lamina:3.4},n:10,w:8},
+  stilson:{v:'Torcer la manija con la stilson',t:{tambor:1.6,madera:2.2,lamina:2.6,metal:3.4},n:3,w:2},
+  desarm:{v:'Botar el pestillo con el desarmador',t:{tambor:1.8,madera:3,lamina:3.6},n:1,w:4},
+  rebar:{v:'Hacer palanca con la varilla',r:'haciendo palanca con la varilla',t:{tambor:1.6,madera:3,lamina:3.4,reja:3.4},n:6,w:3},
+  pipe:{v:'Hacer palanca con el tubo',r:'haciendo palanca con el tubo',t:{tambor:1.8,madera:3.2,lamina:3.6,reja:3.6},n:6,w:3},
+  shovel:{v:'Hacer palanca con la pala',t:{tambor:2,madera:3,lamina:4},n:6,w:6},
+  knife:{v:'Botar el pestillo con el cuchillo',t:{tambor:2,madera:3.5},n:1,w:10},
+  cleaver:{v:'Botar el pestillo con la cuchilla',t:{tambor:2.2,madera:3.8},n:1,w:10}};
+function force56(d){const k=d.k56;if(!k||k==='blindada'||k==='vidrio')return null;let best=null;
+  for(const key in FORCE56){if(P.weapon!==key&&P.alt!==key)continue;const F=FORCE56[key],t=F.t[k];if(t==null||(k==='reja'&&!F.r))continue;
+    if(!best||t<best.t)best={key,t,n:F.n,w:F.w,label:k==='reja'?'Reventar el candado '+F.r:F.v,busy:k==='reja'?'Reventando el candado…':'Forzando la chapa…'};}return best;}
+function tip56(d){return d.k56==='metal'?'Es de acero: a patadas no cede. Con barreta o halligan se fuerza la chapa (tarda); el marro también sirve'
+  :d.k56==='tambor'?'Es de tambor (hueca): una buena patada la atraviesa; si abres hueco junto a la chapa, metes la mano'
+  :d.k56==='reja'?'Es reja de fierro: a patadas no cede. El candado se revienta con barreta, marro, varilla… o de un balazo'
+  :d.k56==='lamina'?'Lámina: se abolla pero aguanta. La chapa es lo débil: patéala junto a la manija o fuérzala con barreta o marro'
+  :'La chapa es lo débil: patéala junto a la manija. Con barreta, hacha o desarmador se fuerza; si abres un hueco junto a la chapa, metes la mano';}
+
+// ---------- golpes del jugador y de los zombis: dónde pegan decide qué se rompe ----------
+{const _dd=damageDoor;damageDoor=function(d,dmg,ux,uz,byPlayer){
+  if(!d||d.gone52||d.safe||d.front)return _dd.apply(this,arguments);
+  // cristal templado: a patadas o golpes ligeros no se rompe (la patada sólo fuerza la chapa); con algo pesado o muchos golpes de zombis se hace granizo
+  if(d.k56==='vidrio'){const S=d.s56||(d.s56={k:'vidrio',gv:0});const w=P.weapon,heavy=byPlayer&&!(P.act&&P.act.mv&&P.act.mv.src==='k')&&w!=='fists'&&typeof wkg==='function'&&wkg(w)>=1.1;
+    S.gv+=byPlayer?(heavy?dmg:0):dmg*.5;if(S.gv>=26&&typeof shatterDoor55==='function'){shatterDoor55(d,ux||0,uz||0);return;}
+    if(byPlayer&&!heavy){if(!(P.act&&P.act.mv&&P.act.mv.src==='k')){popText('El vidrio templado aguanta… hace falta algo pesado');return;}return _dd.call(this,d,dmg*.6,ux,uz,byPlayer);}
+    if(byPlayer){popText('El vidrio cruje…');d.shake=.3;sfx('glass',.4);return;}return _dd.apply(this,arguments);}
+  if(!d.s56||!d.s56.Y)return _dd.apply(this,arguments);
+  const S=d.s56,k=S.k,K=K56[k]||K56.madera;let mul=1;
+  if(byPlayer){const H=hitPt56(d);
+    if(H){const Y=S.Y[H.pi],zone=(H.pi===S.lockPi&&Y.lockU!=null&&Math.abs(H.u-Y.lockU)<.28&&Math.abs(H.y-Y.lockY)<.42)?'chapa':(H.u<.25?'bisagra':'centro');
+      mul=zone==='chapa'?K.ch:zone==='bisagra'?K.bi:K.ce;
+      if(k==='madera'||k==='tambor'){hitTab56(d,H.pi,H.u,H.y,dmg*(zone==='chapa'?.4:1),H.dir);if(zone==='chapa'&&d.hp-dmg*mul<d.hpMax*.55&&!S.lg)crk56(d,H.pi,'lock',Y.lockU-.02,Y.lockY,.26,.3);}
+      else if(k==='lamina'||k==='metal'){dent56(d,H.pi,H.u,H.y,Math.min(.045,dmg*.0024),H.dir);sfx('thud',.6);if(k==='metal'&&H.kick)say('Es de acero… así no se abre.',2.5,'m56metal');}
+      else if(k==='reja'){const w=P.weapon,heavy=!H.kick&&typeof WCLS!=='undefined'&&(WCLS[w]==='heavy'||WCLS[w]==='blunt2');mul=H.kick?.15:heavy?.7:.3;sfx('clink',.5);
+        if(H.kick)say('Es fierro… a patadas no la abro.',2.5,'m56reja');}
+      D56.last={k,zone,u:+H.u.toFixed(2),y:+H.y.toFixed(2),mul:+mul.toFixed(2),kick:H.kick};}}
+  else{mul=K.zb;if(k==='madera'||k==='tambor'){S.zb=(S.zb||0)+dmg;while(S.zb>=6){S.zb-=6;zombTab56(d);}}
+    else if(k==='lamina'||k==='metal'){S.zb=(S.zb||0)+dmg;if(S.zb>=10){S.zb-=10;const Y=S.Y[0];if(Y)dent56(d,0,Y.w*(.3+Math.random()*.4),1.1+Math.random()*.5,.012,1);}}}
+  return _dd.call(this,d,dmg*mul,ux,uz,byPlayer);};}
+// con la chapa rota y la puerta cerrada, los golpes van a las bisagras (v5.2): también rompen tableros donde pegan
+{const _wh=wallHit42;wallHit42=function(mv){let d=null,h0=null;try{if(!mv.ground){d=doorInFront(1.35);
+    if(d&&d.broken&&!d.open&&!d.gone52&&!d.safe&&d.s56&&d.s56.Y){h0=d.hp2==null?45:d.hp2;if(d.s56.k==='madera'||d.s56.k==='tambor'){const H=hitPt56(d);if(H)hitTab56(d,H.pi,H.u,H.y,mv.src==='k'?17:11*doorWB42(P.weapon),H.dir);}}else d=null;}}catch(e){d=null;}
+  // las bisagras aguantan según el tipo: se le da a v5.2 un aguante "virtual" (h0/hi) y se regresa a la escala real
+  let hi=1;if(d){const K=K56[d.s56.k]||K56.madera;hi=K.hi==null?1:K.hi;d.hp2=h0/hi;}
+  const r=_wh.apply(this,arguments);
+  try{if(d&&!d.gone52&&d.hp2!=null){d.hp2*=hi;if(hi<.3)say(d.s56.k==='reja'?'Las bisagras de la reja están soldadas… no ceden.':'Bisagras de acero… apenas se mueven.',2.5,'m56hi');}}catch(e){}
+  return r;};}
+// la chapa se revienta (a golpes, por zombis, explosión o cinemática): se cae la manija y queda el hueco
+{const _bd=breakDoor;breakDoor=function(d,ux,uz,byPlayer){const r=_bd.apply(this,arguments);try{if(d&&d.s56)lockGone56(d,ux,uz,true);}catch(e){}return r;};}
+
+// ---------- con la chapa rota, al final la puerta se cae: entera si la hoja está sana, en pedazos si ya tiene muchos huecos ----------
+{const _dt=doorTear52;doorTear52=function(d){if(!d||d.gone52||!d.s56||d.k56==='vidrio')return _dt.apply(this,arguments);
+  d.gone52=1;d.broken=true;d.locked=false;d.bar=0;const S=d.s56,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);let gone=0,tot=0;
+  for(let i=0;i<d.panels.length;i++){const Y=S.Y[i];if(Y&&Y.tabs){tot+=Y.tabs.length;for(let t=0;t<Y.tabs.length;t++)if((S.P[i].tg>>t)&1)gone++;}}
+  const whole=(S.k!=='madera'&&S.k!=='tambor')||gone<Math.max(1,Math.ceil(tot/2));
+  for(let i=0;i<d.panels.length;i++){const p=d.panels[i],lf=p.g.children[0];if(!lf||!lf.geometry)continue;
+    try{const g=worldGeo56(lf.geometry.clone(),lf),mt=(K56[S.k]&&K56[S.k].mat)||'madera';
+      if(whole){const pc=pzMake52(g,lf.material,{mat:mt,k:.12,what:'puerta56'});pc.v.set(fx*1.4,.3,fz*1.4);pc.w.set(fz*2.8,rnd(-.3,.3),-fx*2.8);}
+      else{const g2=g.clone(),yh=clamp(P.y+1.05,.6,1.6);const a=pzMake52(cut52(g,1,yh,-1),lf.material,{mat:'madera',k:.15}),b=pzMake52(cut52(g2,1,yh,1),lf.material,{mat:'madera',k:.15});pzKick52(a,fx,fz,1.6,.6);pzKick52(b,fx,fz,2.2,1.2);}
+      const hw=lf.children.find(o=>o.userData.hw56);if(hw&&hw.geometry){const hg=worldGeo56(hw.geometry.clone(),hw),pc=pzMake52(hg,hw.material,{mat:'fierro',k:.25});pzKick52(pc,fx,fz,1,.6);}}catch(e){}
+    p.g.visible=false;}
+  if(whole)D56.st.fall++;else D56.st.split++;
+  const i=colliders.indexOf(d.c);if(i>=0)colDel41(d.c);d.open=true;d.t=1;rebuildGrid();const k=doors.indexOf(d);if(k>=0)doors.splice(k,1);if(d.city&&d.ch)DG52.push({ch:d.ch,di:d.di});
+  sfx('crack');sfx('bang');shake=Math.max(shake,.3);noise(d.cx,d.cz,14,true);burst(d.cx,1.1,d.cz,16,S.k==='madera'||S.k==='tambor'?0x5a3a22:0x8a8a88,2);if(d.jm56&&d.jm56.parent){}
+  popText(whole?'¡Tumbaste la puerta!':'¡La puerta se hizo pedazos!');say(whole?'Se zafó de las bisagras y cayó completa.':'Ya no aguantó: se partió.',3,'m56fall');P.stats.doors52=(P.stats.doors52||0)+1;};}
+
+// ---------- la bala contra la puerta (lo llama shoot55) ----------
+function shotDoor56(d,px,py,pz,D){const S=d.s56;if(!S||!d.b56)return null;const H=leafPt56(d,px,py,pz);if(!H)return null;const Y=S.Y[H.pi],Lp=S.P[H.pi];
+  if(H.pi===S.lockPi&&!S.lg&&Y.lockU!=null){const lu=S.k==='reja'?Y.w-.02:Y.lockU,ly=S.k==='reja'?Y.lockY-.03:Y.lockY;
+    if(Math.abs(H.u-lu)<(S.k==='reja'?.065:.055)&&Math.abs(H.y-ly)<.1){S.lk=(S.lk||0)+26;D56.st.shotLock++;sfx('clink',.7);
+      if(S.lk>=(LOCKHP56[S.k]||40)){lockGone56(d,D.x,D.z,true);d.locked=false;d.broken=true;popText(S.k==='reja'?'¡Le volaste el candado!':'¡Le volaste la chapa!');}
+      else popText(S.k==='reja'?'Le pegaste al candado':'Le pegaste a la chapa');return{k:'stop',mat:'fierro',what:S.k==='reja'?'candado':'chapa'};}}
+  if(S.k==='reja'){if(barHit56(Y,H.u,H.y)){D56.st.bar++;return{k:'stop',mat:'fierro',what:'barrote'};}D56.st.gap++;return{k:'gap',via:'entre los tubos'};}
+  if(S.k==='madera'||S.k==='tambor'){const ti=tabAt56(Y,H.u,H.y),tb=S.k==='tambor';if(ti>=0&&((Lp.tg>>ti)&1)){D56.st.gap++;return{k:'gap',via:'hueco de la puerta'};}
+    doorHole55(d,px,py,pz,'madera');hitTab56(d,H.pi,H.u,H.y,tb?4:7,-side56(d,H.pi,px-D.x*.3,py-D.y*.3,pz-D.z*.3));
+    return{k:'pass',mul:tb?.9:ti>=0?.75:.55,via:tb?'puerta de tambor':ti>=0?'tablero de la puerta':'puerta de madera'};}
+  if(S.k==='lamina'){doorHole55(d,px,py,pz,'lamina');return{k:'pass',mul:.8,via:'puerta de lámina'};}
+  if(S.k==='metal'){doorHole55(d,px,py,pz,'lamina');return{k:'pass',mul:.45,via:'puerta de acero'};}
+  if(S.k==='blindada')return{k:'stop',mat:'acero',what:'puerta blindada'};
+  return null;}
+function barHit56(Y,u,y){const r=Y.br+.004;if(u<.04||u>Y.w-.04||y<.05||y>Y.H-.05)return true;if(Math.abs(y-(Y.lockY-.145))<.02||Math.abs(y-1.915)<.02)return true;
+  if(u>Y.w-.13&&Math.abs(y-Y.lockY)<.1)return true;for(const b of Y.barsU||[])if(Math.abs(u-b)<r)return true;return false;}
+// barrotes de celdas y separos (colisionador con bars56): la bala pasa si no pega en un tubo
+function barsCol56(c,O,D){const B=c.bars56,a=B.a==='z';const dn=a?D.x:D.z;if(Math.abs(dn)<1e-5)return true;const t=((B.p)-(a?O.x:O.z))/dn,y=O.y+D.y*t,u=(a?O.z+D.z*t:O.x+D.x*t)-B.o;
+  if(y>c.h-.07)return true;const yr=y-(c.h-2.5);if(Math.abs(yr-.875)<.028||Math.abs(yr-1.915)<.028)return true;const s=B.s,f=((u%s)+s)%s;return Math.min(f,s-f)<B.r+.004;}
+
+// ---------- forzar / meter la mano: en la acción de la puerta ----------
+{const _ca=contextAction;contextAction=function(){const r=_ca.apply(this,arguments);try{
+    if(!r||typeof r.label!=='string'||!(/\(cerrada\)$/.test(r.label)||/^Forzar con/.test(r.label)))return r;
+    let d=null,bd=1.5;for(const q of doors){const h=hyp(P.x-q.cx,P.z-q.cz);if(h<bd&&q.locked&&!q.open&&Math.abs(P.y-(q.y||0))<2.2){bd=h;d=q;}}
+    if(!d||!d.s56||d.safe)return r;
+    if(reach56(d))return{label:'Meter la mano por el hueco y abrir',fn:()=>{d.locked=false;sfx('clink');popText('Abriste por dentro');D56.st.reach++;say('Metí la mano por el hueco y le quité el seguro.',3);}};
+    const F=force56(d);if(F)return{label:F.label,fn:()=>{P.act={type:'pry',t:0,dur:F.t,d,q:F.n<=2,label:F.busy,f56:F};sfx('scrape',.6);}};
+    if(/\(cerrada\)$/.test(r.label)){const R0=r.fn;return Object.assign({},r,{fn:()=>{R0();hint(tip56(d),4.5,'h56'+d.k56);}});}
+  }catch(e){}return r;};}
+function forced56(a){const d=a.d,F=a.f56;if(!d||!F)return;try{lockGone56(d,Math.sin(P.yaw),Math.cos(P.yaw),true);}catch(e){}d.locked=false;d.broken=true;
+  if(F.n>5)noise(d.cx,d.cz,F.n,true);popText(d.k56==='reja'?'Candado reventado':'Chapa forzada');if(P.weapon===F.key&&F.w)wearOut(F.w);D56.st.force++;}
+
+// ---------- cada cuadro: armar puertas nuevas y colgar la hoja cuando las bisagras ceden ----------
+{const _ud=updateDoors;updateDoors=function(dt){for(const d of doors)if(!d.b56){try{build56(d);}catch(e){d.b56=1;if(!D56.err)D56.err=String(e&&e.stack||e).slice(0,300);}}
+  const r=_ud.apply(this,arguments);
+  for(const d of doors){const S=d.s56;if(!S||!S.Y||!d.broken||d.hp2==null)continue;const a=(1-clamp(d.hp2/45,0,1))*.04;
+    for(let i=0;i<d.panels.length;i++){const lf=d.panels[i].g.children[0],Y=S.Y[i];if(lf&&Y&&lf.userData.l56)lf.rotation.z=-Y.sg*a;}}
+  return r;};}
+{const _up=updatePlayer;updatePlayer=function(dt){const a=P&&P.act;const r=_up.apply(this,arguments);try{if(a&&a.type==='pry'&&a.f56&&a.done&&!a.d56){a.d56=1;forced56(a);}}catch(e){}return r;};}
+
+// ---------- se guarda con la cuadra ----------
+{const _dc=dropChunk;dropChunk=function(c){const L=doors.filter(d=>d.ch===c&&d.s56&&d.s56.P);const r=_dc.apply(this,arguments);
+  try{for(const d of L){c.st.doors=c.st.doors||{};const o=c.st.doors[d.di]||(c.st.doors[d.di]={open:d.open,broken:d.broken,hp:d.hp,locked:d.locked});
+      o.s56={P:d.s56.P.map(p=>p?{tg:p.tg,td:Object.assign({},p.td),dents:p.dents.map(q=>q.slice())}:null),lk:d.s56.lk||0,lg:!!d.s56.lg};}}catch(e){}return r;};}
+{const _cd=cityDoor;cityDoor=function(){const d=_cd.apply(this,arguments);try{const ch=BUILD,st=ch&&ch.st.doors&&ch.st.doors[d.di];
+    if(st&&st.s56&&!d.gone52){const s=st.s56;d.s56={P:(s.P||[]).map(p=>p?{tg:p.tg||0,td:Object.assign({},p.td||{}),dents:(p.dents||[]).map(q=>q.slice())}:null),lk:s.lk||0,lg:!!s.lg};}}catch(e){}return d;};}
+// puertas que ya existían al cargar (restaurante): su marco como malla aparte
+for(const d of doors)if(!d.city&&!d.fr56){try{const m=d.panels[0]&&d.panels[0].g.children[0];frameFix56(d,m&&m.material,d.name,true);}catch(e){}}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
