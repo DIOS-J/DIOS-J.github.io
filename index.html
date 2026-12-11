@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.7</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 5.8</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -3853,25 +3853,27 @@ const SHOP_STOCK={0:'farm',23:'farm',3:'ferre',6:'carne',7:'pan',1:'tienda',28:'
 function enterable(L,f,kind,o){o=o||{};const ch=BUILD,[x1,z1,x2,z2]=L,floors=o.floors||Math.floor(cr(2,4)),h=floors*3+.5,col=o.col||cpick(FAC_COLS),t=.2,V=ch.V,house=kind==='house';
   const front=f==='S'?z1:z2,back=f==='S'?z2:z1,nsF=f==='S'?-1:1,nsB=-nsF,fi=o.fac!=null?o.fac:(crand()<.5?1:2),FA=ch.FAC[fi],cf=fi>=3?0xffffff:col;
   const solidF=house||o.front==='wall',dW=o.dW||(house?1.1:1.3),dx=o.dx!=null?o.dx:(house?cr(x1+1.2,x2-2.3):(x1+x2)/2-dW/2),bd=o.bd!=null?o.bd:cr(x1+1.2,x2-2.2);
+  const W58=win58Plan(L,f,kind,o,solidF,dx,dW,bd);
   // fachada: pisos de arriba completos; planta baja con huecos reales de puerta
-  facBox(FA,x1,z1,x2,z2,3.02,h,cf);xFace(FA,x1,z1,z2,-1,0,3.02,cf);xFace(FA,x2,z1,z2,1,0,3.02,cf);zWall(FA,x1,x2,back,nsB,0,3.02,cf,[[bd,bd+1]]);
-  if(solidF)zWall(FA,x1,x2,front,nsF,0,3.02,cf,[[dx,dx+dW]]);
+  facBox(FA,x1,z1,x2,z2,3.02,h,cf);xFace(FA,x1,z1,z2,-1,0,3.02,cf);xFace(FA,x2,z1,z2,1,0,3.02,cf);zWall58(FA,x1,x2,back,nsB,0,3.02,cf,[[bd,bd+1]],W58.B);
+  if(solidF)zWall58(FA,x1,x2,front,nsF,0,3.02,cf,[[dx,dx+dW]],W58.F);
   PTR=.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));if(!house)V.push(pt(G.box,dkc(col,.8),(x1+x2)/2,2.85,front-nsF*.06,x2-x1,.34,.18));PTR=.8;
   CITY.camBoxes.push({x1,z1,x2,z2,y1:3,y2:h+.5});ccol(x1,z1,x2,z2,h,{y0:h-.3,sight:false,nogrid:true,roof:true});
   // muros por dentro (colisión y caras), techo y piso
   const ix1=x1+t,ix2=x2-t,ifz=f==='S'?z1+t:z2-t,ibz=f==='S'?z2-t:z1+t,iz1=Math.min(ifz,ibz),iz2=Math.max(ifz,ibz);
   ccol(x1,z1,x1+t,z2,3,{bld:true});ccol(x2-t,z1,x2,z2,3,{bld:true});
-  const bz0=Math.min(back,ibz),bz1=Math.max(back,ibz);ccol(x1,bz0,bd,bz1,3,{bld:true});ccol(bd+1,bz0,x2,bz1,3,{bld:true});
+  const bz0=Math.min(back,ibz),bz1=Math.max(back,ibz);wcol58(x1,x2,bz0,bz1,[[bd,bd+1]],W58.B);
   const backD=cityDoor(bd,bz0+.02,bd+1,bz1-.02,matDarkWood,o.backName||(house?'puerta de atrás':'puerta del patio'),{locked:o.inst||o.unlock?false:crand()<.25});
-  xFace(ch.INW,ix1,iz1,iz2,1,0,3,null);xFace(ch.INW,ix2,iz1,iz2,-1,0,3,null);zWall(ch.INW,ix1,ix2,ibz,-nsB,0,3,null,[[bd,bd+1]]);
+  xFace(ch.INW,ix1,iz1,iz2,1,0,3,null);xFace(ch.INW,ix2,iz1,iz2,-1,0,3,null);zWall58(ch.INW,ix1,ix2,ibz,-nsB,0,3,null,[[bd,bd+1]],W58.B);
   quadA(ch.CEIL,[ix1,3,iz1],[ix2,3,iz1],[ix2,3,iz2],[ix1,3,iz2],[0,-1,0],[ix1,iz1,ix2,iz2]);groundQ(house||o.inst==='aula'?ch.WOOD:ch.TILE,ix1,iz1,ix2,iz2,.006);
   const fz0=Math.min(front,ifz),fz1=Math.max(front,ifz);
-  if(solidF){ccol(x1,fz0,dx,fz1,3,{bld:true});ccol(dx+dW,fz0,x2,fz1,3,{bld:true});zWall(ch.INW,ix1,ix2,ifz,-nsF,0,3,null,[[dx,dx+dW]]);}
+  if(solidF){wcol58(x1,x2,fz0,fz1,[[dx,dx+dW]],W58.F);zWall58(ch.INW,ix1,ix2,ifz,-nsF,0,3,null,[[dx,dx+dW]],W58.F);}
   else{PTR=.9;for(const px of[x1+.25,x2-.25])V.push(pt(G.box,dkc(col,.75),px,1.5,front,.5,3,.24));V.push(pt(G.box,0x3a3a3a,(x1+x2)/2,.06,front,x2-x1-1,.12,.26));PTR=.8;
     ccol(x1,fz0,x1+.5,fz1,3,{bld:true});ccol(x2-.5,fz0,x2,fz1,3,{bld:true});
     if(o.inst==='pan')panFront(ch,x1,x2,front,fz0,fz1,f,dx,dW);
     else{if(dx-(x1+.5)>.4)cityGlass(x1+.5,fz0,dx,fz1,f);if(x2-.5-(dx+dW)>.4)cityGlass(dx+dW,fz0,x2-.5,fz1,f);
     const k=o.k!=null?o.k:cpick([0,1,3,6,7,9,4,14,23,27,28,24,25,29,31,3,4,12]),lit=o.inst?true:crand()<.5,[s0,s1]=SGN(k);panelA(lit?ch.SIGN:ch.SIGNOFF,(x1+x2)/2,front,f,Math.min(x2-x1-.6,6),3.05,3.75,0,s0,1,s1,.16);o.k=k;}}
+  win58Build(W58,L,f,kind,o,front,back,ifz,ibz,nsF,nsB,col,ix1,iz1,ix2,iz2);
   const frontD=cityDoor(dx,fz0+.03,dx+dW,fz1-.03,house?MM(cpick([0x6a3a22,0x2a4a6a,0x7a2a2a,0x3a5a3a]),.6,0):SHOPDOOR_MAT,o.doorName||(house?'puerta de la casa':'puerta del local'),{locked:o.inst||o.unlock?false:crand()<(house?.5:.35)});
   ch.doors.push({x:dx+dW/2,z:front,f,kind:house?'house':'shop',real:frontD});
   const cx=(ix1+ix2)/2,cz=(iz1+iz2)/2;if(!o.inst&&crand()<.55){ch.LAMPW.push(pt(G.box,0xffffff,cx,2.96,cz,.9,.04,.22));LAMPS.push({x:cx,y:2.7,z:cz,c:0xffe8c8,i:1.5,r:8,on:true,flick:crand()<.4});}
@@ -13659,6 +13661,274 @@ function tick57(dt){if(JET57.length){jetT57-=dt;if(jetT57<=0){jetT57=.08;for(con
     case'lamina':return{k:'pass',mul:.55,mat:'lamina'};case'tarima':return{k:'pass',mul:Math.random()<.3?1:.6,mat:'madera'};
     case'malla':return{k:Math.random()<.9?'pass':'stop',mul:1,mat:'fierro',bars:1};case'celosia':return{k:Math.random()<.45?'pass':'stop',mul:1,mat:'concreto'};
     case'organo':return{k:Math.random()<.75?'pass':'stop',mul:.7,mat:'madera'};case'vidrio':return{k:'stop',mat:'vidrio'};case'adobe':return{k:'stop',mat:'adobe'};default:return{k:'stop',mat:W.mat};}};}
+
+
+// =====================================================================
+//  v5.8 VENTANAS: una sola regla para todas las ventanas del mapa
+//  · Las de fachada (todos los pisos, todas las colonias): vidrio de 3 mm que se rompe a golpes, a balazos y con explosiones,
+//    con protección de tubo donde la tiene, y se queda roto aunque te vayas y regreses.
+//  · Las de planta baja de lo que tiene interior (casas, comandancia, escuela, locales por atrás): hueco real en el muro,
+//    marco según la colonia (aluminio corrediza, herrería abatible o madera), vidrio por hoja, se abren y se cierran por dentro,
+//    se puede salir y entrar por ellas, los picos cortan, la protección se arranca con barreta o marro, y los zombis
+//    rompen el vidrio, se meten si no hay protección y si la hay meten los brazos.
+// =====================================================================
+const D58={st:{fac:0,ent:0,melee:0,shot:0,boom:0,open:0,close:0,pass:0,cut:0,pry:0,reach:0,clean:0,zbang:0,zin:0,zreach:0,blind:0},err:null};
+const SILL58=.85,TOP58=2.35,WIN58=[];
+const GL58=GL50.clone();GL58.side=THREE.DoubleSide;
+const G58={tube:new THREE.CylinderGeometry(1,1,1,6,1,true)};
+const err58=e=>{if(!D58.err)D58.err=String(e&&e.stack||e).slice(0,400);};
+
+// ---------------------------------------------------------------------
+//  A) FACHADA: cada ventana dibujada queda registrada (dónde está, si tiene protección, si ya estaba rota)
+// ---------------------------------------------------------------------
+{const _w=window50;window50=function(D,VG,cx,cz,F,y0,S,lit,bars,f){const ch=BUILD;if(!ch||!VG)return _w.apply(this,arguments);
+  const key=Math.round(cx*10)+','+Math.round(cz*10)+','+y0,was=!!(ch.st&&ch.st.wb58&&ch.st.wb58.has(key)),vi=VG.length;
+  _w.call(this,D,VG,cx,cz,F,y0,was?Object.assign({},S,{brk:99}):S,lit,bars,f);
+  try{const r1=h41(cx,cz+y0,61),r2=h41(cx+y0,cz,62),board=!lit&&r1<S.brd*(f===0?2:1),br=!board&&(was||r2<S.brk*(f===0?1.7:1));
+    (ch.w58F=ch.w58F||[]).push({cx,cz,F,y0,yb:y0+.85,bars:!!bars,board,br,live:false,vi:VG.length>vi?vi:-1,key,gC:S.gC,ch,r3:h41(cz,cx+y0,63)});D58.st.fac++;}catch(e){err58(e);}};}
+// la malla de vidrio de la cuadra guarda dónde empieza cada vidrio (para poder quitar solo el que se rompió)
+glass50=function(c){const g=c.VGrec;c.VGrec=null;if(!g||!g.length||!c.dMesh)return;if(!GL50.envMap&&env50()){GL50.envMap=ENV50;GL50.needsUpdate=true;}
+  const R=realize41(g),off=new Int32Array(R.length+1);for(let i=0;i<R.length;i++)off[i+1]=off[i]+R[i].attributes.position.count;
+  const gm=new THREE.Mesh(mergeG(R),GL50);gm.renderOrder=2;gm.castShadow=false;gm.receiveShadow=false;c.dMesh.add(gm);c.dMesh.userData.glass50=gm;c.gl58off=off;
+  try{if(c.w58F)for(const w of c.w58F)if(w.live)fbVis58(c,w);}catch(e){err58(e);}};
+// quitar el vidrio entero de la malla y poner los picos que quedan en el marco
+function fbVis58(c,w){if(w.shown||!c.dMesh)return;const gm=c.dMesh.userData.glass50,off=c.gl58off;
+  if(gm&&off&&w.vi>=0&&w.vi+1<off.length){const p=gm.geometry.attributes.position,A=p.array,v0=off[w.vi],v1=off[w.vi+1];for(let v=v0+1;v<v1;v++){A[v*3]=A[v0*3];A[v*3+1]=A[v0*3+1];A[v*3+2]=A[v0*3+2];}p.needsUpdate=true;}
+  else if(!gm)return;
+  const L=[];PTR=.05;put50(L,w.r3<.5?G50.brk1:G50.brk2,w.gC,w.cx,w.cz,w.F,0,w.yb+.05,.04,WW50-.08,WH50-.1,1);PTR=.8;
+  const m=new THREE.Mesh(mergeG(realize41(L)),GL50);m.renderOrder=2;m.castShadow=false;c.dMesh.add(m);w.shown=true;}
+// ¿hay una ventana de fachada en este punto?
+function fac58At(px,py,pz,tol){tol=tol||.4;for(const c of CITY.chunks){const L=c.w58F;if(!L||!L.length||!c.r)continue;const r=c.r,x0=r.x0!=null?r.x0:r.cx0,x1=r.x1!=null?r.x1:r.cx1,z0=r.z0!=null?r.z0:r.cz0,z1=r.z1!=null?r.z1:r.cz1;
+    if(px<x0-3||px>x1+3||pz<z0-3||pz>z1+3)continue;
+    for(const w of L){const dx=px-w.cx,dz=pz-w.cz;if(dx*dx+dz*dz>1.3)continue;const yaw=FYAW41[w.F],co=Math.cos(yaw),si=Math.sin(yaw),lx=dx*co-dz*si,lz=dx*si+dz*co;
+      if(Math.abs(lx)<=WW50/2+.02&&py>=w.yb-.02&&py<=w.yb+WH50+.02&&Math.abs(lz)<tol)return w;}}return null;}
+function fac58Break(w,how){if(w.br||w.board)return false;w.br=true;w.live=true;const ch=w.ch;if(ch.st){(ch.st.wb58=ch.st.wb58||new Set()).add(w.key);}
+  try{fbVis58(ch,w);}catch(e){err58(e);}
+  const yaw=FYAW41[w.F],nx=Math.sin(yaw),nz=Math.cos(yaw),y=w.yb+.75;
+  for(let n=0;n<3;n++)burst(w.cx+nx*.1,y+rnd(-.5,.5),w.cz+nz*.1,10,0xc8dce6,1.8,nx,nz);
+  sfx('glass');if(how!=='boom')sfx('glass',.7);noise(w.cx,w.cz,14,true);
+  if(w.y0===0&&how!=='boom')for(let k=0;k<1+(Math.random()<.5?1:0);k++)matPickup('vidrio',w.cx+nx*rnd(.5,1.1)+nz*rnd(-.5,.5),w.cz+nz*rnd(.5,1.1)+nx*rnd(-.5,.5));
+  D58.st[how]++;return true;}
+
+// ---------------------------------------------------------------------
+//  B) VENTANAS CON INTERIOR: hueco real en el muro de enfrente y en el de atrás
+// ---------------------------------------------------------------------
+// donde la fachada ya trae pintada una ventana (cada 3 m, al centro de cada módulo) y no estorba la puerta
+function win58Plan(L,f,kind,o,solidF,dx,dW,bd){const[x1,z1,x2,z2]=L,R={F:[],B:[]},W=WW50;if(!window.M58ON)return R;
+  const mk=(side,g0,g1)=>{const out=[];for(let k=0;3*k+2.15<=x2-x1+.01;k++){const u=3*k+1.5,a=x1+u-W/2,b=x1+u+W/2;if(a<x1+.3||b>x2-.3)continue;if(b>g0-.3&&a<g1+.3)continue;out.push({a,b,side});}return out;};
+  try{if(solidF)R.F=mk('F',dx,dx+dW);R.B=mk('B',bd,bd+1);}catch(e){err58(e);}return R;}
+// muro con huecos de puerta (de 2.25 para arriba) y de ventana (abajo el pretil, arriba el cerramiento)
+function zWall58(A,x1,x2,z,ns,y1,y2,col,gaps,wins){if(!wins||!wins.length)return zWall(A,x1,x2,z,ns,y1,y2,col,gaps);
+  const G=gaps.map(g=>[g[0],g[1],0]).concat(wins.map(w=>[w.a,w.b,1])).sort((p,q)=>p[0]-q[0]);let a=x1;
+  for(const[g0,g1,k]of G){zFace(A,a,g0,z,ns,y1,y2,col,x1);if(k){zFace(A,g0,g1,z,ns,y1,SILL58,col,x1);zFace(A,g0,g1,z,ns,TOP58,y2,col,x1);}else zFace(A,g0,g1,z,ns,2.25,y2,col,x1);a=g1;}
+  zFace(A,a,x2,z,ns,y1,y2,col,x1);}
+// lo físico del muro: tramos llenos, pretil (85 cm), cerramiento y la hoja (vidrio/marco) que tapa el hueco
+function wcol58(x1,x2,z0,z1,gaps,wins){const G=gaps.map(g=>[g[0],g[1],null]).concat((wins||[]).map(w=>[w.a,w.b,w])).sort((p,q)=>p[0]-q[0]);let a=x1;
+  for(const[g0,g1,w]of G){if(g0-a>.01)ccol(a,z0,g0,z1,3,{bld:true});
+    if(w){w.z0=z0;w.z1=z1;w.sc=ccol(g0,z0,g1,z1,SILL58,{bld:true,noClimb:true,mat:'concreto',sill58:w});w.lc=ccol(g0,z0,g1,z1,3,{y0:TOP58,bld:true,nogrid:true,noClimb:true});
+      w.pc=ccol(g0,z0,g1,z1,TOP58,{sight:false,id:'win58',w58:w,mat:'vidrio',noClimb:true});}
+    a=g1;}
+  if(x2-a>.01)ccol(a,z0,x2,z1,3,{bld:true});}
+// cada ventana: tipo de marco de la colonia, protección, vidrios por hoja y lo que ya traía (abandonada, rota)
+const BARS58={popular:.8,centro:.55,fracc:.35};
+function win58Build(R,L,f,kind,o,front,back,ifz,ibz,nsF,nsB,col,ix1,iz1,ix2,iz2){const ch=BUILD;if(!ch||!window.M58ON)return;try{
+  const[x1,z1,x2,z2]=L,inst=o.inst||null,tipo=FAROL_K[ch.kind]?'centro':colTipo(ch),S=style50({x1,z1,x2,z2},tipo,ch.kind,false),sv=ch.st&&ch.st.w58||{};
+  let nb=0;for(const side of['F','B'])for(const w of R[side]){if(!w.pc)continue;
+    const zo=side==='F'?front:back,zi=side==='F'?ifz:ibz,ns=side==='F'?nsF:nsB,id=Math.round(w.a*10)+':'+Math.round(zo*10),rb=h41(w.a+.37,zo+.11,81),rk=h41(zo+.53,w.a+.29,82);
+    const fr=inst==='policia'||inst==='aula'?'H':S.fr;
+    Object.assign(w,{ch,id,zo,zi,ns,zm:(zo+zi)/2,zf:zo-ns*.07,cx:(w.a+w.b)/2,fr,frC:inst==='aula'?0x3a5a4a:S.frC,gC:S.gC,inst,house:kind==='house',
+      bars:inst==='policia'||inst==='aula'?true:rb<(BARS58[tipo]!=null?BARS58[tipo]:.65),barsC:pk50([0x1a1a1a,0x1a1a1a,0xe8e6e0,0x2a4a3a,0x5a2a1a],h41(x1,z1,83)),
+      frost:kind==='house'&&side==='B'&&nb++===0,cur:kind==='house'&&rk<.65,curC:pk50(CUR50,rk*7%1),thick:Math.abs(zo-zi),box:[ix1,iz1,ix2,iz2],
+      g:fr==='A'?[0,0]:[0,0,0],op:0,barsOff:0,thin:inst==='policia'?0:1});
+    // abandonadas: vidrios rotos de antes (las de las colonias de siempre más)
+    if(h41(w.cx,zo,84)<S.brk*1.4)w.g[h41(zo,w.cx,85)<.5?0:1]=1;
+    const s0=sv[id];if(s0){w.g=s0.g.slice();w.op=s0.op;w.barsOff=s0.bo;}
+    w.pc.sight=false;(ch.w58E=ch.w58E||[]).push(w);WIN58.push(w);D58.st.ent++;}
+  // el hueco por dentro del muro: pretil, jambas y cerramiento aplanados (y el repisón de afuera)
+  const V=ch.V,rc=0xd8d2c4;PTR=.9;
+  for(const w of ch.w58E||[])if(w.ch===ch&&!w.rev){w.rev=1;const W=w.b-w.a,H=TOP58-SILL58;
+    V.push(pt(G.box,rc,w.cx,SILL58-.005,w.zm,W,.012,w.thick));V.push(pt(G.box,rc,w.cx,TOP58+.005,w.zm,W,.012,w.thick));
+    for(const x of[w.a+.006,w.b-.006])V.push(pt(G.box,rc,x,SILL58+H/2,w.zm,.012,H,w.thick));
+    V.push(pt(G.box,0xb4aea2,w.cx,SILL58-.035,w.zo+w.ns*.045,W+.14,.05,.1));}
+  PTR=.8;}catch(e){err58(e);}}
+
+// ---------- dibujo (una malla opaca y una de vidrio por cuadra; se rearma solo cuando algo cambia) ----------
+function bx58(L,c,x,y,z,sx,sy,sz){L.push(pt(G.box,c,x,y,z,sx,sy,sz));}
+function pane58(Lg,W,s,x,y0,y1,z,wd,rot){const st=W.g[s];if(st===2)return;const h=y1-y0;if(h<.02||wd<.02)return;
+  if(st===0){const c=W.frost?0xe8eef0:W.gC;PTR=.05;if(rot)Lg.push(pt(G.box,c,x,y0+h/2,z,.006,h,wd));else Lg.push(pt(G.box,c,x,y0+h/2,z,wd,h,.006));
+    if(W.frost){if(rot)Lg.push(pt(G.box,c,x+.004,y0+h/2,z,.006,h,wd));else Lg.push(pt(G.box,c,x,y0+h/2,z+.004,wd,h,.006));}PTR=.8;return;}
+  PTR=.05;Lg.push(pt((s&1)?G50.brk2:G50.brk1,W.gC,x,y0,z,wd,h,1,0,rot?Math.PI/2:0,0));PTR=.8;}
+// hoja abatible (herrería o madera): cerrada en el plano del marco, abierta a 90° hacia adentro
+function leaf58(Lo,Lg,W,s,xa,xb,ya,yb,open,hingeL){const fc=W.frC,t=W.fr==='W'?.055:.032,d=W.fr==='W'?.05:.03,wd=xb-xa,h=yb-ya,mu=W.fr==='W'?.03:.018;
+  if(!open){const z=W.zf;bx58(Lo,fc,xa+t/2,ya+h/2,z,t,h,d);bx58(Lo,fc,xb-t/2,ya+h/2,z,t,h,d);bx58(Lo,fc,(xa+xb)/2,yb-t/2,z,wd,t,d);bx58(Lo,fc,(xa+xb)/2,ya+t/2,z,wd,t,d);
+    bx58(Lo,fc,(xa+xb)/2,ya+h/2,z,mu,h-2*t,d*.8);bx58(Lo,fc,(xa+xb)/2,ya+h*.5,z,wd-2*t,mu,d*.8);
+    pane58(Lg,W,s,(xa+xb)/2,ya+t,yb-t,z,wd-2*t,false);return;}
+  const hx=hingeL?xa+.02:xb-.02,z0=W.zf,z1=W.zf-W.ns*wd,zc=(z0+z1)/2;
+  bx58(Lo,fc,hx,ya+h/2,z0-W.ns*t/2,d,h,t);bx58(Lo,fc,hx,ya+h/2,z1+W.ns*t/2,d,h,t);bx58(Lo,fc,hx,yb-t/2,zc,d,t,wd);bx58(Lo,fc,hx,ya+t/2,zc,d,t,wd);
+  bx58(Lo,fc,hx,ya+h/2,zc,d*.8,h-2*t,mu);bx58(Lo,fc,hx,ya+h*.5,zc,d*.8,mu,wd-2*t);
+  pane58(Lg,W,s,hx,ya+t,yb-t,zc,wd-2*t,true);}
+function draw58(W,Lo,Lg){if(W.blind){PTR=.95;bx58(Lo,0x8e8c86,W.cx,(SILL58+TOP58)/2,W.zm,W.b-W.a,TOP58-SILL58,W.thick-.02);bx58(Lo,0xb8b4aa,W.cx,(SILL58+TOP58)/2,W.zm-W.ns*(W.thick/2-.006),W.b-W.a-.02,TOP58-SILL58-.02,.012);PTR=.8;return;}const a=W.a,b=W.b,w=b-a,H=TOP58-SILL58,y0=SILL58,z=W.zf,fc=W.frC,A=W.fr==='A',ft=A?.045:W.fr==='W'?.065:.035,fd=A?.06:W.fr==='W'?.08:.045;
+  PTR=A?.35:.6;
+  // marco fijo
+  bx58(Lo,fc,W.cx,TOP58-ft/2,z,w,ft,fd);bx58(Lo,fc,W.cx,y0+ft/2,z,w,ft,fd);bx58(Lo,fc,a+ft/2,y0+H/2,z,ft,H,fd);bx58(Lo,fc,b-ft/2,y0+H/2,z,ft,H,fd);
+  if(A){// corrediza: dos hojas en dos rieles; la de la derecha se corre detrás de la izquierda
+    const wi=w-2*ft,sw=wi/2+.03,hs=H-2*ft,ys=y0+ft;
+    for(let s=0;s<2;s++){const zz=z+W.ns*(s?-.014:.014),xc=s===0?a+ft+sw/2:(W.op?a+ft+sw/2+.02:b-ft-sw/2),st=.032;
+      bx58(Lo,fc,xc-sw/2+st/2,ys+hs/2,zz,st,hs,.022);bx58(Lo,fc,xc+sw/2-st/2,ys+hs/2,zz,st,hs,.022);bx58(Lo,fc,xc,ys+hs-st/2,zz,sw,st,.022);bx58(Lo,fc,xc,ys+st/2,zz,sw,st,.022);
+      pane58(Lg,W,s,xc,ys+st,ys+hs-st,zz,sw-2*st,false);}
+    // jaladera y seguro
+    bx58(Lo,0x9a9ea2,b-ft-.06,y0+H*.5,z-W.ns*.03,.02,.12,.02);}
+  else{// abatible: ventila (o montante) fija arriba y dos hojas que abren hacia adentro
+    const yv=TOP58-.32;bx58(Lo,fc,W.cx,yv,z,w-2*ft,ft,fd);pane58(Lg,W,2,W.cx,yv+ft/2,TOP58-ft,z,w-2*ft,false);
+    const xm=W.cx;leaf58(Lo,Lg,W,0,a+ft,xm,y0+ft,yv-ft/2,!!W.op,true);leaf58(Lo,Lg,W,1,xm,b-ft,y0+ft,yv-ft/2,!!W.op,false);}
+  // protección: tubos de verdad por fuera, empotrados en el muro, con soleras
+  if(W.bars&&!W.barsOff){const zb=W.zo+W.ns*.05,bc=W.barsC,n=Math.max(6,Math.round((w+.1)/.12));PTR=.55;
+    for(let k=0;k<=n;k++){const x=a-.05+k*(w+.1)/n;Lo.push(pt(G58.tube,bc,x,y0+H/2,zb,.011,H+.18,.011));}
+    for(const y of[y0+.12,y0+H*.5,TOP58-.12])bx58(Lo,bc,W.cx,y,zb,w+.16,.035,.008);
+    for(const x of[a-.08,b+.08])for(const y of[y0+.12,TOP58-.12])bx58(Lo,bc,x,y,W.zo+W.ns*.025,.03,.03,.05);}
+  // cortina por dentro
+  if(W.cur){const zc=W.zi-W.ns*.06;PTR=.95;bx58(Lo,0x6a6a6a,W.cx,TOP58+.07,zc,w+.3,.018,.018);bx58(Lo,W.curC,W.op?a+.22:a+.3,y0+H/2-.04,zc,W.op?.42:.58,H+.14,.022);}
+  PTR=.8;}
+function mesh58(ch){if(!ch.g)return;for(const m of ch.w58M||[]){ch.g.remove(m);m.geometry.dispose();}ch.w58M=[];const Lo=[],Lg=[];
+  for(const W of ch.w58E||[])try{draw58(W,Lo,Lg);}catch(e){err58(e);}
+  if(Lo.length){const m=new THREE.Mesh(mergeG(Lo),VC);m.castShadow=true;m.receiveShadow=true;ch.g.add(m);ch.w58M.push(m);}
+  if(Lg.length){const m=new THREE.Mesh(mergeG(Lg),GL58);m.renderOrder=2;m.castShadow=false;ch.g.add(m);ch.w58M.push(m);}}
+function save58(W){const st=W.ch.st;if(!st)return;st.w58=st.w58||{};st.w58[W.id]={g:W.g.slice(),op:W.op,bo:W.barsOff};}
+function redraw58(W){save58(W);try{mesh58(W.ch);}catch(e){err58(e);}}
+
+// ---------- enganches de la cuadra ----------
+{const _bc=buildChunk;buildChunk=function(c){c.w58F=[];c.w58E=[];c.w58M=[];return _bc.apply(this,arguments);};}
+{const _cm=chunkMeshes;chunkMeshes=function(ch){const r=_cm.apply(this,arguments);try{if(ch.w58E&&ch.w58E.length){blind58(ch);mesh58(ch);}}catch(e){err58(e);}return r;};}
+// ventana que quedó pegada al muro del vecino (no hay patio ni calle enfrente): está tapiada con block, como pasa cuando el de al lado construye
+function blind58(ch){for(const W of ch.w58E){if(W.chk)continue;W.chk=1;const x0=W.a+.05,x1=W.b-.05,za=W.zo+W.ns*.03,zb=W.zo+W.ns*.75,z0=Math.min(za,zb),z1=Math.max(za,zb);
+    for(const c of qCols(x0,z0,x1,z1)){if(c===W.sc||c===W.pc||c===W.lc||c.h<1||c.nogrid||c.gridOnly||c.zonly||c.tree||c.w58||c.car||c.id==='door'||c.id==='car')continue;
+      if(c.x2<=x0||c.x1>=x1||c.z2<=z0||c.z1>=z1)continue;W.blind=1;break;}
+    if(W.blind){const i=WIN58.indexOf(W);if(i>=0)WIN58.splice(i,1);const p=W.pc;p.id='';delete p.w58;p.h=3;p.mat='concreto';p.sight=true;D58.st.blind++;}}}
+{const _dc=dropChunk;dropChunk=function(c){try{for(const W of c.w58E||[])save58(W);let k=0;for(let i=0;i<WIN58.length;i++)if(WIN58[i].ch!==c)WIN58[k++]=WIN58[i];WIN58.length=k;
+    for(const z of zombies)if(z.w58&&z.w58.W.ch===c)z.w58=null;}catch(e){err58(e);}
+  const r=_dc.apply(this,arguments);c.w58F=null;c.w58E=null;c.w58M=null;return r;};}
+
+// ---------- ¿en qué hoja cayó? ----------
+function sash58(W,x,y){if(x<W.a-.02||x>W.b+.02||y<SILL58-.02||y>TOP58+.02)return-1;if(W.fr==='A'){if(W.op)return x<W.cx?0:-2;return x<W.cx?0:1;}
+  if(y>TOP58-.32)return 2;if(W.op)return-2;return x<W.cx?0:1;}
+// por dónde se puede pasar (sin protección): la mitad abierta, o la hoja corrediza sin vidrio, o las hojas abiertas
+function open58(W){if(W.bars&&!W.barsOff)return null;
+  if(W.fr==='A'){if(W.op)return{x0:W.cx,x1:W.b,picos:false};for(const s of[1,0])if(W.g[s]>=1)return{x0:s?W.cx:W.a,x1:s?W.b:W.cx,picos:W.g[s]===1};return null;}
+  return W.op?{x0:W.a,x1:W.b,picos:false}:null;}
+function brkSash58(W,s,how,side){if(s<0||W.g[s]!==0)return false;W.g[s]=1;redraw58(W);const y=s===2?TOP58-.16:SILL58+.6;
+  for(let n=0;n<3;n++)burst(W.cx+rnd(-.4,.4),y+rnd(-.3,.3),W.zf,10,0xc8dce6,1.8,0,W.ns*(side||1));
+  sfx('glass');noise(W.cx,W.zo,14,true);if(how!=='boom'){const sd=side||1;matPickup('vidrio',W.cx+rnd(-.4,.4),W.zm+W.ns*sd*(W.thick/2+rnd(.4,.8)));}
+  D58.st[how]++;return true;}
+
+// ---------- golpes: a la ventana de fachada o a la hoja que tienes enfrente ----------
+function cut58(n,odds,msg){P.hp-=n;if(typeof hurtFx==='function')hurtFx();if(Math.random()<odds)P.bleeding=true;popText(msg||'¡Te cortaste con el vidrio!');D58.st.cut++;}
+{const _wh=wallHit42;wallHit42=function(mv){try{if(!mv.ground){const r=hit58(mv);if(r!=null)return r;}}catch(e){err58(e);}return _wh.apply(this,arguments);};}
+function hit58(mv){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),kick=mv.src==='k',fist=!kick&&P.weapon==='fists',hy=(P.y||0)+(kick?1.0:1.2);
+  const w=wallHit(P.x,P.z,fx,fz,1.3,1.4,99,P.y);if(!w)return null;const c=w.c,hx=P.x+fx*w.t,hz=P.z+fz*w.t;
+  if(c.w58){const W=c.w58,s=sash58(W,hx,hy),bars=W.bars&&!W.barsOff,side=Math.sign((P.z-W.zm)*W.ns)>0?-1:1;
+    if(s===-2){return true;}// abierta: no hay nada que golpear
+    if(bars&&(kick||fist)&&side<0){sfx('clink',.8);sfx('thud',.4);popText('La protección no deja');if(!PANC_said.bar58){PANC_said.bar58=1;say('Tiene protección. Con algo largo le puedo pegar al vidrio entre los tubos… o arrancarla con una barreta.',3.5);}return true;}
+    if(s<0){sfx('clink',.5);return true;}
+    if(W.g[s]===0){brkSash58(W,s,'melee',side);if(fist)cut58(6,.3,'¡Te cortaste la mano!');else if(kick&&Math.random()<.15)cut58(3,0);
+      if(!PANC_said.win58b){PANC_said.win58b=1;say(fist?'¡Au! Un vidrio a puño limpio… mejor con algo.':'¡Se rompió el vidrio! Quedaron picos en el marco.',3);}return true;}
+    if(W.g[s]===1){W.g[s]=2;redraw58(W);sfx('glass',.5);burst(W.cx,SILL58+.6,W.zf,8,0xc8dce6,1.4);if(fist)cut58(4,.2,'¡Picos!');D58.st.clean++;return true;}
+    sfx('clink',.4);return true;}
+  if(hy<.8)return null;const F=fac58At(hx,hy,hz,.45);if(!F||F.board)return null;
+  if(F.br){sfx('glass',.35);burst(F.cx,hy,F.cz,5,0xc8dce6,1);return true;}
+  if(F.bars&&(kick||fist)){sfx('clink',.8);popText('La protección no deja');return true;}
+  fac58Break(F,'melee');if(fist)cut58(6,.3,'¡Te cortaste la mano!');else if(kick&&Math.random()<.15)cut58(3,0);return true;}
+
+// ---------- balas: el vidrio se rompe y la bala sigue; entre los tubos pasa casi siempre ----------
+let SH58=null;
+{const _s=shoot55;shoot55=function(O,D){SH58={O,D};try{return _s.apply(this,arguments);}finally{SH58=null;}};}
+function shotSash58(W){if(!SH58)return 0;const{O,D}=SH58;if(Math.abs(D.z)<1e-4)return-1;const t=(W.zf-O.z)/D.z;return sash58(W,O.x+D.x*t,O.y+D.y*t);}
+{const _r=rule55;rule55=function(c){if(c&&c.id==='win58'&&c.w58){const W=c.w58;if(W.bars&&!W.barsOff&&Math.random()<.15)return{k:'stop',mat:'fierro',bars:1};
+    const s=shotSash58(W);if(s>=0&&W.g[s]===0)return{k:'pass',mul:.9,mat:'vidrio',glass:1};return{k:'skip'};}return _r.apply(this,arguments);};}
+{const _hg=hitGlass;hitGlass=function(c){if(c&&c.w58){const W=c.w58,s=shotSash58(W);const sd=SH58?(Math.sign((SH58.O.z-W.zm)*W.ns)>0?-1:1):1;if(s>=0)brkSash58(W,s,'shot',sd);return;}return _hg.apply(this,arguments);};}
+// en la fachada: donde la bala pegaría en el muro pero ahí hay una ventana, se rompe el vidrio
+{const _h=hole55;hole55=function(px,py,pz,n,mat,D){try{if(mat!=='vidrio'&&py>.8){const F=fac58At(px,py,pz,.3);if(F&&!F.board){if(!F.br)fac58Break(F,'shot');return;}}}catch(e){err58(e);}return _h.apply(this,arguments);};}
+{const _sp=spark55;spark55=function(mat,px,py,pz){try{if(mat!=='vidrio'&&py>.8&&fac58At(px,py,pz,.3))mat='vidrio';}catch(e){}return _sp.call(this,mat,px,py,pz);};}
+// ---------- explosiones: revientan los vidrios alrededor ----------
+function boom58(x,z,R){for(const c of CITY.chunks)if(c.w58F)for(const w of c.w58F){if(w.br||w.board)continue;const d=Math.hypot(w.cx-x,w.cz-z,w.yb+.75-1);if(d<R)fac58Break(w,'boom');}
+  for(const W of WIN58){const d=hyp(W.cx-x,W.zo-z);if(d<R)for(let s=0;s<W.g.length;s++)if(W.g[s]===0)brkSash58(W,s,'boom',1);}}
+{const _ex=explodeTank;explodeTank=function(t){const was=!t||t.gone;const r=_ex.apply(this,arguments);try{if(!was)boom58(t.x,t.z,6.5);}catch(e){err58(e);}return r;};}
+
+// ---------- acciones: abrir, cerrar, salir, meterse, meter la mano, quitar picos, arrancar la protección ----------
+function near58(){if(!P||P.dead||P.act||P.air||(P.y||0)>.7)return null;let best=null,bd=1.25;const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
+  for(const W of WIN58){if(Math.abs(P.z-W.zm)>1.6||P.x<W.a-1||P.x>W.b+1)continue;const xi=clamp(P.x,W.a+.15,W.b-.15),dx=xi-P.x,dz=W.zm-P.z,d=hyp(dx,dz);
+    if(d>=bd)continue;if(d>.35&&(dx*fx+dz*fz)/d<.35)continue;bd=d;best={W,d,inside:(P.z-W.zm)*W.ns<0};}return best;}
+function act58(label,dur,fn,pose){P.act={type:'win58',t:0,dur,label,pose:pose||'hands',mm:0,fn};}
+function ctx58(){const n=near58();if(!n)return null;const W=n.W,inside=n.inside,bars=W.bars&&!W.barsOff,A=W.fr==='A',oa=open58(W);
+  const prio=n.d<.9;
+  const tool=['crowbar','halligan','marro'].find(k=>WEAP[k]&&(P.weapon===k||P.alt===k));
+  const barsAct=bars&&tool?{label:'Arrancar la protección con '+WEAP[tool].name.toLowerCase(),fn:()=>pry58(W,tool)}:null;
+  const picos=W.g.some(s=>s===1)?{label:'Quitar los picos del vidrio',fn:()=>clean58(W,inside)}:null;
+  if(inside){
+    if(!W.op){const o2=oa?{label:'Salir por la ventana',fn:()=>pass58(W)}:barsAct;
+      return{label:A?'Abrir la ventana (correrla)':'Abrir la ventana',fn:()=>openClose58(W,1),alt:o2||picos,alt2:o2?picos:null,prio};}
+    if(oa)return{label:'Salir por la ventana',fn:()=>pass58(W),alt:{label:'Cerrar la ventana',fn:()=>openClose58(W,0)},alt2:picos,prio};
+    return{label:'Cerrar la ventana',fn:()=>openClose58(W,0),alt:barsAct||{label:'Salir por la ventana (tiene protección)',fn:()=>{say('Tiene protección. Por aquí no salgo… a menos que la arranque con una barreta o un marro.',3.5);}},prio};}
+  if(bars){if(barsAct)return Object.assign({},barsAct,{prio,alt:picos});
+    return{label:'Ventana con protección',fn:()=>{say('Protección de tubo empotrada en el muro. Con una barreta o un marro la arranco… haciendo mucho ruido.',4);},prio};}
+  if(oa)return{label:'Meterse por la ventana',fn:()=>pass58(W),alt:picos,prio};
+  if(!A&&W.g.some(s=>s>=1))return{label:'Meter la mano y abrir',fn:()=>reach58(W),prio};
+  return{label:'Ventana (cerrada por dentro)',fn:()=>{say(A?'Tiene el seguro por dentro. Si rompo el vidrio de una hoja, sí quepo.':'Cerrada por dentro. Si rompo un vidrio, meto la mano y la abro.',3.5);},prio};}
+{const _ca=contextAction;contextAction=function(){let c=null,W=null;try{c=ctx58();W=c&&near58();}catch(e){err58(e);}const at=()=>{if(W)CTXAT=[W.W.cx,1.6,W.W.zm];return c;};if(c&&c.prio)return at();const r=_ca.apply(this,arguments);return r||(c?at():null);};}
+function openClose58(W,v){act58(v?'Abriendo…':'Cerrando…',.55,()=>{W.op=v;redraw58(W);sfx(W.fr==='A'?'scrape':'door',.45);noise(P.x,P.z,3,true);D58.st[v?'open':'close']++;});}
+function reach58(W){act58('Metiendo la mano…',1.1,()=>{W.op=1;redraw58(W);sfx('door',.4);if(W.g.some(s=>s===1)&&Math.random()<.35)cut58(4,.2,'¡Picos!');popText('Abriste la ventana por dentro');D58.st.reach++;});}
+function clean58(W,inside){act58('Quitando los picos…',1.4,()=>{let n=0;for(let s=0;s<W.g.length;s++)if(W.g[s]===1){W.g[s]=2;n++;}if(!n)return;redraw58(W);sfx('glass',.45);burst(W.cx,SILL58+.5,W.zf,8,0xc8dce6,1.2);
+  if(P.weapon==='fists'&&Math.random()<.25)cut58(2,0,'Uy…');matPickup('vidrio',P.x+rnd(-.3,.3),P.z+rnd(-.3,.3));D58.st.clean++;});}
+function pry58(W,tool){const dur=tool==='halligan'?4:tool==='marro'?3.2:5;
+  P.act={type:'win58p',t:0,dur,label:tool==='marro'?'Golpeando las anclas…':'Arrancando la protección…',pose:'hands',mm:0,w58:W,tool,fn:()=>{W.barsOff=1;redraw58(W);D58.st.pry++;
+    noise(W.cx,W.zo,tool==='marro'?22:14,true);sfx('bang');sfx('scrape',.7);shake=Math.max(shake,.15);popText('¡Arrancaste la protección!');if(typeof wearOut==='function')wearOut(6);
+    try{if(typeof pzMake52==='function'){const g=new THREE.BoxGeometry(W.b-W.a+.12,TOP58-SILL58+.1,.04);g.translate(W.cx,SILL58+(TOP58-SILL58)/2,W.zo+W.ns*.15);
+      const p=pzMake52(g,MM(W.barsC,.5,.4),{mat:'fierro',k:.12,what:'protección'});pzKick52(p,0,W.ns*((P.z-W.zm)*W.ns>0?1:-1),.6,.3);}}catch(e){}}};
+  sfx('scrape',.6);}
+// pasar por la ventana: el mismo movimiento de trepar, agachándose bajo el cerramiento
+function pass58(W){const oa=open58(W);if(!oa)return;const inside=(P.z-W.zm)*W.ns<0,lx=clamp(P.x,oa.x0+.3,oa.x1-.3),lz=inside?W.zo+W.ns*.55:W.zi-W.ns*.5;
+  if(oa.picos)cut58(8,.3,'¡Te cortaste con los picos!');
+  for(const c of[W.sc,W.lc,W.pc])if(c)c.zonly=true;W.passT=3;
+  P.x=clamp(P.x,oa.x0+.25,oa.x1-.25);startClimb({over:true,top:SILL58,dh:SILL58,lx,lz,c:W.sc});
+  const a=P.act;if(a&&a.type==='climb'){const f0=a.fn;a.w58=W;a.fn=x=>{try{f0(x);}finally{unpass58(W);}};}
+  D58.st.pass++;if(!PANC_said.win58p){PANC_said.win58p=1;say(inside?'Por la ventana… sin hacer ruido.':'Adentro. Nadie me vio entrar… espero.',3);}}
+function unpass58(W){W.passT=0;for(const c of[W.sc,W.lc,W.pc])if(c)c.zonly=false;}
+
+// ---------- cada cuadro: protección (ruido mientras), pasos que se quedaron a medias y los zombis en las ventanas ----------
+let zT58=0;
+{const _up=updatePlayer;updatePlayer=function(dt){const r=_up.apply(this,arguments);try{tick58(dt);}catch(e){err58(e);}return r;};}
+function tick58(dt){if(!P)return;
+  if(P.act&&P.act.type==='win58p'){const a=P.act;a.n58=(a.n58||0)+dt;if(a.n58>.6){a.n58=0;sfx(a.tool==='marro'?'bang':'scrape',.5);noise(P.x,P.z,a.tool==='marro'?16:9,true);shake=Math.max(shake,.06);}}
+  for(const W of WIN58)if(W.passT>0){W.passT-=dt;if(!(P.act&&P.act.type==='climb'&&P.act.w58===W)&&W.passT<2.2||W.passT<=0)unpass58(W);}
+  zT58-=dt;if(zT58>0)return;const step=.25;zT58=step;
+  const near=WIN58.filter(W=>Math.abs(W.cx-P.x)<16&&Math.abs(W.zo-P.z)<16);if(!near.length){for(const z of zombies)if(z.w58)z.w58=null;return;}
+  for(const z of zombies){if(z.dead||z.dog||z.civ||z.scripted||z.fall>0||z.downed||z.rag){if(z.w58)z.w58=null;continue;}
+    if(z.w58){if(!/chase|search|suspicious/.test(z.state)){z.w58=null;continue;}bang58(z,step);continue;}
+    if(z.state!=='chase'||(z.w58cd||0)>T58())continue;
+    for(const W of near){const out=(z.z-W.zo)*W.ns;if(out<0||out>1.1||z.x<W.a-.3||z.x>W.b+.3)continue;const B=W.box;if(P.x<B[0]||P.x>B[2]||P.z<Math.min(B[1],B[3])||P.z>Math.max(B[1],B[3]))continue;
+      z.w58={W,t:0,hx:clamp(z.x,W.a+.25,W.b-.25),hz:W.zo+W.ns*.42,n:0,life:0};D58.st.zbang++;break;}}}
+const T58=()=>performance.now()/1000;
+function bang58(z,dt){const Z=z.w58,W=Z.W,B=W.box;Z.t+=dt;Z.life+=dt;
+  const pin=P.x>=B[0]&&P.x<=B[2]&&P.z>=Math.min(B[1],B[3])&&P.z<=Math.max(B[1],B[3]);
+  if(!pin||Z.life>14){z.w58=null;z.w58cd=T58()+6;return;}
+  if(Z.t<1.2)return;Z.t=0;Z.n++;
+  const bars=W.bars&&!W.barsOff,oa=open58(W);
+  // primero el vidrio (aunque tenga protección: mete las manos entre los tubos)
+  const s=W.g.findIndex((v,i)=>v===0&&i<2);
+  if(s>=0&&!(W.fr!=='A'&&W.op)){brkSash58(W,s,'zbang',1);D58.st.zbang++;if(!PANC_said.zw58){PANC_said.zw58=1;say('¡Están rompiendo la ventana!',2.5);}return;}
+  if(oa){// sin protección y con paso: se mete
+    const x=clamp(z.x,oa.x0+.2,oa.x1-.2);z.x=x;z.z=W.zi-W.ns*.6;if(z.h)z.h.g.position.set(z.x,z.yo||0,z.z);if(oa.picos)z.hp-=10;
+    z.w58=null;z.stun=Math.max(z.stun||0,.8);sfx('thud',.7);popText('¡Se metió por la ventana!');D58.st.zin++;return;}
+  // no cabe (protección o la hoja cerrada con herrería): mete el brazo
+  const reach=(P.z-W.zi)*-W.ns<1.0&&P.x>W.a-.35&&P.x<W.b+.35&&(W.g.some(v=>v>=1)||W.op);
+  if(reach){P.hp-=6;if(typeof hurtFx==='function')hurtFx();popText(bars?'¡Te alcanzó entre los barrotes!':'¡Te alcanzó por la ventana!');D58.st.zreach++;}}
+// el zombi que golpea la ventana se queda ahí (no se va a buscar la puerta mientras)
+{const _uz=updateZombie;updateZombie=function(z,dt){const r=_uz.apply(this,arguments);try{const Z=z.w58;if(Z&&!z.dead){z.x=Z.hx;z.z=Z.hz;const yaw=Math.atan2(0,-Z.W.ns);z.yaw=yaw;if(z.h){z.h.g.position.x=z.x;z.h.g.position.z=z.z;z.h.g.rotation.y=yaw;}}}catch(e){err58(e);}return r;};}
+
+// ---------- las cuadras del arranque ----------
+// Se arman al cargar la página, antes de que existan las reglas de v5.1 en adelante (puertas por piezas, muros, ventanas…).
+// Se vuelven a armar aquí, igual que cuando uno se aleja y regresa, para que todo el mapa siga las mismas reglas desde el principio.
+window.M58ON=true;
+try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D58.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err58(e);}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
