@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.1</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.2</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -2516,7 +2516,7 @@ function updateProj(dt){for(let i=proj.length-1;i>=0;i--){const p=proj[i];p.vy-=
     if(hz){const head=p.y-zY(hz)>1.42,pl=p.kind==='plate';hz.hp-=(pl?6:8)*(head?1.6:1);hz.stun=Math.max(hz.stun,(head?1.3:.6)*(pl?.8:1));hz.flash=.12;if(head)popText('¡En la cabeza!');
       if(hz.state!=='chase')startChase(hz);if(hz.hp<=0){if(head)killZ(hz);else bodyKill(hz,false);}}
     if(p.kind==='plate')burst(p.x,Math.max(p.y,.1),p.z,8,0xf0ede6,1.4);
-    if(p.kind==='oil'){addSlick(p.x,p.z);burst(p.x,.1,p.z,10,0xb89a30,1.3);}
+    if(p.kind==='oil'){STY61=(p.y||0)+.3;try{addSlick(p.x,p.z);burst(p.x,.1,p.z,10,0xb89a30,1.3);}finally{STY61=null;}}
     noise(p.x,p.z,p.kind==='plate'?9:11,false);}}}
 function shoot(){if(!P.pistol)return;P.pistol--;P.stats.shots++;const t=nearestZombie(14,P.yaw,.7)||nearestZombie(14,camF()&&Math.atan2(camF().fx,camF().fz),.7);
   if(t)P.yaw=Math.atan2(t.x-P.x,t.z-P.z);P.act={type:'shoot',t:0,dur:.5};sfx('shot');shake=.35;burst(P.x+Math.sin(P.yaw)*.7,1.4,P.z+Math.cos(P.yaw)*.7,6,0xffd27a,2);
@@ -2646,7 +2646,7 @@ function updatePlayer(dt){
   if(consume('dual'))toggleDual();
   if(P.taped.der&&consume('swap')){say('La hoja está amarrada a mi brazo.',2);}
   else if(consume('swap')){if(P.off){if(P.taped.izq)say('La izquierda tiene la hoja amarrada.',2);else toggleDual();}else if((P.alt||P.weapon==='chair')&&!P.act){P.act={type:'swap',t:0,dur:.45};setTimeout(()=>showSel('w'),470);}else showSel('w');}
-  if(slicks.length&&!P.air&&!P.act&&hyp(P.vx,P.vz)>4.3&&inSlick(P.x,P.z)){P.act={type:'stagger',t:0,dur:.9};P.hp-=3;P.stats.dmg+=3;hurtFx();popText('¡Me resbalé!');P.vx*=.3;P.vz*=.3;}
+  if(slicks.length&&!P.air&&!P.act&&hyp(P.vx,P.vz)>4.3&&inSlick(P.x,P.z,P.y||0)){P.act={type:'stagger',t:0,dur:.9};P.hp-=3;P.stats.dmg+=3;hurtFx();popText('¡Me resbalé!');P.vx*=.3;P.vz*=.3;}
   // sobre una mesa o barra: entre varios la sacuden hasta tirarte
   if(P.y-FLY61>.45&&!P.air&&!P.dead){let n=0,nz=null;const S44w=typeof surf44==='function'?surf44():null,hv44=!!(S44w&&S44w.car);for(const z of zombies){if(z.dead||z.dog||z.state!=='chase'||z.fall>0||z.downed||z.cl44||z.up44||P.y-zY(z)<.45||P.y-zY(z)>2.2)continue;if(hyp(z.x-P.x,z.z-P.z)<1.7){n++;nz=z;}}
     P.wob=Math.max(0,(P.wob||0)+(n>=(hv44?3:2)?dt*(n-(hv44?2:1))*(hv44?.35:.6):-dt*.6));if(P.wob>.2){shake=Math.max(shake,.04+P.wob*.05);hint(hv44?'¡Están meciendo el coche!':'¡Están sacudiendo la mesa!',2,'hwob');}
@@ -2802,7 +2802,7 @@ function updateZombie(z,dt){
       else z.path=null;
       const yy=Math.atan2(mx-z.x,mz-z.z);z.yaw+=angDiff(yy,z.yaw)*Math.min(1,dt*7);
       z.x+=Math.sin(z.yaw)*speed*dt;z.z+=Math.cos(z.yaw)*speed*dt;z.walkPh+=dt*speed*3.2;
-      z.slipCd=(z.slipCd||0)-dt;if(slicks.length&&speed>1&&z.slipCd<=0&&inSlick(z.x,z.z)){z.slipCd=3;knockDown(z,Math.sin(z.yaw),Math.cos(z.yaw),.5,2.6);z.fallFwd=Math.random()<.5;sfx('thud',.7);
+      z.slipCd=(z.slipCd||0)-dt;if(slicks.length&&speed>1&&z.slipCd<=0&&inSlick(z.x,z.z,z.yo||0)){z.slipCd=3;knockDown(z,Math.sin(z.yaw),Math.cos(z.yaw),.5,2.6);z.fallFwd=Math.random()<.5;sfx('thud',.7);
         if(d<12)popText('¡Se resbaló!');noise(z.x,z.z,4,false);}}}
   if(z.state==='chase'&&!busy&&d<2.5)z.yaw+=angDiff(toP,z.yaw)*Math.min(1,dt*5);
   if(z.knock>0){/* empujado */}
@@ -3855,7 +3855,7 @@ function enterable(L,f,kind,o){o=o||{};const ch=BUILD,[x1,z1,x2,z2]=L,floors=o.f
   const solidF=house||o.front==='wall',dW=o.dW||(house?1.1:1.3),dx=o.dx!=null?o.dx:(house?cr(x1+1.2,x2-2.3):(x1+x2)/2-dW/2),bd=o.bd!=null?o.bd:cr(x1+1.2,x2-2.2);
   const W58=win58Plan(L,f,kind,o,solidF,dx,dW,bd);
   // fachada: pisos de arriba completos; planta baja con huecos reales de puerta
-  facBox(FA,x1,z1,x2,z2,3.02,h,cf);xFace(FA,x1,z1,z2,-1,0,3.02,cf);xFace(FA,x2,z1,z2,1,0,3.02,cf);zWall58(FA,x1,x2,back,nsB,0,3.02,cf,[[bd,bd+1]],W58.B);
+  if(ok62(L,f,kind,o,floors)){U62={L,f,kind,o,floors,h,FA,cf,front,back,nsF,nsB,house,ch,nC:colliders.length,nV:V.length,nS:CITY.spots.length,nLo:CITY.loot.length};if(FB41&&!FB41.A){FB41.A=FA;FB41.col=cf;FB41.y1=3.02;FB41.h=h;}}else facBox(FA,x1,z1,x2,z2,3.02,h,cf);xFace(FA,x1,z1,z2,-1,0,3.02,cf);xFace(FA,x2,z1,z2,1,0,3.02,cf);zWall58(FA,x1,x2,back,nsB,0,3.02,cf,[[bd,bd+1]],W58.B);
   if(solidF)zWall58(FA,x1,x2,front,nsF,0,3.02,cf,[[dx,dx+dW]],W58.F);
   PTR=.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));if(!house)V.push(pt(G.box,dkc(col,.8),(x1+x2)/2,2.85,front-nsF*.06,x2-x1,.34,.18));PTR=.8;
   CITY.camBoxes.push({x1,z1,x2,z2,y1:3,y2:h+.5});ccol(x1,z1,x2,z2,h,{y0:h-.3,sight:false,nogrid:true,roof:true});
@@ -6503,7 +6503,7 @@ function edges41(ch){const L=ch.bl41;if(!L||!L.length)return;const r=ch.r,tipo=F
       const ladU=lad.filter(l=>fc.on(l.x,l.z,1)&&fc.on(l.tx,l.tz,1)).map(l=>fc.U(l.x,l.z));
       for(let kx=0;3*kx+2.15<=fc.W+.01;kx++){const u=3*kx+1.5;if(ladU.some(q=>Math.abs(q-u)<1.1))continue;
         for(let f=0;f<floors;f++){const y0=3*f;if(y0+2.4>h)break;
-          if(f===0){if(B.shop||B.ent)continue;if(doorU.some(([q,w])=>Math.abs(q-u)<w+.7))continue;}
+          if(B.up62&&f>0&&(fc.F==='N'||fc.F==='S'))continue;if(f===0){if(B.shop||B.ent)continue;if(doorU.some(([q,w])=>Math.abs(q-u)<w+.7))continue;}
           if(!block){PTR=.85;fbox41(D,fc,sillC,u,y0+.76,.07,1.6,.07,.14);}
           const bal=f>(B.shop?1:0)&&front&&balB&&h41(u+B.x1,y0+B.z1,51)<.75;
           if(bal){const[x,z]=fc.P(u,0),yaw=FYAW41[fc.F];PTR=.85;fbox41(V,fc,tipo==='centro'?trimC:0xa8a49c,u,y0+.05,.4,1.95,.1,.8);
@@ -6852,7 +6852,7 @@ const _bc41t=buildChunk;buildChunk=function(c){c.tk41n=0;return _bc41t.apply(thi
 // ---------- armado de una cuadra (geometría fundida por material) ----------
 function chunkMeshes(ch){const T=CITY.T,g=ch.g,add=m=>{if(m)g.add(m);};
   if(ch.V.length){let o=0;ch.vOff=new Int32Array(ch.V.length+1);for(let q=0;q<ch.V.length;q++){ch.vOff[q]=o;o+=ch.V[q].attributes.position.count;}ch.vOff[ch.V.length]=o;const m=cmesh(ch.V,VC);m.castShadow=true;m.receiveShadow=true;g.add(m);ch.vMesh=m;}
-  ch.FAC.forEach((A,k)=>add(meshA(A,T.fac[k],true)));
+  ch.FAC.forEach((A,k)=>add(meshA(A,T.fac[k],true)));glMesh62(ch,add);
   add(meshA(ch.SHOP,T.shop));add(meshA(ch.HOUSE,T.house));add(meshA(ch.HOME,T.home));add(meshA(ch.SIGN,T.sign));add(meshA(ch.SIGNOFF,T.signOff));ch.ssMesh=meshA(ch.SS,T.street);add(ch.ssMesh);
   add(meshA(ch.TILE,matFloorTile));add(meshA(ch.WOOD,matFloorWood));add(meshA(ch.INW,matPlaster));add(meshA(ch.CEIL,M(0x4a453e)));
   add(meshA(ch.ROAD,matAsphalt));add(meshA(ch.SIDE,T.side));add(meshA(ch.PAVE,FAROL_K[ch.kind]?T.adoq:T.pave));add(meshA(ch.GRASS,T.grass));add(meshA(ch.DIRT,T.dirt));if(ch.COBB)add(meshA(ch.COBB,surfMat('cob')));if(ch.TERR)add(meshA(ch.TERR,surfMat('ter')));
@@ -8071,7 +8071,7 @@ const _tr44=new THREE.Vector3(),_tr44b=new THREE.Vector3();
 //   del pecho (una barra o un mostrador bajo sí dejan alcanzar, como en la vida real).
 // =====================================================================
 function reach44(ax,az,bx,bz,ly){ly=ly||0;if(Math.abs(bx-ax)+Math.abs(bz-az)<.05)return true;
-  for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.h<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||y0+c.h<ly+1.05)continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}
+  for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.fl61||c.h-ly<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||c.h<ly+1.05)continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}
 // el golpe del jugador: si hay pared entre él y el zombi, el arma pega en la pared
 {const _hz=hitZ;hitZ=function(z,mv,i,blunt){if(z&&!reach44(P.x,P.z,z.x,z.z,P.y)){if(!P.wallTink44||performance.now()-P.wallTink44>300){P.wallTink44=performance.now();sfx(mv&&mv.src==='k'?'thud':'clink',.5);}return;}return _hz(z,mv,i,blunt);};}
 // los del zombi: zarpazo, tacleada, agarre, jalón de tobillo y mordida a la pierna
@@ -9707,7 +9707,7 @@ function win50(ch){const L=ch.bl41||[];if(!BUILD||!BUILD.VG)return;const D=DET41
       const busy=doorU.map(([q,w])=>[q,Math.min(w,1.2)]).concat(ladU.map(q=>[q,.8]));
       for(let kx=0;3*kx+2.15<=fc.W+.01;kx++){const u=3*kx+1.5;if(ladU.some(q=>Math.abs(q-u)<1.1))continue;
         for(let f=0;f<floors;f++){const y0=3*f;if(y0+2.4>h)break;
-          if(f===0){if(B.shop||B.ent)continue;if(doorU.some(([q,w])=>Math.abs(q-u)<w+.7))continue;}
+          if(B.up62&&f>0&&(fc.F==='N'||fc.F==='S'))continue;if(f===0){if(B.shop||B.ent)continue;if(doorU.some(([q,w])=>Math.abs(q-u)<w+.7))continue;}
           const[cx,cz]=fc.P(u,0);
           if(f>(B.shop?1:0)&&front&&balB&&h41(u+B.x1,y0+B.z1,51)<.75){balDoor50(D,VG,cx,cz,fc.F,y0,S);continue;}
           window50(D,VG,cx,cz,fc.F,y0,S,lit,bars,f);if(f===0)wins.push([cx,cz]);
@@ -13993,7 +13993,7 @@ try{const _gt=groundTarget;groundTarget=function(){const prev=CTX59;CTX59='touch
 // abierta o no: ahora solo cuenta como pared lo que de verdad tapa (el vidrio entero ya lo decidió la regla de arriba)
 {const _r44=reach44;reach44=function(ax,az,bx,bz,ly){const r=_r44.apply(this,arguments);if(r||!P||ax!==P.x||az!==P.z)return r;
   try{let z=null;for(const o of zombies)if(o.x===bx&&o.z===bz){z=o;break;}if(!z||(!THRU59.get(z)&&!z.c59))return r;ly=ly||0;
-    for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.h<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||y0+c.h<ly+1.05)continue;
+    for(const c of qCols(ax,az,bx,bz)){if(c.gridOnly||c.fl61||c.h-ly<1.2)continue;const y0=c.y0||0;if(y0>ly+1.25||c.h<ly+1.05)continue;
       if(c.id==='win58'||c.bars56||(c.id==='door'&&!c.sight&&c.k60!=='vidrio'))continue;if(segBox(ax,az,bx,bz,c))return false;}return true;}catch(e){err59(e);return r;}};}
 // el golpe que sí pasa: piquete entre los tubos, brazo metido, zombi atorado en la ventana
 {const _hz=hitZ;hitZ=function(z,mv,i,blunt){try{
@@ -14308,7 +14308,7 @@ const bars60=z=>{const T=thru59(z.x,z.z,P.x,P.z,1.2);return!!(T&&T.k==='bars'&&T
 
 // ---------- 4) arranque: las cuadras ya armadas se vuelven a armar con todas las reglas ----------
 try{for(const d of doors)if(d&&d.c&&d.c.k60==null){D60.st.late++;see60(d,kind56(d));}}catch(e){err60(e);}
-try{const t0=performance.now(),L=CITY.chunks.slice();for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();D60.rb={n:L.length,ms:Math.round(performance.now()-t0)};}catch(e){err60(e);}
+/* v6.2: el re-armado de arranque se hace al final, después de las reglas de pisos */
 
 // =====================================================================
 //  v6.1 PISOS CONTINUOS (regla general para todo edificio de varios pisos)
@@ -14324,7 +14324,7 @@ function err61(e){FL61.st.err++;if(FL61.st.err<8)console.warn('v61',e&&e.stack||
 function bldAt61(x,z){for(const B of FL61.B)if(x>B.x1&&x<B.x2&&z>B.z1&&z<B.z2)return B;return null;}
 function lvIdx61(B,y){let k=0;for(let i=1;i<B.lv.length;i++)if(B.lv[i]<=y+.6)k=i;return k;}
 function lvY61(B,y){return B.lv[lvIdx61(B,y)];}
-function inCore61(B,x,z){const c=B.core;return !!c&&x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2;}
+function inCore61(B,x,z){const c=B.core;if(B.cores)for(const q of B.cores)if(x>q.x1&&x<q.x2&&z>q.z1&&z<q.z2)return true;return !!c&&x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2;}
 function rampH61(r,x,z){const v=r.ax==='x'?x:z,u=clamp((v-r.a0)/(r.a1-r.a0),0,1);return r.y0+(r.y1-r.y0)*u;}
 function rampAt61(x,z,ymax){let g=-1e9;for(const r of FL61.R){if(x<r.x1||x>r.x2||z<r.z1||z>r.z2)continue;const s=rampH61(r,x,z);if(s<=ymax&&s>g)g=s;}return g;}
 // lo que se salta la vista según el piso de referencia (FLY61): lo de abajo y lo de arriba
@@ -14514,7 +14514,7 @@ function pl61(){if(!P)return;const B=FL61.B.length?bldAt61(P.x,P.z):null;if(B!==
   try{if(B&&!P.air&&P.fli61!==P.flA61&&!inCore61(B,P.x,P.z)){const i=P.fli61;P.flA61=i;
       if(B.kind==='torre'){if(i===B.lv.length-1){if(!B.ch.st.saidRoof61){B.ch.st.saidRoof61=1;say('Catorce pisos… ya no me dan las piernas. Pero desde aquí se ve todo.',4);}pkBanner('Azotea','Torre de oficinas');}
         else pkBanner(i===0?'Planta baja':'Piso '+(i+1),'Torre de oficinas');}
-      else if(B.kind==='escuela'&&i===1){pkBanner('Segundo piso','Escuela');if(!B.ch.st.said61){B.ch.st.said61=1;say('El pasillo de arriba… desde aquí se ve todo el patio.',3.6);}}}}catch(e){err61(e);}}
+      else if(B.g62)ban62(B,i);else if(B.kind==='escuela'&&i===1){pkBanner('Segundo piso','Escuela');if(!B.ch.st.said61){B.ch.st.said61=1;say('El pasillo de arriba… desde aquí se ve todo el patio.',3.6);}}}}catch(e){err61(e);}}
 {const _up=updatePlayer;updatePlayer=function(dt){pl61();return _up.apply(this,arguments);};}
 // soporte de un zombi: piso, losas y rampas a su alcance (hasta medio metro arriba de sus pies)
 // piso real bajo un punto: calle, losas de cada piso y rampas que estén a la altura de ref o abajo (para cuerpos, partículas, manchas y objetos)
@@ -14547,7 +14547,7 @@ function post61(z,B,dt){if(z.dead||!z.h||z.cl44||z.up44||z.c59||z.scripted||z.lo
   finally{CTX61=oc;FLY61=of;try{post61(z,B,dt);}catch(e){err61(e);}}};}
 // choque de zombis adentro de un edificio de pisos: con lo que está a su altura, no con la losa
 {const _co=collide;collide=function(o,r0){if(!o||o.up44||!o.fl61)return _co(o,r0);const y=o.yo||0;
-  for(let pass=0;pass<2;pass++)for(const c of qCols(o.x-1,o.z-1,o.x+1,o.z+1)){if(c.fl61||c.gridOnly||c.zonly||c.h<=y+.15||(c.y0||0)>y+1.6)continue;if(c.sill&&(o.vault||zSill(o,c)))continue;
+  for(let pass=0;pass<2;pass++)for(const c of qCols(o.x-1,o.z-1,o.x+1,o.z+1,1)){if(c.fl61||c.gridOnly||c.zonly||c.h<=y+.15||(c.y0||0)>y+1.6)continue;if(c.sill&&(o.vault||zSill(o,c)))continue;
     const hr=c.h-y,r=r0>=.29?r0+(hr>=.78?.06:hr>=.45?.04:0):r0,cx=clamp(o.x,c.x1,c.x2),cz=clamp(o.z,c.z1,c.z2),dx=o.x-cx,dz=o.z-cz,d=hyp(dx,dz);
     if(d<r){if(d>1e-5){o.x=cx+dx/d*r;o.z=cz+dz/d*r;}else{const l=o.x-c.x1,rr=c.x2-o.x,u=o.z-c.z1,b=c.z2-o.z,m=Math.min(l,rr,u,b);
       if(m===l)o.x=c.x1-r;else if(m===rr)o.x=c.x2+r;else if(m===u)o.z=c.z1-r;else o.z=c.z2+r;}}}};}
@@ -14680,6 +14680,203 @@ function schoolFloor61(ch){const d=ch.pk,rr=d.rr,{x0,z0,x1,z1}=ch.r,V=ch.V,W=x1-
   // 5) bodega de material
   shelfAt(ch,x1-.45,zm,7,false,0x6a6460);if(W-rr.r4>3)shelfAt(ch,X((rr.r4+W)/2),z0+.45,W-rr.r4-1.6,true,0x6a6460);addSpot('material',X(rr.r4+1.2),zm,{r:1.3});lamp(ch,X((rr.r4+W)/2),zm);
   for(const v of[(rr.wx+rr.r2)/2,(rr.r2+rr.r3)/2,(rr.r3+rr.r4)/2,rr.wx*.5])spawn61('escuela',X(v),z0+cr(2,7));if(W-rr.r3>9)spawn61('escuela',X(rr.r3+8),zf+.9);}
+
+// =====================================================================
+//  v6.2 PISOS CONTINUOS EN TODO EDIFICIO DONDE SE ENTRA (misma regla que la torre y la escuela)
+//  · Casas, locales y la comandancia de 2 y 3 pisos: escalera recta de concreto pegada a un muro
+//    (cada tramo del lado contrario al de abajo), losa con su hueco y barandal, cuartos arriba y
+//    la azotea con su caseta, tinaco y tendedero.
+//  · Las ventanas de arriba son huecos de verdad: se ve hacia adentro y hacia afuera, y el vidrio se rompe.
+//  · La escalera ocupa su lugar: lo que estorbaba en la planta baja se quita o se recorre.
+//  · Rutas por piso, vista, golpes, ruido, cosas, manchas y efectos: lo mismo de la v6.1.
+// =====================================================================
+var U62=null,LIFT62=0,M62=0;var UP62={st:{n:0,skip:0,err:0,brk:0,clr:0,mv:0,win:0,lv:0}};
+function err62(e){UP62.st.err++;if(UP62.st.err<8)console.warn('v62',e&&e.stack||e);}
+// ¿le caben escalera y cuartos? (fachada al sur o al norte, 2 pisos o más)
+function ok62(L,f,kind,o,floors){try{if(!M62||!(floors>=2)||(f!=='S'&&f!=='N'))return false;if(o&&o.inst&&o.inst!=='policia')return false;
+  const W=L[2]-L[0]-.4,D=L[3]-L[1]-.4;if(W<4.4||D<10.1){UP62.st.skip++;UP62.st.skipD=(UP62.st.skipD||0)+(D<10.1?1:0);return false;}return true;}catch(e){err62(e);return false;}}
+// ventanas de un muro de fachada: centradas en el módulo de 3 m (donde la fachada ya las pintaba)
+function rng62(s){let a=(Math.floor(s*4294967296)>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function junk62(V,x,z,R){PTR=.9;const k=R();if(k<.45)V.push(pt(G.box,0xd8d4c8,x,.006,z,.2+R()*.15,.004,.2+R()*.1,0,R()*3,0));else if(k<.75)V.push(pt(G.box,[0x8a6a3a,0x5a5048,0x3a4a5a][Math.floor(R()*3)],x,.12,z,.28+R()*.2,.24,.22+R()*.15,0,R()*3,0));else V.push(pt(G.box,0x2a2420,x,.004,z,.35+R()*.3,.003,.25+R()*.2,0,R()*3,0));PTR=.8;}
+function shelf62(ch,x,z,len,R){fbox(ch,0x6a6460,x,.9,z,.45,1.8,len,true,true);PTR=.85;for(const y of[.45,.9,1.35])for(let q=0;q<Math.floor(len/.45);q++){if(R()<.35)continue;ch.V.push(pt(G.box,[0x8a6a3a,0x9a7a4a,0xc8c0b0,0x5a6a7a][Math.floor(R()*4)],x,y+.13,z-len/2+.25+q*.45,.3,.24,.3));}PTR=.8;}
+function wins62(x1,x2){const out=[],W=WW50;for(let k=0;3*k+2.15<=x2-x1+.01;k++){const u=3*k+1.5,a=x1+u-W/2,b=x1+u+W/2;if(a<x1+.3||b>x2-.3)continue;out.push({a,b});}return out;}
+
+// ---------- quitar o recorrer lo que estorba la escalera de la planta baja ----------
+function clr62(ch,R,n0,cx){const[a,b,c,d]=R,ov=(x1,z1,x2,z2)=>x1<c&&x2>a&&z1<d&&z2>b;
+  for(let i=colliders.length-1;i>=n0.nC;i--){const q=colliders[i];if(q.bld||q.roof||q.id==='door'||q.id==='glass'||q.id==='win58'||q.sill58||q.gridOnly||(q.y0||0)>1||q.h>2.6)continue;
+    if(ov(q.x1,q.z1,q.x2,q.z2)){colliders.splice(i,1);colDirty=true;UP62.st.clr++;}}
+  const V=ch.V;for(let i=V.length-1;i>=n0.nV;i--){const g=V[i];if(!g||!g.isBufferGeometry)continue;const A=g.attributes.position.array;let mx=1e9,Mx=-1e9,My=-1e9,mz=1e9,Mz=-1e9;
+    for(let k=0;k<A.length;k+=3){if(A[k]<mx)mx=A[k];if(A[k]>Mx)Mx=A[k];if(A[k+1]>My)My=A[k+1];if(A[k+2]<mz)mz=A[k+2];if(A[k+2]>Mz)Mz=A[k+2];}
+    if(My>2.4||Mx-mx>4||Mz-mz>4||!ov(mx,mz,Mx,Mz))continue;for(let k=3;k<A.length;k++)A[k]=A[k%3];g.attributes.position.needsUpdate=true;UP62.st.clr++;}
+  const mvx=x=>x<(a+c)/2?Math.min(x,a-.45):Math.max(x,c+.45),into=(x,z)=>x>a&&x<c&&z>b&&z<d;
+  for(let i=n0.nS;i<CITY.spots.length;i++){const s=CITY.spots[i];if(into(s.x,s.z)){s.x=(a+c)/2<cx?c+.6:a-.6;UP62.st.mv++;}}
+  for(let i=n0.nLo;i<CITY.loot.length;i++){const L=CITY.loot[i];if(into(L.x,L.z)){L.x=(a+c)/2<cx?c+.5:a-.5;UP62.st.mv++;}}
+  const SP=CITY.spawn&&CITY.spawn.inside;if(SP)for(const p of SP)if(into(p[0],p[1]))p[0]=(a+c)/2<cx?c+.6:a-.6;}
+
+// ---------- vidrio de las ventanas de arriba: una malla por cuadra; al romperse se le quita su pedazo ----------
+function brk62(c){const p=c&&c.g62;if(!p||p.broken)return;p.broken=true;UP62.st.brk++;
+  const k=colliders.indexOf(c);if(k>=0){colliders.splice(k,1);colDirty=true;}
+  if(p.bars){const b=ccol(c.x1,c.z1,c.x2,c.z2,c.h,{y0:c.y0,sight:false,noClimb:true,mat:'fierro',l61:1,bars62:1});p.bc=b;}
+  hide62(p);const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2,yc=(c.y0+c.h)/2;
+  STY61=p.ly+.3;try{for(let n=0;n<3;n++)burst(cx,yc+rnd(-.4,.4),cz,10,0xc8dce6,2,0,0);for(let n=0;n<4;n++)stain(cx+rnd(-.5,.5)+p.ix*rnd(.15,.8),cz+rnd(-.5,.5)+p.iz*rnd(.15,.8),rnd(.03,.07));}catch(e){err62(e);}finally{STY61=null;}
+  for(let n=0;n<2;n++)stain(cx+rnd(-.6,.6)-p.ix*rnd(.3,1.4),cz+rnd(-.6,.6)-p.iz*rnd(.3,1.4),rnd(.03,.06));
+  sfx('glass');sfx('crack',.7);shake=Math.max(shake,.15);noise(cx,cz,14,true);
+  if(p.ch&&p.ch.st){p.ch.st.g62=p.ch.st.g62||new Set();p.ch.st.g62.add(p.key);}}
+function hide62(p){const m=p.ch&&p.ch.gl62M;if(!m){p.pend=1;return;}const A=m.geometry.attributes.position.array;
+  for(let i=p.i0;i<p.i1;i+=3){A[i]=A[p.i0];A[i+1]=-60;A[i+2]=A[p.i0+2];}m.geometry.attributes.position.needsUpdate=true;}
+{const _hg=hitGlass;hitGlass=function(c){if(c&&c.g62)return brk62(c);return _hg.apply(this,arguments);};}
+
+// ---------- un piso de arriba armado a ras (lift61 lo sube con todo: muros, ventanas, cuartos, cosas, luces) ----------
+function floor62(ch,B,K,i){const{x1,z1,x2,z2,ix1,ix2,iz1,iz2,ifz,ibz,front,back,nsF,nsB,FA,cf,Z,FL,cx,Dp,kd,house,key}=K,V=ch.V,t=.2,Y=B.lv[i];
+  const hb=FL[i-1].hole,ha=FL[i].hole,wF=wins62(x1,x2),wB=wins62(x1,x2);
+  // piso y plafón con sus huecos
+  for(const[a,b,c,d]of rectsMinus61([[ix1,iz1,ix2,iz2]],[hb]))groundQ(house?ch.WOOD:ch.TILE,a,b,c,d,.006);
+  for(const[a,b,c,d]of rectsMinus61([[ix1,iz1,ix2,iz2]],[ha]))quadA(ch.CEIL,[a,2.99,b],[c,2.99,b],[c,2.99,d],[a,2.99,d],[0,-1,0],[a,b,c,d]);
+  // fachada de este piso: muros con huecos de ventana; por dentro, sus caras
+  zWall58(FA,x1,x2,front,nsF,0,3.02,cf,[],wF);zWall58(FA,x1,x2,back,nsB,0,3.02,cf,[],wB);
+  xFace(ch.INW,ix1,iz1,iz2,1,0,3,null);xFace(ch.INW,ix2,iz1,iz2,-1,0,3,null);zWall58(ch.INW,ix1,ix2,ifz,-nsF,0,3,null,[],wF);zWall58(ch.INW,ix1,ix2,ibz,-nsB,0,3,null,[],wB);
+  ccol(x1,z1,x1+t,z2,3,{bld:true});ccol(x2-t,z1,x2,z2,3,{bld:true});
+  const tipo=(()=>{try{return FAROL_K[ch.kind]?'centro':colTipo(ch);}catch(e){return 'fracc';}})(),pb=(BARS58[tipo]!=null?BARS58[tipo]:.6)*.45;
+  const fr=h41(x1,z1,624)<.5?0xb8bcc0:0x2a2a2c;
+  for(const[zo,zi,ns,W]of[[front,ifz,nsF,wF],[back,ibz,nsB,wB]]){const z0=Math.min(zo,zi),zz1=Math.max(zo,zi),zm=(zo+zi)/2,zg=zo-ns*.07;let a=x1;
+    for(const w of W){if(w.a-a>.01)ccol(a,z0,w.a,zz1,3,{bld:true});a=w.b;const ww=w.b-w.a,wc=(w.a+w.b)/2,H=TOP58-SILL58;UP62.st.win++;
+      ccol(w.a,z0,w.b,zz1,SILL58,{bld:true,noClimb:true,mat:'concreto'});ccol(w.a,z0,w.b,zz1,3,{y0:TOP58,bld:true,nogrid:true,noClimb:true});
+      // hueco aplanado, repisón, marco con parteluz
+      PTR=.9;V.push(pt(G.box,0xd8d2c4,wc,SILL58-.005,zm,ww,.012,t),pt(G.box,0xd8d2c4,wc,TOP58+.005,zm,ww,.012,t),pt(G.box,0xd8d2c4,w.a+.006,SILL58+H/2,zm,.012,H,t),pt(G.box,0xd8d2c4,w.b-.006,SILL58+H/2,zm,.012,H,t));
+      V.push(pt(G.box,0xb4aea2,wc,SILL58-.035,zo+ns*.045,ww+.14,.05,.1));PTR=.5;
+      V.push(pt(G.box,fr,wc,TOP58-.02,zg,ww,.04,.05),pt(G.box,fr,wc,SILL58+.02,zg,ww,.04,.05),pt(G.box,fr,w.a+.02,SILL58+H/2,zg,.04,H,.05),pt(G.box,fr,w.b-.02,SILL58+H/2,zg,.04,H,.05),pt(G.box,fr,wc,SILL58+H/2,zg,.03,H,.04));
+      // protección (menos que en planta baja)
+      const pk=Math.round(wc*10)+':'+Math.round(zo*10)+':'+i,bars=h41(wc,zo+i,625)<pb;
+      if(bars){PTR=.45;for(let x=w.a+.09;x<w.b-.05;x+=.15)V.push(pt(G.box,0x1a1a1a,x,SILL58+H/2,zo+ns*.03,.018,H,.018));for(const yy of[SILL58+.15,TOP58-.15])V.push(pt(G.box,0x1a1a1a,wc,yy,zo+ns*.03,ww,.03,.012));}
+      PTR=.8;const done=ch.st&&ch.st.g62&&ch.st.g62.has(pk),p={ch,key:pk,ly:Y,ix:0,iz:-ns,bars,i0:0,i1:0};(ch.P62=ch.P62||[]).push(p);(B.pn=B.pn||[]).push(p);
+      if(!done){p.i0=ch.GL62.p.length;quadA(ch.GL62,[w.a+.04,SILL58+.04,zg],[w.b-.04,SILL58+.04,zg],[w.b-.04,TOP58-.04,zg],[w.a+.04,TOP58-.04,zg],[0,0,ns],[0,0,1,1]);p.i1=ch.GL62.p.length;
+        p.c=ccol(w.a,z0,w.b,zz1,TOP58,{y0:SILL58,sight:false,id:'glass',mat:'vidrio',g62:p,noClimb:true});p.wc=wc;p.zi=zi;}
+      else{p.broken=true;if(bars)ccol(w.a,z0,w.b,zz1,TOP58,{y0:SILL58,sight:false,noClimb:true,mat:'fierro',bars62:1});PTR=.9;V.push(pt(G.box,0x9ab0b8,wc,.03,zi-ns*.35,ww,.02,.5));PTR=.8;}}
+    if(x2-a>.01)ccol(a,z0,x2,zz1,3,{bld:true});}
+  // cuartos: el de adelante (donde llegan y salen las escaleras) y el de atrás
+  const Rn=rng62(h41(x1+i*.71,z1+i*.29,641)),uA=Math.max(FL[i-1].u1,FL[i].u1)+1.3,part=Dp-uA>=2.2,zp=Z(part?uA:Dp-2.4),sg=Math.sign(ibz-ifz),zB=ibz;
+  if(part)pwall(ch,ix1,zp,ix2,zp,[{a:cx,w:1.4}],house?0xd8d0c0:0xc8c4bc);
+  const r=h41(x1+i*.37,z1+i*.11,626),use=kd==='comandancia'?'ofi':house||r<.45?'rec':'bod',zm=(zp+zB)/2;
+  const lampAt=(x,z)=>{ch.LAMPW.push(pt(G.box,0xffffff,x,2.96,z,.9,.04,.22));LAMPS.push({x,y:2.7,z,c:0xffe8c8,i:1.3,r:8,on:true,flick:h41(x,z,627)<.35});};
+  if(use==='rec'){const lb=r<.5,bx=lb?ix1+.95:ix2-.95,bz=zB-sg*1.05;
+    fbox(ch,0x5a3a2a,bx,.22,bz,1.45,.44,2.0,true);fbox(ch,[0x8a3a3a,0x3a5a8a,0x6a6a3a,0xc8b8a0][Math.floor(Rn()*4)],bx,.5,bz+sg*.1,1.4,.14,1.7,false);fbox(ch,0xe8e4d8,bx,.55,zB-sg*.25,1.1,.12,.35,false);
+    const nx=lb?bx+1.05:bx-1.05;fbox(ch,0x6a4a2a,nx,.3,zB-sg*.3,.45,.6,.42,true);addSpot('cajon',nx,zB-sg*.95,{r:1.1});
+    const rx=lb?ix2-.32:ix1+.32;fbox(ch,0x5a3a22,rx,1.0,zm,.6,2.0,Math.min(1.4,Math.abs(zB-zp)-.8),true,true);addSpot('ropero',lb?rx-.85:rx+.85,zm,{r:1.3});
+    const q=h41(bx,bz,628);if(q<.35)CITY.loot.push({kind:'kit',x:nx,z:zB-sg*.6});else if(q<.6)CITY.loot.push({kind:'weapon',x:lb?rx-.6:rx+.6,z:zm+sg*.5,w:['leg','rolling','pan','knife','broom'][Math.floor(Rn()*5)]});}
+  else if(use==='bod'){const dd=Math.max(.6,Math.abs(zB-zp)-.6);for(let k=0;k<6;k++){const bx=ix1+1.1+Rn()*(ix2-ix1-1.7),bz=zB-sg*(.45+Rn()*(dd-.45));if(Math.abs(bx-cx)<.8)continue;fbox(ch,[0x8a6a3a,0x9a7a4a,0x6a5a3a][Math.floor(Rn()*3)],bx,.3,bz,.6,.6,.5,true);}
+    shelf62(ch,ix1+.3,zm,Math.max(.8,Math.abs(zB-zp)-.8),Rn);addSpot('bodega',ix1+1.1,zm,{r:1.3});if(h41(x1,z2,629)<.5)CITY.loot.push({kind:'tape',x:ix1+.9,z:zm+sg*.4});}
+  else{const nd=Math.max(1,Math.floor((ix2-ix1-2)/3.4));for(let k=0;k<nd;k++){const x=ix1+1.6+(k+.5)*(ix2-ix1-3.2)/nd;if(Math.abs(x-cx)<.9)continue;deskAt(ch,x,zm,Math.PI);}
+    for(let k=0;k<Math.min(4,nd);k++)fbox(ch,0x5a5e62,ix2-.35-k*.65,.7,zB-sg*.35,.6,1.4,.6,true,true);addSpot('cajon',ix2-1.0,zB-sg*.9,{r:1.2});if(nd>3)addSpot('cajon',ix1+1.2,zB-sg*.9,{r:1.2});
+    if(h41(x2,z1,630)<.5)CITY.loot.push({kind:'ammo',x:cx-1.2,z:zm-sg*.7,n:4});}
+  if(h41(cx,zm+i,631)<.7)lampAt(cx,zm);if(h41(cx,Z(1)+i,632)<.55)lampAt(cx,Z(Math.min(Dp*.4,4)));
+  for(let q=0;q<2;q++)junk62(V,ix1+1.4+Rn()*(ix2-ix1-2.8),Z(.4+Rn()*.6),Rn);
+  // los que se quedaron arriba
+  spawnG61(key+'_'+i,{n0:0,n1:1,types:kd==='comandancia'?['police','office','common']:house?['common','common','elder']:['common','common','runner']});
+  spawn61('inside',cx+(h41(cx,zm,633)<.5?-.8:.8),zm);SPG61=null;}
+
+// ---------- el edificio: escalera, losas, huecos, barandales, pisos de arriba y la azotea ----------
+function up62(d){const{L,f,kind,o,floors,h,FA,cf,front,back,nsF,nsB,house,ch}=d,[x1,z1,x2,z2]=L,t=.2,V=ch.V;
+  const ix1=x1+t,ix2=x2-t,ifz=f==='S'?z1+t:z2-t,ibz=f==='S'?z2-t:z1+t,iz1=Math.min(ifz,ibz),iz2=Math.max(ifz,ibz),sg=f==='S'?1:-1,Dp=Math.abs(ibz-ifz),Z=u=>ifz+sg*u,cx=(ix1+ix2)/2;
+  const lv=[];for(let i=0;i<floors;i++)lv.push(i*3);lv.push(h);const n=lv.length,s0=h41(x1+.31,z1+.77,621)<.5?1:-1,u0=1.5;
+  const adj=ix2-ix1>=14,FL=[];for(let k=0;k<n-1;k++){const j=adj?k%2:0,s=adj?s0:(k%2?-s0:s0),rise=lv[k+1]-lv[k],run=rise*1.45,u1=u0+run,xb=s>0?ix2-j:ix1+j+.95,xa=xb-.95,za=Z(u0),zb=Z(u1);
+    FL.push({k,s,j,Y0:lv[k],Y1:lv[k+1],rise,run,u1,xa,xb,xs:(xa+xb)/2,xi:s>0?xa:xb,xo:s>0?xb:xa,za,zb,zl:Math.min(za,zb),zh:Math.max(za,zb),hole:[xa,Math.min(za,zb),xb,Math.max(za,zb)]});}
+  const kd=house?'casa':(o&&o.inst==='policia'?'comandancia':'local'),key='u62_'+Math.round(x1*10)+'_'+Math.round(z1*10);
+  const B=reg61({ch,kind:kd,g62:1,ttl:kd==='casa'?'Casa':kd==='comandancia'?'Comandancia':'Local',x1,z1,x2,z2,lv,roofY:h,core:null,
+    cores:FL.map(F=>({x1:F.xa-.05,z1:F.zl-.05,x2:F.xb+.05,z2:F.zh+.05})),S:[],L:[],E:[],D:[],cw:[],sl:[]});
+  B.k62={ix1,ix2,ifz,ibz,sg,cx,Dp,u0,adj,FL:FL.map(F=>({xa:F.xa,xb:F.xb,zl:F.zl,zh:F.zh,za:F.za,zb:F.zb,xs:F.xs,xi:F.xi,xo:F.xo,j:F.j,s:F.s,u1:F.u1}))};
+  UP62.st.n++;UP62.st.lv+=floors-1;
+  // planta baja: lo que estorbaba la escalera
+  {const F=FL[0],zq=Z(u0-.75);clr62(ch,[F.s>0?F.xa-.3:F.xa,Math.min(zq,F.zl),F.s>0?F.xb:F.xb+.3,Math.max(zq,F.zh)],d,cx);}
+  // quitar del cascarón: techo-colisión, caja de cámara, plafón de la planta baja, la tapa de la azotea
+  cutCol61(c=>c.roof&&Math.abs(c.x1-x1)<.01&&Math.abs(c.z1-z1)<.01&&Math.abs(c.h-h)<.01);
+  cutCam61(b=>Math.abs(b.x1-x1)<.01&&Math.abs(b.z1-z1)<.01&&b.y1===3);
+  if(cutCeil61(ch,ix1,iz1,ix2,iz2,3))for(const[a,b,c,dd]of rectsMinus61([[ix1,iz1,ix2,iz2]],[FL[0].hole]))quadA(ch.CEIL,[a,3,b],[c,3,b],[c,3,dd],[a,3,dd],[0,-1,0],[a,b,c,dd]);
+  const last=FL[n-2],rc=(()=>{try{return roofC41(x1,z1);}catch(e){return 0x34322e;}})();
+  if(cutV61(ch,x1-.01,z1-.01,x2+.01,z2+.01,h-.02,h+.06)){PTR=.95;for(const[a,b,c,dd]of rectsMinus61([[x1-.01,z1-.01,x2+.01,z2+.01]],[last.hole]))V.push(pt(G.box,rc,(a+c)/2,h+.02,(b+dd)/2,c-a,.08,dd-b));PTR=.8;}
+  // fachada de los lados (sin ventanas: colindancias) y la franja de arriba
+  xFace(FA,x1,z1,z2,-1,3.02,h,cf);xFace(FA,x2,z1,z2,1,3.02,h,cf);const yt=(floors)*3+.02;
+  if(h-yt>.01){zFace(FA,x1,x2,front,nsF,yt,h,cf,x1);zFace(FA,x1,x2,back,nsB,yt,h,cf,x1);}
+  // cámara: losas en bandas (no cajas macizas)
+  for(let i=1;i<n;i++){const Y=lv[i];for(const[a,b,c,dd]of rectsMinus61([[x1,z1,x2,z2]],[FL[i-1].hole]))CITY.camBoxes.push({x1:a,z1:b,x2:c,z2:dd,y1:i===n-1?Y-.45:Y-.12,y2:Y});}
+  // losas de cada piso y de la azotea (con el hueco de la escalera que llega)
+  for(let i=1;i<n;i++)for(const[a,b,c,dd]of rectsMinus61([[i===n-1?x1:ix1,i===n-1?z1:iz1,i===n-1?x2:ix2,i===n-1?z2:iz2]],[FL[i-1].hole]))slab61(B,a,b,c,dd,lv[i],i===n-1?{roof:true}:null);
+  // tramos: rampa, escalones, cuerpo macizo, pasamanos; arriba: canto de losa y barandal
+  const dk=0x2a2a2c;
+  for(const F of FL){const{Y0,Y1,rise,xa,xb,za,zb}=F,N=Math.max(8,Math.round(rise/.18)),w=xb-xa,xc=(xa+xb)/2,L2=Math.abs(zb-za),ang=-Math.atan2(rise,zb-za);
+    ramp61(B,{x1:xa,x2:xb,z1:F.zl,z2:F.zh,ax:'z',a0:za,y0:Y0,a1:zb,y1:Y1});
+    PTR=.95;for(let k=0;k<N;k++){const yt2=Y0+rise*(k+.5)/N,zc=za+(zb-za)*(k+.5)/N,hh=Math.min(.5,yt2-Y0+.01);V.push(pt(G.box,0x9a968e,xc,yt2-hh/2,zc,w,hh,L2/N+.01));}
+    const KS=5;for(let j=1;j<KS;j++){const a=za+(zb-za)*j/KS,b=za+(zb-za)*(j+1)/KS,top=Y0+rise*j/KS-.25;if(top-Y0<.1)continue;
+      PTR=.92;V.push(pt(G.box,0xb0aca2,xc,(Y0+top)/2,(a+b)/2,w,top-Y0,Math.abs(b-a)+.01));ccol(xa,Math.min(a,b),xb,Math.max(a,b),top,{y0:Y0,noClimb:true,sight:false});}
+    PTR=.5;const xr=F.xi+(F.s>0?-.03:.03);V.push(pt(G.box,dk,xr,(Y0+Y1)/2+.92,(za+zb)/2,.04,.04,Math.hypot(L2,rise),ang,0,0));
+    for(const q of[.08,.5,.92])V.push(pt(G.box,dk,xr,Y0+rise*q+.46,za+(zb-za)*q,.03,.92,.03));PTR=.8;
+    if(F.k<n-2){const Y=Y1;PTR=.95;V.push(pt(G.box,0x8a867e,F.xi,Y-.1,(F.zl+F.zh)/2,.06,.2,F.zh-F.zl),pt(G.box,0x8a867e,xc,Y-.1,za,w,.2,.06),pt(G.box,0x8a867e,xc,Y-.13,zb,w,.2,.06));PTR=.5;
+      V.push(pt(G.box,dk,F.xi,Y+1.0,(F.zl+F.zh)/2,.05,.05,F.zh-F.zl),pt(G.box,dk,xc,Y+1.0,za,w,.05,.05));for(const q of[0,.33,.66,1])V.push(pt(G.box,dk,F.xi,Y+.5,F.zl+(F.zh-F.zl)*q,.03,1,.03));PTR=.8;
+      ccol(F.xi-.03,F.zl,F.xi+.03,F.zh,Y+1.0,{y0:Y,noClimb:true,sight:false});ccol(xa,za-.03,xb,za+.03,Y+1.0,{y0:Y,noClimb:true,sight:false});
+      if(F.j){PTR=.5;V.push(pt(G.box,dk,F.xo,Y+1.0,(F.zl+F.zh)/2,.05,.05,F.zh-F.zl));for(const q of[0,.33,.66,1])V.push(pt(G.box,dk,F.xo,Y+.5,F.zl+(F.zh-F.zl)*q,.03,1,.03));PTR=.8;ccol(F.xo-.03,F.zl,F.xo+.03,F.zh,Y+1.0,{y0:Y,noClimb:true,sight:false});}}}
+  ccol(FL[0].xa,FL[0].zl,FL[0].xb,FL[0].zh,1,{gridOnly:true});
+  // la caseta de la escalera en la azotea (abierta hacia donde se llega)
+  {const F=last,Y=h,H=2.3,wc=house?0xd8d0c0:0xc8c4bc,xo=F.j?F.xo+F.s*.1:(F.s>0?x2-.1:x1+.1),e=.07;PTR=.92;
+    V.push(pt(G.box,wc,F.xi,Y+H/2,(F.zl+F.zh)/2,.14,H,F.zh-F.zl+.14),pt(G.box,wc,(F.xa+F.xb)/2,Y+H/2,F.za-sg*e,F.xb-F.xa+.28,H,.14),pt(G.box,wc,xo,Y+H/2,(F.zl+F.zh)/2,.2,H,F.zh-F.zl+.14));
+    V.push(pt(G.box,wc,(F.xa+F.xb)/2,Y+2.2,F.zb,F.xb-F.xa,.2,.14));PTR=.95;V.push(pt(G.box,0x5a5650,(F.xa+F.xb)/2,Y+H+.06,(F.zl+F.zh)/2,F.xb-F.xa+.4,.12,F.zh-F.zl+.4));PTR=.8;
+    ccol(F.xi-e,F.zl-e,F.xi+e,F.zh+e,Y+H,{y0:Y,noClimb:true,bld:true});ccol(F.xa-e,F.za-sg*e-e,F.xb+e,F.za-sg*e+e,Y+H,{y0:Y,noClimb:true,bld:true});
+    ccol(xo-.1,F.zl-e,xo+.1,F.zh+e,Y+H,{y0:Y,noClimb:true,bld:true});ccol(F.xa,F.zb-e,F.xb,F.zb+e,Y+H,{y0:Y+2.1,noClimb:true,nogrid:true});
+    // tinaco y tendedero
+    const tx=F.s>0?ix1+1.1:ix2-1.1,tz=Z(Dp-1.2);if(h41(tx,tz,634)<.85){try{tinaco41(V,tx,Y,tz);}catch(e){err62(e);}ccol(tx-.55,tz-.55,tx+.55,tz+.55,Y+1.15,{y0:Y,sight:false,nogrid:true});}
+    if(Dp>8.5&&h41(tz,tx,635)<.7){const za2=Z(Dp-3.2),zb2=Z(Math.max(u0+.6,Dp-7.2));PTR=.6;for(const zz of[za2,zb2])V.push(pt(G.box,0x6a6a6a,cx,Y+.9,zz,.05,1.8,.05));
+      for(const dx of[-.35,0,.35])V.push(pt(G.box,0xd8d8d0,cx+dx,Y+1.75,(za2+zb2)/2,.008,.008,Math.abs(zb2-za2)));PTR=.8;}}
+  // rutas: pie de cada tramo, subida, llegada, y cruzar por en medio al siguiente tramo
+  const S=B.S;for(let k=0;k<FL.length;k++){const F=FL[k];if(k===0){B.L[0]=0;B.E[0]=[F.xs,Z(u0-.55)];}
+    S.push([F.xs,Z(u0-.55),F.Y0],[F.xs,Z(u0+.12),F.Y0+.02],[F.xs,Z(F.u1-.12),F.Y1-.02],[F.xs,Z(F.u1+.55),F.Y1]);
+    if(k<FL.length-1){const xm=adj?(s0>0?ix2-1.95-.6:ix1+1.95+.6):cx;B.L[k+1]=S.length;S.push([xm,Z(F.u1+.55),F.Y1],[xm,Z(u0-.55),F.Y1]);B.E[k+1]=[xm,Z(F.u1+.55)];}
+    else{B.L[k+1]=S.length-1;B.E[k+1]=[F.xs,Z(F.u1+.55)];}B.D[k]=null;}
+  B.D[FL.length]=null;
+  // pisos de arriba
+  ch.GL62=ch.GL62||GA();const K={x1,z1,x2,z2,ix1,ix2,iz1,iz2,ifz,ibz,front,back,nsF,nsB,FA,cf,Z,FL,cx,Dp,kd,house,key};
+  for(let i=1;i<n-1;i++){try{lift61(ch,lv[i],()=>floor62(ch,B,K,i));}catch(e){err62(e);}SPG61=null;}
+  return B;}
+
+// la puerta de enterable: decide si le caben pisos de arriba y, al terminar la planta baja, los arma
+{const _en=enterable;enterable=function(L,f,kind,o){const prev=U62;U62=null;let r;
+  try{r=_en.apply(this,arguments);}finally{const d=U62;U62=prev;if(d){try{const ch=d.ch,bl=ch.bl41;if(bl)for(let k=bl.length-1;k>=0&&k>=bl.length-3;k--)if(bl[k].x1===L[0]&&bl[k].z1===L[1]){bl[k].up62=1;break;}LIFT62=1;try{up62(d);}finally{LIFT62=0;}}catch(e){err62(e);}}}
+  return r;};}
+// los nombres al llegar a cada piso
+function ban62(B,i){if(i===B.lv.length-1){pkBanner('Azotea',B.ttl);if(!B.ch.st.saidR62){B.ch.st.saidR62=1;say(pick(['La azotea… desde aquí se ve la calle.','Tinaco, tendedero… y la calle allá abajo.','Aquí arriba no hay nadie. Por ahora.']),3);}}
+  else pkBanner(i===0?'Planta baja':i===1?'Planta alta':'Piso '+(i+1),B.ttl);}
+
+// vidrio de las ventanas de arriba: material propio (un poco más visible que el del local) y la malla al armar la cuadra
+let GLM62=null;function mat62(){if(!GLM62){GLM62=new THREE.MeshStandardMaterial({color:0x8fb0c0,transparent:true,opacity:.3,roughness:.06,metalness:.45,depthWrite:false,side:THREE.DoubleSide});}
+  try{if(!GLM62.envMap&&typeof GL50!=='undefined'&&GL50.envMap){GLM62.envMap=GL50.envMap;GLM62.needsUpdate=true;}}catch(e){}return GLM62;}
+function glMesh62(ch,add){try{if(!ch.GL62||!ch.GL62.p.length)return;const m=meshA(ch.GL62,mat62(),false);if(!m)return;m.renderOrder=1;m.receiveShadow=false;add(m);ch.gl62M=m;ch.GL62=null;
+  for(const p of ch.P62||[])if(p.pend){p.pend=0;hide62(p);}}catch(e){err62(e);}}
+{const _ca=chAcc;chAcc=function(c){_ca(c);c.GL62=null;c.gl62M=null;c.P62=[];};}
+
+// ---------- rutas de zombis entre pisos: en estos edificios entra a la escalera por el punto que le quede más corto ----------
+// (en un local ancho la llegada de un tramo y el pie del siguiente quedan lejos: siempre volver al "punto del piso" lo hacía ir y venir)
+function ent62(B,li,tl,sx,sz){const S=B.S,Y=B.lv[li],Yt=B.lv[tl],up=Yt>Y,on=(k,y)=>Math.abs(S[k][2]-y)<.05;let best=null,bc=1e9;
+  for(let k=0;k<S.length;k++){if(!on(k,Y))continue;let L=hyp(S[k][0]-sx,S[k][1]-sz),j=k,ok=false;
+    while(up?j+1<S.length:j-1>=0){const n=up?j+1:j-1;L+=hyp(S[n][0]-S[j][0],S[n][1]-S[j][1]);j=n;if(on(j,Yt)){ok=true;break;}}
+    if(ok&&L<bc){bc=L;best={k0:k,k1:j};}}return best;}
+{const _c61=chain61;chain61=function(z,B,li,tl,sx,sz,tx,tz,zc,tc,as){if(!B||!B.g62||zc||tc||li===tl)return _c61.apply(this,arguments);
+  try{const e=ent62(B,li,tl,sx,sz);if(!e)return _c61.apply(this,arguments);const S=B.S,out=[],p0=S[e.k0];
+    const p=li===0?as(sx,sz,p0[0],p0[1]):astarL61(lvGrid61(B,li),sx,sz,p0[0],p0[1]);if(p)for(const q of p)out.push(q);
+    const d=e.k1>=e.k0?1:-1;for(let k=e.k0;d>0?k<=e.k1:k>=e.k1;k+=d)out.push([S[k][0],S[k][1]]);
+    out.ch61=true;FL61.st.chain++;UP62.st.ch=(UP62.st.ch||0)+1;return out;}catch(er){err62(er);return _c61.apply(this,arguments);}};}
+
+
+// ---------- consultas de cosas cercanas: en un piso de arriba también cuentan las cosas elevadas ----------
+// (antes solo el choque del jugador las veía: la vista, los golpes contra pared/vidrio, la cobertura y el choque de zombis las ignoraban arriba)
+{const _q=qCols;qCols=function(x1,z1,x2,z2,tops){return _q(x1,z1,x2,z2,tops||FLY61>.5);};}
+{const _rg=rebuildGrid;rebuildGrid=function(){const f=FLY61;FLY61=0;try{return _rg.apply(this,arguments);}finally{FLY61=f;}};}
+
+
+// ---------- aceite en el piso: queda en la losa donde cayó y solo resbala a quien pisa ese piso ----------
+{const _as=addSlick;addSlick=function(x,z){const r=_as.apply(this,arguments);try{const s=slicks[slicks.length-1];if(s&&in61(x,z)){const gy=gnd61(x,z,ref61(x,z));s.gy=gy;s.m.position.y=gy+.013;}}catch(e){err62(e);}return r;};}
+inSlick=function(x,z,y){for(const s of slicks){if(hyp(s.x-x,s.z-z)>=s.r*.9)continue;if(y==null)return true;if(s.gy!=null?Math.abs(y-s.gy)<.6:y-terrH(x,z,y)<1.2)return true;}return false;};
+
+// ---------- arranque: las cuadras que se armaron antes de cargar las reglas de pisos se vuelven a armar (una sola vez, ya con todo) ----------
+M62=1;
+try{const t0=performance.now(),L=CITY.chunks.filter(c=>c.g);for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();UP62.rb={n:L.length,ms:Math.round(performance.now()-t0)};if(typeof D60!=='undefined')D60.rb=UP62.rb;}catch(e){err62(e);}
+
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
