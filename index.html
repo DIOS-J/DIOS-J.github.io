@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.3</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.4</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -15608,7 +15608,9 @@ function tree63(x,z,big,force){const t0=performance.now();let cr=.2;TR63.last=nu
 
 // colisionador del tronco: si la especie se trepa, arriba hay dónde pararse (la horqueta); talado, queda el tocón
 function treeCol63(x,z,cr){const T=TR63.last,cl=T&&!T.fell&&T.clh,w=cl?Math.max(cr,.31):cr;
-  const c=ccol(x-w,z-w,x+w,z+w,T&&T.fell?T.y0+T.stump:cl?T.y0+T.clh:2.4,{sight:false,tree:true,noClimb:!(cl||T&&T.fell),mat:'arbol',t63c:T||1});if(T)T.col=c;return c;}
+  const h=T&&T.fell?T.y0+T.stump:cl?T.y0+T.clh:2.4;
+  // br: hasta dónde sube el que trepa (la horqueta real, no una altura fija); el tocón se trepa como cualquier bloque
+  const c=ccol(x-w,z-w,x+w,z+w,h,{sight:false,tree:true,noClimb:!(cl||T&&T.fell),mat:'arbol',t63c:T||1,br:h-.02,stump64:!!(T&&T.fell)});if(T)T.col=c;return c;}
 // ---------- enganches: listas por cuadra y sus mallas ----------
 {const _ca=chAcc;chAcc=function(c){_ca(c);c.BK63=GA();c.LF63=GA();c.T63=[];};}
 {const _cm=chunkMeshes;chunkMeshes=function(ch){const r=_cm.apply(this,arguments);try{const g=ch.g;
@@ -15691,7 +15693,7 @@ function gCols63(x0,z0,x1,z1,T){const L=[];for(const c of qCols(x0,z0,x1,z1,1)){
 function gnd63(x,z,y,L){let g=terrH(x,z);for(const c of L){if(x<c.x1||x>c.x2||z<c.z1||z>c.z2)continue;if(c.h<=y+.35&&c.h>g)g=c.h;}return g;}
 
 // ---------- una rama se rompe: gira desde donde se unía, se suelta, cae y se acuesta en el suelo ----------
-function brk63(T,id,dx,dz,quiet,pose){const p=pc63(T,id);if(!p||p.gone)return null;const ch=T.ch,ly=T.ly||0;p.gone=1;const S=stOf63(T);if(!pose)PH63.st.breaks++;
+function brk63(T,id,dx,dz,quiet,pose,hold){const p=pc63(T,id);if(!p||p.gone)return null;const ch=T.ch,ly=T.ly||0;p.gone=1;const S=stOf63(T);if(!pose)PH63.st.breaks++;
   const R=rgA63(T,p),RF=rgF63(T,p),EB=ext63(ch.mB63,R),EL=RF.length?ext63(ch.mL63,RF):null;col63(ch.mB63,R);col63(ch.mL63,RF);
   if(!S.b[id])S.b[id]={n:++PH63.n};
   if(!EB&&!EL)return null;
@@ -15702,6 +15704,7 @@ function brk63(T,id,dx,dz,quiet,pose){const p=pc63(T,id);if(!p||p.gone)return nu
   const ax=new THREE.Vector3(tip[0]-s0[0],tip[1]-s0[1],tip[2]-s0[2]);if(ax.lengthSq()<1e-6)ax.set(1,0,0);ax.normalize();
   const d={kind:'rama',T,id,ch,g,smp,ax,p:g.position,q:g.quaternion,v:new THREE.Vector3(),w:new THREE.Vector3(),st:0,t:0,mass:Math.max(.2,(p.r||.03)*(p.r||.03)*300*(sg.length||1)),r:p.r||.03};
   if(pose){g.position.set(pose.p[0],pose.p[1],pose.p[2]);g.quaternion.set(pose.q[0],pose.q[1],pose.q[2],pose.q[3]);d.st=2;snap63(d);PH63.deb.push(d);PH63.st.restore++;return d;}
+  if(hold){d.st=-1;PH63.deb.push(d);PH63.st.deb++;return d;}
   // arranca girando sobre donde estaba pegada (hacia abajo y hacia donde la empujaron)
   const k=new THREE.Vector3(ax.z,0,-ax.x);if(k.lengthSq()<1e-4)k.set(dz,0,-dx);k.normalize();d.w.copy(k).multiplyScalar(1.4+Math.random()*.8);
   if(dx||dz)d.w.addScaledVector(_v63a.set(dz,0,-dx).normalize(),.6);
@@ -15732,30 +15735,59 @@ function hitUnder63(x,z,rad,dmg,knock){if(dmg<=0)return;for(const zb of zombies)
     zb.hp-=dmg;zb.flash=.15;if(knock){const l=d||1;knockDown(zb,dx/l,dz/l,.6,1.4);}if(zb.hp<=0&&!zb.dead)killZ(zb);}
   if(P&&!P.dead&&Math.hypot(P.x-x,P.z-z)<rad*.8&&P.y<1.5){const h=Math.round(dmg*.5);P.hp-=h;P.stats.dmg+=h;try{hurtFx();}catch(e){}shake=Math.max(shake,.25);popText('¡Te cayó una rama!');}}
 
-// ---------- talar: el árbol gira sobre el tocón hacia un lado hasta que algo lo detiene ----------
+// ---------- talar: gira sobre el tocón; al pegar, las ramas de abajo se rompen con el peso; el tronco resbala del tocón y queda acostado ----------
+// puntos de una rama (para saber si quedaría enterrada)
+function samL64(T,L){const ly=T.ly||0,S=[];for(const s of L.segs)S.push([s[0][0],s[0][1]+ly,s[0][2]],[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2+ly,(s[0][2]+s[1][2])/2],[s[1][0],s[1][1]+ly,s[1][2]]);return S;}
+// cómo quedaría acostado: el pie del tronco junto al tocón, a ras del piso; las ramas que quedarían enterradas se rompen con el peso
+function lie64(T,dx,dz,o){const s0=T.trunk.segs.find(s=>!s[4]),rB=Math.max(.08,s0?s0[2]:(T.rTr||.2)),sl=Math.max(.35,(T.rTr||.2)*1.25+.12),px=o.x+dx*sl,pz=o.z+dz*sl,py=terrH(px,pz)+rB+.02;
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz,0,-dx),Math.PI/2),v=new THREE.Vector3(),crush=[];
+  // se rompe la rama que, acostado el árbol, quedaría a ras del piso o abajo (su madera tocaría el suelo)
+  T.limbs.forEach((L,i)=>{if(L.gone)return;let deep=-1e9;for(const s of L.segs)for(const [a,r] of [[s[0],s[2]],[[(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2,(s[0][2]+s[1][2])/2],(s[2]+s[3])/2],[s[1],s[3]]]){
+      v.set(a[0]-o.x,a[1]+(T.ly||0)-o.y,a[2]-o.z).applyQuaternion(q);deep=Math.max(deep,terrH(px+v.x,pz+v.z)-(py+v.y-r*.9));}if(deep>-.02)crush.push(i);});
+  return{p:new THREE.Vector3(px,py,pz),crush,rB};}
+// hasta qué ángulo puede girar sobre un pivote sin meterse en el suelo, una barda, un coche o una pared
+function wood64(T,o){const ly=T.ly||0,W=[],put=(s)=>{for(let k=0;k<=2;k++){const f=k/2,a=s[0],b=s[1],r=s[2]+(s[3]-s[2])*f;const v=new THREE.Vector3(a[0]+(b[0]-a[0])*f-o.x,a[1]+(b[1]-a[1])*f+ly-o.y,a[2]+(b[2]-a[2])*f-o.z);v.r=r*.9;W.push(v);}};
+  for(const s of T.trunk.segs)if(!s[4])put(s);for(const L of T.limbs)if(!L.gone)for(const s of L.segs)put(s);return W;}
+function scan64(T,piv,ax,smp,a0,a1,Lc){const q=new THREE.Quaternion(),v=new THREE.Vector3();for(let th=a0;th<=a1;th+=.02){q.setFromAxisAngle(ax,th);
+    for(const s of smp){v.copy(s).applyQuaternion(q);const wx=piv.x+v.x,wy=piv.y+v.y-(s.r||0),wz=piv.z+v.z;if(wy<terrH(wx,wz)+.02)return Math.max(a0,th-.01);
+      for(const c of Lc)if(wx>c.x1&&wx<c.x2&&wz>c.z1&&wz<c.z2&&wy<c.h&&wy>(c.y0||0))return Math.max(a0,th-.01);}}return a1;}
 function fell63(T,dx,dz,pose){if(T.fell&&!pose)return;const ch=T.ch,ly=T.ly||0,S=stOf63(T);let l=Math.hypot(dx,dz);if(l<1e-4){const a=Math.random()*6.283;dx=Math.sin(a);dz=Math.cos(a);l=1;}dx/=l;dz/=l;
+  const cut=T.cut||[T.x,T.y0+.4,T.z],ox=cut[0],oy=cut[1]+ly,oz=cut[2],o=new THREE.Vector3(ox,oy,oz);
+  // las ramas que van a quedar abajo: se separan al pegar en el suelo (con el peso del árbol encima)
+  const lie=lie64(T,dx,dz,o),held=[];
+  if(!pose)for(const i of lie.crush){const h=brk63(T,'L'+i,0,0,true,null,1);if(h)held.push(h);}
   const R=T.trunk.A.slice(),RF=T.trunk.F.slice();for(const L of T.limbs)if(!L.gone){R.push(L.A);if(L.F&&L.F[1]>L.F[0])RF.push(L.F);}
-  const cut=T.cut||[T.x,T.y0+.4,T.z],ox=cut[0],oy=cut[1]+ly,oz=cut[2],EB=ext63(ch.mB63,R),EL=RF.length?ext63(ch.mL63,RF):null;col63(ch.mB63,R);col63(ch.mL63,RF);
+  const EB=ext63(ch.mB63,R),EL=RF.length?ext63(ch.mL63,RF):null;col63(ch.mB63,R);col63(ch.mL63,RF);
   T.fell=1;S.f=S.f||{dx,dz};PH63.st.fell+=pose?0:1;
-  // el tocón: se puede pisar y trepar; ya no hay horqueta
-  try{if(T.col)colDel41(T.col);const w=Math.max(.14,T.cr||.2),c=ccol(T.x-w,T.z-w,T.x+w,T.z+w,oy,{sight:false,tree:true,noClimb:false,mat:'arbol',t63c:T});c.ch=ch;T.col=c;}catch(e){err63(e);}
+  // el tocón: se pisa y se trepa como cualquier bloque (ya no hay horqueta)
+  try{if(T.col)colDel41(T.col);const w=Math.max(.14,T.cr||.2),c=ccol(T.x-w,T.z-w,T.x+w,T.z+w,oy,{sight:false,tree:true,noClimb:false,mat:'arbol',t63c:T,br:oy-.02,stump64:true});c.ch=ch;T.col=c;}catch(e){err63(e);}
   if(!EB&&!EL){PH63.rg=1;return null;}
   const smp0=samp63(EB,EL,ox,oy,oz),g=debMesh63(EB,EL,ox,oy,oz);let smp=smp0.filter(s=>s.length()>1.1);if(smp.length<6)smp=smp0.filter(s=>s.length()>.3);ch.g.add(g);
-  const ax=new THREE.Vector3(dz,0,-dx),Ltr=Math.max(1.5,(T.H||6)-(T.stump||.5)),d={kind:'tala',T,id:'f',ch,g,smp,ax,p:g.position,q:g.quaternion,th:.03,om:0,st:0,t:0,L:Ltr,dx,dz};
-  // hasta dónde puede girar: el suelo, una barda, un coche o una pared lo paran
-  const L=gCols63(ox-Ltr-4,oz-Ltr-4,ox+Ltr+4,oz+Ltr+4,T);let thM=1.62;
-  for(let th=.04;th<=1.62;th+=.02){_q63a.setFromAxisAngle(ax,th);let hit=false;for(const s of smp){_v63a.copy(s).applyQuaternion(_q63a);const wx=ox+_v63a.x,wy=oy+_v63a.y,wz=oz+_v63a.z;
-      if(wy<terrH(wx,wz)+.02){hit=true;break;}for(const c of L){if(wx>c.x1&&wx<c.x2&&wz>c.z1&&wz<c.z2&&wy<c.h&&wy>(c.y0||0)){hit=true;break;}}if(hit)break;}
-    if(hit){thM=Math.max(.06,th-.01);break;}}
-  d.thM=thM;
-  if(pose){d.th=pose.th!=null?pose.th:thM;d.st=2;g.quaternion.setFromAxisAngle(ax,d.th);restT63(d,true);PH63.deb.push(d);PH63.st.restore++;return d;}
+  const ax=new THREE.Vector3(dz,0,-dx),Ltr=Math.max(1.5,(T.H||6)-(T.stump||.5)),d={kind:'tala',T,id:'f',ch,g,smp,ax,o,p:g.position,q:g.quaternion,th:.03,om:0,st:0,t:0,L:Ltr,dx,dz,held,pf:o.clone(),thF:1.57};
+  const Lc=gCols63(ox-Ltr-4,oz-Ltr-4,ox+Ltr+4,oz+Ltr+4,T);
+  if(pose){d.th=pose.th!=null?pose.th:1.5;if(pose.p)g.position.set(pose.p[0],pose.p[1],pose.p[2]);d.st=2;g.quaternion.setFromAxisAngle(ax,d.th);restT63(d,true);PH63.deb.push(d);PH63.st.restore++;return d;}
+  // 1) primer contacto (con todo y las ramas de abajo, que todavía van pegadas)
+  g.quaternion.setFromAxisAngle(ax,.03);g.updateMatrixWorld(true);const smpC=smp.slice();
+  for(const h of held){g.attach(h.g);const st=Math.max(1,Math.floor(h.smp.length/10));for(let i=0;i<h.smp.length;i+=st){const v=h.smp[i].clone().applyQuaternion(h.q).add(h.p).applyQuaternion(g.quaternion).add(g.position);smpC.push(v.sub(o));}}
+  d.thM=scan64(T,o,ax,smpC,.04,1.62,Lc);
+  // 2) cómo queda: ya sin esas ramas, el pie resbala del tocón y el tronco se acuesta; si algo lo detiene (coche, barda), se queda recargado
+  const W=wood64(T,o),thA=scan64(T,lie.p,ax,W,.3,1.85,Lc);
+  if(thA>=Math.max(d.thM,1.0)){d.pf=lie.p;d.thF=thA;}else{d.pf=o.clone();d.thF=Math.max(d.thM,scan64(T,o,ax,W,d.thM,1.85,Lc));}
   sfx('crack',1);sfx('scrape',.6);noise(ox,oz,18,true);shakeT63(T,.15,ox,oz);if(!PANC_said.tala63){PANC_said.tala63=1;say('¡Aguas! ¡Ahí va el árbol!',2.5);}else popText('¡Ahí va!');
   PH63.deb.push(d);return d;}
-function stepTala63(d,dt){d.t+=dt;const Le=Math.max(1.2,d.L*.5);
-  if(d.st<2){d.om+=1.5*9.8/Le*Math.sin(Math.max(.05,d.th))*dt;d.om*=1-.15*dt;d.th+=d.om*dt;
-    if(d.th>=d.thM){d.th=d.thM;if(d.st===0){impactT63(d);d.st=1;d.om=-d.om*.16;}else if(Math.abs(d.om)<.35){d.st=2;restT63(d,false);}else d.om=-d.om*.2;}
-    else if(d.st===1&&d.om>0&&d.om<.05&&d.t>8){d.st=2;restT63(d,false);}
-    d.q.setFromAxisAngle(d.ax,d.th);}}
+// las ramas de abajo se truenan y se quedan en el piso
+function free64(d){const T=d.T;d.g.updateMatrixWorld(true);T.ch.g.updateMatrixWorld(true);
+  for(const h of d.held||[]){try{T.ch.g.attach(h.g);h.st=0;h.t=0;h.v.set(d.dx*.8,-1.2,d.dz*.8);h.w.set(0,0,0);PH63.st.crush=(PH63.st.crush||0)+1;}catch(e){err63(e);}}
+  if(d.held&&d.held.length){sfx('crack',.9);setTimeout(()=>sfx('crack',.6),90);}d.held=[];}
+function stepTala63(d,dt){d.t+=dt;
+  if(d.st===0){const Le=Math.max(1.2,d.L*.5);d.om+=1.5*9.8/Le*Math.sin(Math.max(.05,d.th))*dt;d.om*=1-.15*dt;d.th+=d.om*dt;
+    if(d.th>=d.thM){d.th=d.thM;impactT63(d);free64(d);d.st=3;d.k=0;d.dur3=.3+.35*Math.max(.2,d.thF-d.thM)+.08*d.p.distanceTo(d.pf);}
+    d.q.setFromAxisAngle(d.ax,d.th);return;}
+  // termina de acostarse: el pie cae del tocón y el tronco baja hasta el suelo
+  if(d.st===3){d.k+=dt/d.dur3;const k=Math.min(1,d.k),e=k*k,s=k*k*(3-2*k);d.p.lerpVectors(d.o,d.pf,e);d.th=d.thM+(d.thF-d.thM)*s;d.q.setFromAxisAngle(d.ax,d.th);
+    if(k>=1){d.st=2;sfx('thud',.9);shake=Math.max(shake,Math.max(0,.3-Math.hypot(P.x-d.p.x,P.z-d.p.z)*.015));
+      for(let i=0;i<5;i++){const f=.15+.17*i,x=d.p.x+d.dx*d.L*f,z=d.p.z+d.dz*d.L*f;burst(x,terrH(x,z)+.15,z,4,0x8a7a62,1);}
+      restT63(d,false);}}}
 function impactT63(d){const T=d.T,ox=d.p.x,oz=d.p.z,reach=d.L*Math.sin(d.thM);sfx('crash',.9);sfx('thud',1);sfx('crack',.6);
   const pd=Math.hypot(P.x-ox,P.z-oz);shake=Math.max(shake,Math.max(0,.6-pd*.025));noise(ox,oz,34,true);
   for(let k=0;k<8;k++){const f=.35+.65*k/7;const x=ox+d.dx*reach*f,z=oz+d.dz*reach*f;burst(x,terrH(x,z)+.2,z,6,k>3?0x5a6a3a:0x8a7a62,1.4);}
@@ -15767,15 +15799,24 @@ function impactT63(d){const T=d.T,ox=d.p.x,oz=d.p.z,reach=d.L*Math.sin(d.thM);sf
       z.hp-=k===2?220:45;z.flash=.2;knockDown(z,ux/l,uz/l,k===2?.3:.9,k===2?3:1.6);if(z.hp<=0&&!z.dead)killZ(z);}
     const kp=P.dead?0:hitZ63(P.x,P.z,P.y);if(kp){const h=kp===2?45:12;P.hp-=h;P.stats.dmg+=h;try{hurtFx();}catch(e){}shake=Math.max(shake,.5);popText(kp===2?'¡Te cayó el tronco encima!':'¡Te alcanzaron las ramas!');}}
   PH63.st.cuts++;}
-// acostado: el tronco y las ramas gruesas estorban (se brincan); se guarda cómo quedó
-function restT63(d,quiet){const T=d.T,ch=T.ch,ly=T.ly||0,S=stOf63(T);S.f={dx:d.dx,dz:d.dz,th:d.th};const piv=d.p,cs=[];
-  const put=(a,b,ra,rb)=>{const A=_v63a.set(a[0]-piv.x,a[1]+ly-piv.y,a[2]-piv.z).applyQuaternion(d.q).add(piv).clone(),B=_v63b.set(b[0]-piv.x,b[1]+ly-piv.y,b[2]-piv.z).applyQuaternion(d.q).add(piv).clone();
-    const n=Math.max(1,Math.ceil(A.distanceTo(B)/.55));for(let i=0;i<n&&cs.length<46;i++){const f=(i+.5)/n,x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,z=A.z+(B.z-A.z)*f,r=Math.max(.1,(ra+(rb-ra)*f)*.95);
-      const g=terrH(x,z);if(y-r>1.7||y+r-g<.12)continue;const c=ccol(x-r,z-r,x+r,z+r,y+r,{y0:Math.max(g,y-r),sight:false,noClimb:false,mat:'madera',f63:T});c.ch=ch;cs.push(c);}};
+// acostado: el tronco y las ramas gruesas estorban, se pisan y se camina encima; se guarda cómo quedó
+function restT63(d,quiet){const T=d.T,ch=T.ch,ly=T.ly||0,S=stOf63(T);S.f={dx:d.dx,dz:d.dz,th:d.th,p:[d.p.x,d.p.y,d.p.z]};const o=d.o,piv=d.p,cs=[];
+  if(T.fc)for(const c of T.fc)colDel41(c);
+  const bm=[],put=(a,b,ra,rb)=>{const A=_v63a.set(a[0]-o.x,a[1]+ly-o.y,a[2]-o.z).applyQuaternion(d.q).add(piv).clone(),B=_v63b.set(b[0]-o.x,b[1]+ly-o.y,b[2]-o.z).applyQuaternion(d.q).add(piv).clone();
+    if(A.distanceTo(B)>.05)bm.push({ax:A.x,ay:A.y,az:A.z,bx:B.x,by:B.y,bz:B.z,ra:ra*.95,rb:rb*.95});
+    const rr=Math.max(.1,Math.min(ra,rb)),n=Math.max(1,Math.ceil(A.distanceTo(B)/Math.min(.55,rr*1.3)));
+    for(let i=0;i<n&&cs.length<110;i++){const f=(i+.5)/n,x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,z=A.z+(B.z-A.z)*f,r=Math.max(.1,(ra+(rb-ra)*f)*.95);
+      const g=terrH(x,z);if(y-r>2.4||y+r-g<.12)continue;const c=ccol(x-r,z-r,x+r,z+r,y+r,{y0:Math.max(g,y-r),sight:false,noClimb:false,mat:'madera',f63:T,log64:1});c.ch=ch;cs.push(c);}};
   for(const s of T.trunk.segs)if(!s[4])put(s[0],s[1],s[2],s[3]);
   for(const L of T.limbs)if(!L.gone&&L.r>.07)for(const s of L.segs)put(s[0],s[1],s[2],s[3]);
-  T.fc=cs;PH63.rg=1;colDirty=true;
+  T.fc=cs;T.lg64=bm;PH63.rg=1;colDirty=true;squash64(d);
   if(!quiet){sfx('thud',.5);}}
+// lo que quedó debajo del suelo (hojas y ramitas del lado que pegó) se aplasta contra el piso, no se entierra
+function squash64(d){try{const qi=d.q.clone().invert(),v=new THREE.Vector3();let n=0;
+  for(const m of d.g.children){const at=m.geometry&&m.geometry.attributes.position;if(!at)continue;const A=at.array;let ch=0;
+    for(let i=0;i<A.length;i+=3){v.set(A[i],A[i+1],A[i+2]).applyQuaternion(d.q).add(d.p);const g=terrH(v.x,v.z)+.03;if(v.y>=g)continue;
+      v.y=g+((i*7919)%13)*.004;v.sub(d.p).applyQuaternion(qi);A[i]=v.x;A[i+1]=v.y;A[i+2]=v.z;ch=1;n++;}
+    if(ch){at.needsUpdate=true;m.geometry.computeBoundingSphere();}}d.sq=n;}catch(e){err63(e);}}
 
 // ---------- golpe cuerpo a cuerpo: ¿le pegué a un árbol? ----------
 function meleeT63(){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),O=new THREE.Vector3(),D=new THREE.Vector3();let best=null;
@@ -15820,9 +15861,9 @@ function restore63(ch){if(!ch.T63||!ch.T63.length||!ch.st||!ch.st.t63)return;
     for(const id in s.hp){const p=pc63(T,id);if(p)p.hp=s.hp[id];}
     const ids=Object.keys(s.b).sort((a,b)=>(s.b[a].n||0)-(s.b[b].n||0));
     for(const id of ids){const e=s.b[id];if(e.p)brk63(T,id,0,0,true,e);else{const p=pc63(T,id);if(p&&!p.gone){p.gone=1;col63(ch.mB63,rgA63(T,p));col63(ch.mL63,rgF63(T,p));}}}
-    if(s.f){T.fell=0;fell63(T,s.f.dx,s.f.dz,{th:s.f.th});}}}
+    if(s.f){T.fell=0;fell63(T,s.f.dx,s.f.dz,{th:s.f.th,p:s.f.p});}}}
 {const _dc=dropChunk;dropChunk=function(c){try{for(let i=PH63.deb.length-1;i>=0;i--){const d=PH63.deb[i];if(d.ch!==c)continue;
-      if(d.kind==='rama')stOf63(d.T).b[d.id]=pose63(d);else if(d.kind==='tala'){const S=stOf63(d.T);S.f={dx:d.dx,dz:d.dz,th:d.st===2?d.th:d.thM};}
+      if(d.kind==='rama'){if(d.st===-1)stOf63(d.T).b[d.id]={n:(stOf63(d.T).b[d.id]||{}).n||0};else stOf63(d.T).b[d.id]=pose63(d);}else if(d.kind==='tala'){const S=stOf63(d.T);S.f=d.st===2?{dx:d.dx,dz:d.dz,th:d.th,p:[d.p.x,d.p.y,d.p.z]}:{dx:d.dx,dz:d.dz,th:d.thF,p:[d.pf.x,d.pf.y,d.pf.z]};}
       PH63.deb.splice(i,1);}}catch(e){err63(e);}return _dc.apply(this,arguments);};}
 
 // =====================================================================
@@ -16032,6 +16073,190 @@ function rain63(){return{rain:+WX63.rain.toFixed(2),wet:+WET63.value.toFixed(2),
 
 // ---------- al final: las cuadras que ya estaban armadas se vuelven a armar con todo esto ----------
 try{const t0=performance.now(),L=CITY.chunks.filter(c=>c.g);for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();UP62.rb={n:L.length,ms:Math.round(performance.now()-t0)};if(typeof D60!=='undefined')D60.rb=UP62.rb;}catch(e){err63(e);}
+
+// =====================================================================
+//  v6.4 · En el árbol: subir y quedarse arriba, pasar de rama en rama, colgarse, bajar.
+//  Cada árbol tiene sus "lugares" (la horqueta, el tronco y las ramas gruesas); una rama delgada cruje y se rompe con tu peso.
+//  También: el tocón se trepa a su altura real y ya no hay lluvia de fondo.
+// =====================================================================
+const TR64={st:{enter:0,move:0,hang:0,unhang:0,brk:0,drop:0,down:0,grab:0},err:[]};
+function err64(e){if(TR64.err.length<20)TR64.err.push(String(e&&e.stack||e).slice(0,300));}
+
+// el tocón (y cualquier cosa marcada como tal) se trepa como un bloque normal, no abrazando un tronco que ya no está
+{const _p=prep44;prep44=function(a,c){if(c&&c.stump64){const t=c.tree;c.tree=false;try{return _p(a,c);}finally{c.tree=t;}}return _p(a,c);};}
+
+// ¿hay algo sólido (pared, techo, coche) donde iría el cuerpo?
+function solid64(x,z,y0,y1,T){for(const c of qCols(x-.25,z-.25,x+.25,z+.25,1)){if(c.zonly||c.gridOnly||c.t63c||c.f63||c.mac63)continue;
+    if(x>c.x1-.22&&x<c.x2+.22&&z>c.z1-.22&&z<c.z2+.22&&c.h>y0+.05&&(c.y0||0)<y1)return true;}return false;}
+// los lugares del árbol: la horqueta, puntos del tronco y de las ramas gruesas (cada ~85 cm) donde cabe una persona
+function nodes64(T){if(T.N64)return T.N64;const ly=T.ly||0,fy=T.y0+T.clh+ly,top=T.y0+ly+(T.H||6)-1;
+  const N=[{id:0,x:T.x,y:fy,z:T.z,ax:[T.x,fy,T.z],r:Math.max(.12,T.rTr||.2),k:'fork',L:-1,sl:1,nb:[]}];
+  const add=(segs,L)=>{let prev=-1,last=null;
+    for(const s of segs){const a=s[0],b=s[1],len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(len<.05)continue;
+      if(last&&Math.hypot(a[0]-last[0],a[1]-last[1],a[2]-last[2])>.05)prev=-1;last=b;
+      const uy=(b[1]-a[1])/len,n=Math.max(1,Math.round(len/.85));
+      for(let i=1;i<=n;i++){const f=i/n,r=s[2]+(s[3]-s[2])*f,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f+ly,z=a[2]+(b[2]-a[2])*f;
+        if(r<.05||y<fy-.25||y>fy+4.2||y>top){prev=-1;continue;}
+        const nd={id:N.length,ax:[x,y,z],r,L,sl:Math.abs(uy),nb:[]};
+        // casi derecho: vas abrazado al tronco; si no, de pie (agachado) sobre la rama
+        if(Math.abs(uy)>.8){let ox=x-T.x,oz=z-T.z;const l=Math.hypot(ox,oz);if(l<.05){ox=Math.sin(N.length*2.4);oz=Math.cos(N.length*2.4);}else{ox/=l;oz/=l;}
+          nd.x=x+ox*(r+.2);nd.z=z+oz*(r+.2);nd.y=y-.6;nd.k='hug';if(nd.y<fy-.05){prev=-1;continue;}}
+        else{nd.x=x;nd.z=z;nd.y=y+r*.75;nd.k='rama';}
+        if(solid64(nd.x,nd.z,nd.y,nd.y+1.6,T)){prev=-1;continue;}
+        N.push(nd);if(prev>=0){nd.nb.push(prev);N[prev].nb.push(nd.id);}prev=nd.id;}}};
+  add(T.trunk.segs.filter(s=>!s[4]),-1);
+  T.limbs.forEach((L,i)=>{if(!L.gone&&L.r>=.05)add(L.segs,i);});
+  // las ramas se juntan con el tronco (y entre sí) donde se tocan
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i].ax,b=N[j].ax,d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    if(d<(i===0?1.6:1.15)&&!N[i].nb.includes(j)){N[i].nb.push(j);N[j].nb.push(i);}}
+  T.N64=N;return N;}
+function use64(T,n){return !!n&&!T.fell&&(n.L<0||!T.limbs[n.L].gone);}
+// colgarse: rama casi horizontal, separada del tronco, con espacio abajo y sin tocar el suelo
+function hangOK64(T,n){if(!n||n.k!=='rama'||n.sl>.6)return false;if(Math.hypot(n.x-T.x,n.z-T.z)<.55)return false;const hy=n.ax[1]-2;
+  if(hy<terrH(n.x,n.z)+.15)return false;return !solid64(n.x,n.z,hy,n.ax[1]-.1,T);}
+function pose64(n,hang){return hang?CL44.hang:n.k==='hug'?CL44.hug:CL44.perch;}
+function clb64(T){return(T.S&&T.S.clb)||1;}
+
+// ---------- entrar, moverse, colgarse, bajar, caer ----------
+function enter64(T){try{const N=nodes64(T);P.tr64={T,i:0,mode:'p',crk:0,leg:0,hold:0};const n=N[0];P.x=n.x;P.z=n.z;P.y=n.y;P.gy=n.y;P.vx=P.vz=P.vy=0;P.air=false;TR64.st.enter++;
+    if(!PANC_said.tr64){PANC_said.tr64=1;hint('En el árbol: mueve el control para pasar de rama en rama · A saltar · Usar: colgarte o bajar',5,'htr64');}}catch(e){err64(e);}}
+function fall64(msg){const s=P.tr64;P.tr64=null;if(P.act&&P.act.tr64)P.act=null;P.air=true;P.vy=Math.min(P.vy||0,0);if(msg)popText(msg);if(s)TR64.st.drop++;}
+function move64(s,j){const T=s.T,N=T.N64,a=N[s.i],b=N[j],hang=s.mode==='h',k=clb64(T);
+  const y0=hang?s.hy:a.y,y1=hang?b.ax[1]-2:b.y,S=Math.hypot(b.x-a.x,b.z-a.z),fx=S>1e-3?(b.x-a.x)/S:0,fz=S>1e-3?(b.z-a.z)/S:0,d3=Math.hypot(S,y1-y0);
+  const dur=Math.min(2.2,Math.max(.35,(.3+d3*.55)/k*(hang?1.2:1)));if(S>.15)P.yaw=Math.atan2(fx,fz);
+  P.act={type:'climb',t:0,dur,pose:'climb',x0:a.x,z0:a.z,y0,top:y1,lx:b.x,lz:b.z,over:false,tr64:1,fx,fz,
+    k44:{path:[[0,0,y0],[.5,S*.5,(y0+y1)/2+(hang?0:.1)],[1,S,y1]],pose:[[0,pose64(a,hang)],[.5,hang?CL44.hang:CL44.hugUp],[1,pose64(b,hang)]]},
+    fn:()=>{if(P.tr64===s){s.i=j;s.crk=0;if(hang)s.hy=y1;}}};
+  sfx('grab',.22);noise(P.x,P.z,2,true);TR64.st.move++;}
+function hang64(s,on){const T=s.T,n=T.N64[s.i],k=clb64(T);
+  if(on){const y0=n.y,y1=n.ax[1]-2;P.act={type:'climb',t:0,dur:Math.max(.45,.7/k),pose:'climb',x0:n.x,z0:n.z,y0,top:y1,lx:n.x,lz:n.z,over:false,tr64:1,fx:0,fz:0,
+      k44:{path:[[0,0,y0],[.35,0,y0-.25],[1,0,y1]],pose:[[0,pose64(n,false)],[.35,CL44.pull],[1,CL44.hang]]},fn:()=>{if(P.tr64===s){s.mode='h';s.hy=y1;s.crk*=.5;TR64.st.hang++;}}};
+    sfx('grab',.3);if(!PANC_said.tr64h){PANC_said.tr64h=1;hint('Colgado: muévete por la rama · Usar: subirte · A: soltarte',4,'htr64h');}}
+  else{const y0=s.hy,y1=n.y;P.act={type:'climb',t:0,dur:Math.max(.6,1/k),pose:'climb',x0:n.x,z0:n.z,y0,top:y1,lx:n.x,lz:n.z,over:false,tr64:1,fx:0,fz:0,
+      k44:{path:[[0,0,y0],[.55,0,n.ax[1]-1.1],[.8,0,y1-.15],[1,0,y1]],pose:[[0,CL44.hang],[.5,CL44.pull],[.8,CL44.press],[1,pose64(n,false)]]},fn:()=>{if(P.tr64===s){s.mode='p';TR64.st.unhang++;}}};
+    sfx('grab',.3);}}
+// bajar con cuidado por el tronco hasta el suelo, del lado donde hay espacio
+function down64(s){const T=s.T,n=T.N64[s.i],k=clb64(T),rr=(T.rTr||.2)+.5;let a0=Math.atan2(n.x-T.x,n.z-T.z);if(Math.hypot(n.x-T.x,n.z-T.z)<.1)a0=P.yaw+Math.PI;
+  let gx=null,gz=null;for(let i=0;i<8;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*.785,x=T.x+Math.sin(a)*rr,z=T.z+Math.cos(a)*rr,g=terrH(x,z);if(!solid64(x,z,g,g+1.7,T)){gx=x;gz=z;break;}}
+  if(gx==null){say('Por aquí no hay por dónde bajar.',2);return;}
+  const g=terrH(gx,gz),y0=P.y,S=Math.hypot(gx-n.x,gz-n.z)||1e-3,fx=(gx-n.x)/S,fz=(gz-n.z)/S,H=Math.max(.3,y0-g);P.yaw=Math.atan2(T.x-gx,T.z-gz);
+  P.act={type:'climb',t:0,dur:Math.max(.7,(.5+H*.38)/k),pose:'climb',x0:n.x,z0:n.z,y0,top:g,lx:gx,lz:gz,over:false,tr64:1,fx,fz,
+    k44:{path:[[0,0,y0],[.15,S*.3,y0-.15],[.85,S*.85,g+.3],[1,S,g]],pose:[[0,CL44.hug],[.3,CL44.hugUp],[.55,CL44.hug],[.8,CL44.hugUp],[1,STAND44]]},
+    fn:()=>{P.tr64=null;P.x=gx;P.z=gz;P.y=g;P.gy=g;P.vy=0;P.air=false;colDirty=true;TR64.st.down++;}};
+  sfx('grab',.3);}
+// saltar desde el árbol (o soltarse colgado): cae con las reglas de siempre (de muy alto, duele)
+function jump64(s){const T=s.T;let ux=P.x-T.x,uz=P.z-T.z,l=Math.hypot(ux,uz);if(l<.25){ux=Math.sin(P.yaw);uz=Math.cos(P.yaw);l=1;}ux/=l;uz/=l;
+  const hang=s.mode==='h';fall64('');P.act=null;P.vx=ux*(hang?.6:2.2);P.vz=uz*(hang?.6:2.2);P.vy=hang?0:3;P.air=true;if(!hang)sfx('whiff',.3);}
+// ¿hacia qué lugar apunta el control? (al frente = hacia arriba cuando el siguiente está encima)
+function pick64(s,mx,my){const T=s.T,N=T.N64,a=N[s.i],f=camF(),wx=f.rx*mx+f.fx*my,wz=f.rz*mx+f.fz*my,wl=Math.hypot(wx,wz)||1;let best=-1,bs=.5;
+  for(const j of a.nb){const b=N[j];if(!use64(T,b))continue;if(s.mode==='h'&&!hangOK64(T,b))continue;
+    const hx=b.x-a.x,hz=b.z-a.z,hl=Math.hypot(hx,hz),dy=b.y-a.y;let sc=hl<.3?(dy>0?my:-my)*.95:(hx*wx+hz*wz)/(hl*wl);if(hl<.6&&Math.abs(dy)>.5)sc=Math.max(sc,(dy>0?my:-my)*.9);
+    if(sc>bs){bs=sc;best=j;}}return best;}
+// tu peso: una rama delgada cruje y, si te quedas, se rompe contigo encima
+function weight64(s,dt){const T=s.T,n=T.N64[s.i];if(!n||n.L<0||n.r>=.075){s.crk=0;return;}
+  s.crk+=dt*(s.mode==='h'?1.25:1);const lim=.9+(n.r-.05)*90;s.ct=(s.ct||0)-dt;
+  if(s.ct<=0){s.ct=.55;sfx('crack',.12+.1*s.crk/lim);shakeT63(T,.05,n.ax[0],n.ax[2]);if(!PANC_said.tr64c){PANC_said.tr64c=1;say('Esta rama está muy delgada… cruje.',2.5);}}
+  if(s.crk>=lim){TR64.st.brk++;try{brk63(T,'L'+n.L,Math.sin(P.yaw),Math.cos(P.yaw),false);}catch(e){err64(e);}fall64('¡Crack! La rama no aguantó');}}
+// colgado bajito: los zombis te alcanzan los pies y te jalan
+function legs64(s,dt){if(s.mode!=='h'){s.leg=0;return;}let zz=null;
+  for(const z of zombies){if(z.dead||z.dog||z.fall>0||z.downed||z.state!=='chase')continue;if(Math.hypot(z.x-P.x,z.z-P.z)<.9&&s.hy-zY(z)<1.3){zz=z;break;}}
+  if(!zz){s.leg=Math.max(0,s.leg-dt);return;}s.leg+=dt;if(s.leg>.7){TR64.st.grab++;fall64('');try{pullDown(zz,'¡Te jalaron de las piernas!');}catch(e){err64(e);}}}
+
+// ---------- enganches con el motor ----------
+// al terminar de trepar un árbol trepable, te quedas en la horqueta
+{const _sc=startClimb;startClimb=function(ct){_sc.apply(this,arguments);try{const c=ct&&ct.c,T=c&&c.t63c;
+    if(T&&T!==1&&!T.fell&&T.clh&&!c.stump64&&P.act&&P.act.type==='climb'){const a=P.act,f=a.fn;a.fn=function(x){f(x);enter64(T);};}}catch(e){err64(e);}};}
+// el piso donde estás parado es la rama (o tus manos, si vas colgado)
+{const _ga=groundAt;groundAt=function(x,z){const s=P&&P.tr64;if(s&&!P.dead){const n=s.T.N64[s.i];if(n&&Math.hypot(x-n.x,z-n.z)<.45)return s.mode==='h'?s.hy:n.y;}return _ga(x,z);};}
+// sobre un tronco acostado se camina: sus escalones de pocos centímetros (la forma del tronco) se suben solos, como rampa
+const LOGSTEP64=.38;   // un tronco acostado de hasta ~38 cm se sube de un paso; más grueso, de un brinco
+{const _ga=groundAt;groundAt=function(x,z){let g=_ga(x,z);if(!P||P.tr64)return g;for(const c of qCols(x,z,x,z,1)){if(!c.log64)continue;if(x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2&&P.y>=c.h-LOGSTEP64&&c.h>g)g=c.h;}return g;};}
+{const _cp=collideP;collideP=function(){if(!P||P.tr64)return _cp.apply(this,arguments);const L=[];
+  for(const c of qCols(P.x-.6,P.z-.6,P.x+.6,P.z+.6,1))if(c.log64&&!c.zonly&&c.h-P.y<LOGSTEP64&&c.h-P.y>-.05){c.zonly=true;L.push(c);}
+  try{return _cp.apply(this,arguments);}finally{for(const c of L)c.zonly=false;}};}
+// el tronco que pisas no empuja tu cuerpo (si no, los pies que rozan te iban corriendo a lo largo del tronco)
+{const _nc=nearCols;nearCols=function(o,x,z){const L=_nc.apply(this,arguments);if(o!==P||!L||!L.length)return L;let any=false;for(const c of L)if(c.log64||c.t63c&&P.tr64){any=true;break;}if(!any)return L;
+  return L.filter(c=>!(c.log64&&c.h-P.y<LOGSTEP64)&&!(P.tr64&&c.t63c===P.tr64.T));};}
+// arriba nada te empuja (vas agarrado del árbol)
+{const _cp=collideP;collideP=function(){if(P&&P.tr64&&!(P.act&&P.act.type==='climb'))return;return _cp.apply(this,arguments);};}
+{const _up=updatePlayer;updatePlayer=function(dt){const s=P&&P.tr64;if(!s||P.dead)return _up(dt);
+  try{const n=s.T.N64[s.i],busy=!!(P.act&&P.act.type==='climb');
+    if(!s.T.ch||!s.T.ch.g||!use64(s.T,n)){fall64(s.T.fell?'¡El árbol se cae!':'');return _up(dt);}
+    if(P.act&&!P.act.tr64&&(P.act.type==='grabbed'||P.act.type==='stagger')){fall64('');return _up(dt);}
+    if(P.bq.jump>0&&!busy){P.bq.jump=0;jump64(s);return _up(dt);}
+    P.bq.dodge=0;const mx=input.mx,my=input.my,mag=Math.min(1,Math.hypot(mx,my));let yw=null;
+    if(!busy&&!P.act&&mag>.55&&!P.aim){const j=pick64(s,mx,my);if(j>=0){s.hold+=dt;if(s.hold>.12){s.hold=0;move64(s,j);}}else{s.hold=0;yw=moveYaw();}}else s.hold=0;
+    input.mx=0;input.my=0;let r;try{r=_up(dt);}finally{input.mx=mx;input.my=my;}
+    if(P.tr64===s&&!(P.act&&P.act.type==='climb')){const m=s.T.N64[s.i];P.x=m.x;P.z=m.z;P.y=s.mode==='h'?s.hy:m.y;P.gy=P.y;P.vx=P.vz=P.vy=0;P.air=false;
+      if(yw!=null)P.yaw+=angDiff(yw,P.yaw)*Math.min(1,dt*8);}
+    if(P.tr64===s){P.wob=0;weight64(s,dt);if(P.tr64===s)legs64(s,dt);}
+    return r;}catch(e){err64(e);P.tr64=null;return _up(dt);}};}
+// la pose: agachado en la rama, abrazado al tronco o colgado
+{const _tp=targetPose;targetPose=function(dt){const T=_tp(dt),s=P&&P.tr64;if(!s||(P.act&&P.act.type==='climb'))return T;try{const n=s.T.N64[s.i],o=pose64(n,s.mode==='h');for(const f of PF)T[f]=o[f]!=null?o[f]:STAND44[f];T.direct=true;}catch(e){}return T;};}
+// botón Usar: colgarte, subirte, soltarte o bajar del árbol
+{const _ca=contextAction;contextAction=function(){const s=P&&P.tr64;if(!s)return _ca();if(P.dead||P.act)return null;const T=s.T,n=T.N64[s.i];
+  if(s.mode==='h')return{label:'Subirte a la rama',free:true,fn:()=>hang64(s,false),alt:{label:'Soltarte',fn:()=>jump64(s)}};
+  const nearT=Math.hypot(n.x-T.x,n.z-T.z)<1.1,down={label:'Bajar del árbol',free:true,fn:()=>down64(s)};
+  if(hangOK64(T,n))return Object.assign({label:'Colgarte de la rama',free:true,fn:()=>hang64(s,true)},nearT?{alt:down}:{});
+  return nearT||n.k==='fork'?down:null;};}
+{const _g=grabNear;grabNear=function(){if(P&&P.tr64&&P.tr64.mode!=='h')return false;return _g.apply(this,arguments);};}
+{const _u=underAttack;underAttack=function(){if(P&&P.tr64&&P.tr64.mode!=='h')return false;return _u.apply(this,arguments);};}
+// los zombis no se suben al árbol detrás de ti
+{const _tc=tryClimb44;tryClimb44=function(z,dt){if(P&&P.tr64)return;return _tc.apply(this,arguments);};}
+
+// ---------- las hojas entre la cámara y tú se abren (arriba del árbol se ve) ----------
+const U64={on:{value:0},cam:{value:new THREE.Vector3()},pl:{value:new THREE.Vector3()}};
+{const _ob=LEAF63.onBeforeCompile;LEAF63.onBeforeCompile=function(sh){_ob(sh);sh.uniforms.uOn64=U64.on;sh.uniforms.uCam64=U64.cam;sh.uniforms.uPl64=U64.pl;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP64;').replace('#include <project_vertex>','vWP64=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP64;\nuniform float uOn64;\nuniform vec3 uCam64;\nuniform vec3 uPl64;')
+    .replace('#include <alphatest_fragment>','if(uOn64>.5){vec3 ab=uPl64-uCam64;float t=clamp(dot(vWP64-uCam64,ab)/max(dot(ab,ab),1e-4),0.,1.);diffuseColor.a*=smoothstep(.5,1.15,length(vWP64-(uCam64+ab*t)));}\n#include <alphatest_fragment>');};
+  LEAF63.needsUpdate=true;}
+{const _t=tick63;tick63=function(dt){_t(dt);try{const on=!!(P&&P.tr64);U64.on.value=on?1:0;if(on){U64.cam.value.copy(camera.position);U64.pl.value.set(P.x,P.y+1.2,P.z);}}catch(e){}};}
+
+// ---------- sonido: sin lluvia ni ruido de fondo; quedan los zombis, los golpes y lo que pasa ----------
+rainVol44=function(){return 0;};
+initAmbient=function(){if(!AC)return;
+  const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type=o2.type='sawtooth';o1.frequency.value=55;o2.frequency.value=55.7;
+  const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=150;const tg=AC.createGain();tg.gain.value=0;o1.connect(lf);o2.connect(lf);lf.connect(tg);tg.connect(master);o1.start();o2.start();
+  amb={tg,lf,rg:null,evT:5,hbT:0};};
+function tree64(){return{bal:BAL64,st:TR64.st,err:TR64.err.slice(0,5),on:P&&P.tr64?{sp:P.tr64.T.sp,i:P.tr64.i,mode:P.tr64.mode,y:+P.y.toFixed(2)}:null};}
+
+
+// ---------- red de seguridad general: una pose con un número inválido (NaN) envenena todo el esqueleto
+//  (el personaje desaparece o el cuerpo "choca" con todo). Antes de dibujar se limpia cualquier valor
+//  inválido de la pose del jugador y de los zombis cercanos, venga de donde venga.
+function poseSane64(p,ref){if(!p)return 0;let n=0;for(const f of PF){const v=p[f];if(typeof v!=='number'||!isFinite(v)){p[f]=ref&&isFinite(ref[f])?ref[f]:(isFinite(STAND44[f])?STAND44[f]:0);n++;}}return n;}
+{const _a=animPlayer;animPlayer=function(dt){try{const n=poseSane64(P.pose,GUARD);if(n){TR64.st.nan=(TR64.st.nan||0)+n;}}catch(e){}return _a(dt);};}
+{const _tp=targetPose;targetPose=function(dt){const T=_tp(dt);try{const n=poseSane64(T,P.pose);if(n)TR64.st.nan=(TR64.st.nan||0)+n;}catch(e){}return T;};}
+
+// ---------- caminar encima del tronco tumbado: como viga, con equilibrio (misma regla que arriba de una barda) ----------
+//  Si el tronco es angosto (< 50 cm) se pisa con cuidado (a lo más 1.9 m/s). Mientras el control apunte a lo largo
+//  del tronco, los pies se acomodan sobre él (no se resbala de lado por ir un poco chueco); si el control apunta de lado,
+//  te bajas. Correr, pegar o que te peguen desequilibra; al tope te caes de lado (si es bajito, sólo es un paso abajo).
+const BAL64={on:0,t:0,falls:0,maxB:0,assist:0};
+function beam64(){if(!P||P.dead||P.air||P.hidden||P.tr64||P.act&&/climb|grabbed|stagger/.test(P.act.type))return null;
+  let c=null;for(const q of qCols(P.x-.05,P.z-.05,P.x+.05,P.z+.05,1)){if(!q.log64)continue;if(P.x<q.x1-.05||P.x>q.x2+.05||P.z<q.z1-.05||P.z>q.z2+.05)continue;if(Math.abs(P.y-q.h)>.14)continue;c=q;break;}
+  if(!c||!c.f63||!c.f63.lg64)return null;let best=null;
+  for(const s of c.f63.lg64){const ux=s.bx-s.ax,uz=s.bz-s.az,L2=ux*ux+uz*uz;if(L2<1e-4)continue;const t=clamp(((P.x-s.ax)*ux+(P.z-s.az)*uz)/L2,0,1),qx=s.ax+ux*t,qz=s.az+uz*t,d=Math.hypot(P.x-qx,P.z-qz);
+    if(!best||d<best.d){const L=Math.sqrt(L2);best={d,t,qx,qz,ux:ux/L,uz:uz/L,r:s.ra+(s.rb-s.ra)*t,s};}}
+  return best;}
+function bal64(dt,x0,z0,h0){const b=beam64();if(!b||b.r>=.25||b.d>b.r+.12){P.bal64=Math.max(0,(P.bal64||0)-dt*2);BAL64.on=0;return;}
+  BAL64.on=1;BAL64.t+=dt;if(!PANC_said.bal64){PANC_said.bal64=1;hint('Arriba del tronco: despacio y derecho, o te bajas',3,'hbal64');}
+  const nx=-b.uz,nz=b.ux;
+  // paso cuidadoso
+  const dx=P.x-x0,dz=P.z-z0,d=Math.hypot(dx,dz),v=d/Math.max(dt,1e-3),cap=1.9;if(v>cap&&d<1){const k=cap/v;P.x=x0+dx*k;P.z=z0+dz*k;}
+  // ¿a dónde quiere ir? (control → mundo)
+  let ix=0,iz=0;const m=Math.hypot(input.mx||0,input.my||0);if(m>.2){const f=camF();ix=f.rx*input.mx+f.fx*input.my;iz=f.rz*input.mx+f.fz*input.my;const im=Math.hypot(ix,iz)||1;ix/=im;iz/=im;}
+  const along=Math.abs(ix*b.ux+iz*b.uz),side=Math.abs(ix*nx+iz*nz);
+  if(m>.2&&side<.6){// va a lo largo: los pies se acomodan encima del eje
+    const e=(P.x-b.qx)*nx+(P.z-b.qz)*nz,k=Math.min(1,dt*7);P.x-=nx*e*k;P.z-=nz*e*k;BAL64.assist++;}
+  let g=0;if(v>4)g+=(v-4)*.45;if(P.act&&/attack|kick|charge|throw/.test(P.act.type))g+=.5;if(h0-P.hp>.5)g+=Math.min(.6,(h0-P.hp)*.04)/dt;
+  const b0=P.bal64||0;P.bal64=g>0?b0+g*dt:Math.max(0,b0-dt*.7);BAL64.maxB=Math.max(BAL64.maxB,P.bal64);
+  if(P.bal64>.25){shake=Math.max(shake,.02+P.bal64*.05);if(P.bal64>.55)hint('¡Te tambaleas!',1,'hbal2');}
+  if(P.bal64<1)return;
+  const e=(P.x-b.qx)*nx+(P.z-b.qz)*nz,sd=Math.sign(e)||(Math.random()<.5?-1:1),off=b.r+.42;
+  P.x=b.qx+nx*sd*off;P.z=b.qz+nz*sd*off;P.air=true;P.vy=.6;P.vx=nx*sd*1.4;P.vz=nz*sd*1.4;P.act=null;P.bal64=0;BAL64.falls++;sfx('thud',.4);popText('¡Perdiste el equilibrio!');}
+{const _up=updatePlayer;updatePlayer=function(dt){const x0=P?P.x:0,z0=P?P.z:0,h0=P?P.hp:0;const r=_up.apply(this,arguments);try{bal64(dt,x0,z0,h0);}catch(e){err64(e);}return r;};}
 
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
