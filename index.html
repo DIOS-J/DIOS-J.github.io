@@ -270,6 +270,7 @@ html.rot90 body *{touch-action:none!important}
     <p class="lead" style="color:var(--dim);font-size:13px">Gráficos sencillos a propósito: esta prueba es sobre cómo se siente el juego.</p>
   </div>
 </div>
+<div class="screen" id="loadS" hidden><div class="card"><div class="eyebrow">Una oportunidad</div><h1>Preparando la ciudad…</h1><div class="bar" style="width:min(260px,70vw)"><i id="loadB"></i></div></div></div>
 <div class="screen" id="pauseS" hidden><div class="card"><div class="eyebrow">Pausa</div><h1>En pausa</h1>
   <div class="row"><button class="go" id="resume">Continuar</button><button class="go ghost" id="restart1">Reiniciar nivel</button></div>
   <div class="equip"><h3>Equipo · toca para elegir</h3><div class="erow" id="eqW"></div><div class="erow" id="eqP"></div></div>
@@ -3025,7 +3026,7 @@ function quality(){const now=performance.now(),d=qLast<0?0:now-qLast;qLast=now;
 //  CICLO PRINCIPAL
 // =====================================================================
 let state='menu',last=performance.now(),flick=0,bangT=2,atkBusy=0,atkCap=99;
-function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='play')pollPad(dt);
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='play')pollPad(dt);if(state==='loading')warmTick();
   if(state==='play'){
     if(slowT>0){slowT-=dt;dt*=.32;}
     if(hitstop>0){hitstop-=dt;dt=0;}
@@ -3145,8 +3146,18 @@ function begin(){initAudio();initAmbient();show('menu',false);show('hud',true);s
   for(const id in CHARS)if(id!==CHAR){const C=CHARS[id];if(id==='chef')survSpawn('chef',46,4.5);else if(C.sx!=null)survSpawn(id,C.sx+rnd(-3,3),C.sz-.5);}
   try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen)el.requestFullscreen().then(()=>{if(window.lockLand42)lockLand42();}).catch(()=>{});if(window.lockLand42)lockLand42();}catch(e){}
   if(CHAR==='chef')startCine();else startWork();}
-function startWork(){const C=CHARS[CHAR];startCine();endCine();P.x=C.sx;P.z=C.sz;for(let k=0;k<70;k++)streamTick(0,true);gridFollow(true);
-  if(!startCine2(CHAR)){startAsOther(true);for(const z of zombies)if(!z.dead&&!z.onS&&hyp(z.x-P.x,z.z-P.z)<9){const a=Math.atan2(z.x-P.x,z.z-P.z);z.x=P.x+Math.sin(a)*12;z.z=P.z+Math.cos(a)*12;}}}
+function startWork(){const C=CHARS[CHAR];startCine();endCine();P.x=C.sx;P.z=C.sz;
+  // las 70 pasadas de construcción alrededor del punto de inicio: antes eran un solo bloque síncrono (~0.6 s en la
+  // prueba headless) que congelaba la pantalla al tocar "Empezar". Ahora se reparten entre frames con una barra.
+  warmCity(70,()=>{gridFollow(true);
+    if(!startCine2(CHAR)){startAsOther(true);for(const z of zombies)if(!z.dead&&!z.onS&&hyp(z.x-P.x,z.z-P.z)<9){const a=Math.atan2(z.x-P.x,z.z-P.z);z.x=P.x+Math.sin(a)*12;z.z=P.z+Math.cos(a)*12;}}});}
+let WARM=null;
+function warmCity(n,done){WARM={k:n,n,done,prev:state};state='loading';show('loadS',true);$('loadB').style.width='0%';}
+function warmTick(){if(!WARM)return;const t=performance.now();
+  while(WARM.k>0&&performance.now()-t<14){streamTick(0,true);WARM.k--;}
+  $('loadB').style.width=((WARM.n-WARM.k)/WARM.n*100|0)+'%';
+  if(WARM.k>0)return;
+  const W=WARM;WARM=null;show('loadS',false);state=W.prev;W.done();}
 function renderEquip(){if(!P)return;const W=$('eqW'),Pp=$('eqP');
   W.innerHTML=`<button class="eq s" data-eq="hand"><small>En la mano</small>${WEAP[P.weapon].name}</button>`+(P.off?`<button class="eq s" data-eq="dual"><small>Mano izquierda · tocar para guardar</small>${WEAP[P.off].name}</button>`:P.alt?`<button class="eq" data-eq="belt"><small>Cinturón · tocar para usar</small>${WEAP[P.alt].name}</button>`+(ONEH[P.weapon]&&ONEH[P.alt]?`<button class="eq" data-eq="dual"><small>Una en cada mano</small>${WEAP[P.weapon].name} + ${WEAP[P.alt].name}</button>`:''):`<button class="eq" disabled><small>Cinturón</small>Vacío</button>`);
   let h='';for(const k of PROJS){if(!projAvail(k))continue;h+=`<button class="eq${k===P.proj?' s':''}" data-eq="${k}"><small>Lanzar con B</small>${projLabel(k)}</button>`;}
