@@ -455,6 +455,8 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-pe
 let PR=Math.min(window.devicePixelRatio||1,1.35);renderer.setPixelRatio(PR);
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// la luz con sombra sigue al jugador: el mapa se redibuja cada 2 frames (ver el bucle principal), no en cada uno
+renderer.shadowMap.autoUpdate=false;let shFrame=0;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x020304);
@@ -489,7 +491,7 @@ function glow(x,y,z,col,size,mode){const m=new THREE.Sprite(new THREE.SpriteMate
   m.position.set(x,y,z);m.scale.set(size,size,size);m.userData.mode=mode||'power';scene.add(m);glows.push(m);return m;}
 // faroles de la ciudad: cada uno {x,y,z,c,i,on}; las 4 luces reales se asignan a los más cercanos al jugador
 const LAMPS=[{x:36,y:3.8,z:4,c:0xff8a2a,i:2.6,r:13,on:true},{x:45,y:3.5,z:4.5,c:0x8fa8ff,i:2.2,r:12,on:true},{x:-3,y:2.4,z:10,c:0x5a78b0,i:1.6,r:9,on:true}],LPOOL=[];let lpT=0;
-function lightPool(dt){lpT-=dt;if(!LPOOL.length){LPOOL.push(alleyL,streetLight,winLight,plight(0xffb070,0,12,0,-50,0));for(const l of LPOOL)l.userData.tgt=null;}
+function lightPool(dt){lpT-=dt;
   if(lpT<=0){lpT=.35;const near=[];for(const L of LAMPS){if(!L.on)continue;const d=Math.abs(L.x-P.x)+Math.abs(L.z-P.z);if(d<44)near.push([d,L]);}near.sort((a,b)=>a[0]-b[0]);
     const want=near.slice(0,LPOOL.length).map(n=>n[1]);for(const l of LPOOL){if(l.userData.tgt&&want.indexOf(l.userData.tgt)<0)l.userData.tgt=null;}
     for(const L of want){if(LPOOL.some(l=>l.userData.tgt===L))continue;const free=LPOOL.find(l=>!l.userData.tgt);if(free){free.userData.tgt=L;free.position.set(L.x,L.y,L.z);free.color.setHex(L.c);free.distance=L.r||13;free.intensity=0;}}}
@@ -1927,6 +1929,14 @@ touchLayer.addEventListener('pointerup',endPtr);touchLayer.addEventListener('poi
 const KMAP={KeyJ:'light',KeyK:'heavy',KeyL:'kick',Space:'jump',KeyI:'dodge',KeyO:'grab',KeyE:'action',KeyZ:'qthrow',KeyQ:'throw',KeyG:'dual',KeyR:'swap',KeyF:'shoot',KeyX:'amp',KeyV:'band',KeyC:'crouch',KeyT:'torch',KeyM:'phone',KeyP:'pause',Escape:'pause'};
 addEventListener('keydown',e=>{if(e.repeat)return;if(state==='cine'){endCine();return;}keys[e.code]=true;if(KMAP[e.code]&&state!=='menu'){e.preventDefault();press(KMAP[e.code]);}if(e.code==='KeyU'){input.block=true;camCtl.recenter=.45;}if(e.code==='KeyK')input.heavyHeld=true;if(e.code==='KeyL')input.kickHeld=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyU')input.block=false;if(e.code==='KeyK')input.heavyHeld=false;if(e.code==='KeyL')input.kickHeld=false;});
+// Al perder el foco (cambio de app, llamada, notificación) el navegador no manda los "keyup": sin esto, una tecla
+// se quedaba pegada. Se sueltan todos los controles y, si estabas jugando, el juego se pausa solo.
+function dropInput(){for(const k in keys)keys[k]=false;input.block=input.heavyHeld=input.kickHeld=false;input.q.clear();input.mx=input.my=0;
+  if(stickId!==null){stickId=null;stickEl.style.display='none';knob.style.transform='';}camId=null;
+  document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'));}
+function leaveGame(){dropInput();if(state==='play')togglePause();}
+addEventListener('blur',leaveGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveGame();});
 const pad={prev:[],on:false,idx:-1};
 function pollPad(dt){const gps=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of gps)if(p&&p.connected){g=p;break;}if(!g)return;pad.g=g;
   const now=[];for(let i=0;i<17;i++){const b=g.buttons[i];now[i]=!!b&&(b.pressed||b.value>.45);}
@@ -2993,9 +3003,24 @@ function updateFlash(){const on=P.light&&P.hasTorch&&!P.dead&&!(P.hidden&&!(P.hi
   const f=P.yaw,hy=P.crouch||P.hidden?.8:1.32,sway=Math.sin(P.walkPh)*.03;
   flash.position.set(P.x+Math.sin(f)*.25+Math.cos(f)*.12,hy+P.y,P.z+Math.cos(f)*.25-Math.sin(f)*.12);
   flash.target.position.set(P.x+Math.sin(f+sway)*7,.35+P.y,P.z+Math.cos(f+sway)*7);}
-let qT=0,qN=0,qStep=0;
-function quality(dt){if(qStep>1)return;qT+=dt;qN++;if(qT<5)return;const fps=qN/qT;qT=0;qN=0;
-  if(fps<30){qStep++;if(qStep===1){PR=1;renderer.setPixelRatio(1);resize();}else{shadowsOK=false;flash.castShadow=false;keyLight.castShadow=false;}}else qStep=9;}
+// Calidad adaptativa. Mide el framerate con el reloj real, no con el dt del juego: ese se frena en cámara lenta y
+// vale 0 durante los "hitstop" de los golpes, así que el cálculo viejo inflaba los fps. Usa la mediana de cada
+// ventana de 5 s, de modo que un tirón aislado (por ejemplo, al cargar una cuadra) no baja la calidad.
+// Niveles: 0 completa · 1 pixel ratio 1 · 2 además sin sombras.
+// Sólo el pixel ratio vuelve a subir (cambiarlo es barato); las sombras no, porque al volver a encenderlas el
+// motor recompila los materiales.
+const PR_MAX=PR;
+let qLast=-1,qFT=new Float32Array(300),qFN=0,qT=0,qLevel=0,qGood=0;
+function setQualityLevel(l){qLevel=l;const pr=l>=1?1:PR_MAX;if(PR!==pr){PR=pr;renderer.setPixelRatio(pr);resize();}
+  if(l>=2&&shadowsOK){shadowsOK=false;flash.castShadow=false;keyLight.castShadow=false;}}
+function quality(){const now=performance.now(),d=qLast<0?0:now-qLast;qLast=now;
+  if(d<=0||d>250)return;                              // primer cuadro, pausa, cambio de app o tirón: no cuenta
+  qFT[qFN++]=d;qT+=d;if(qFN<qFT.length&&qT<5000)return;
+  if(qFN<20){qFN=0;qT=0;return;}
+  const fps=1000/qFT.slice(0,qFN).sort()[qFN>>1];qFN=0;qT=0;
+  if(fps<30){qGood=0;if(qLevel<2)setQualityLevel(qLevel+1);}
+  else if(fps>=55){if(qLevel===1&&++qGood>=2){qGood=0;setQualityLevel(0);}}
+  else qGood=0;}
 // =====================================================================
 //  CICLO PRINCIPAL
 // =====================================================================
@@ -3011,7 +3036,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     flick-=dt;if(flick<=0){flick=rnd(.08,.9);if(power){const on=Math.random()>.05;diningLight.intensity=on?2.1:.9;lampDining.material.emissiveIntensity=on?2.2:.8;}
       else{emergLight.intensity=Math.random()>.1?1.3:.5;}}
     if(power&&P.stats.t>300)blackout();
-    quality(dt);$('grain').style.backgroundPosition=`${Math.random()*200|0}px ${Math.random()*200|0}px`;
+    quality();$('grain').style.backgroundPosition=`${Math.random()*200|0}px ${Math.random()*200|0}px`;
     for(const o of outside){const v=Math.hypot(o.h.g.position.x-P.x,o.h.g.position.z-P.z)<18;if(o.h.g.visible!==v)o.h.g.visible=v;if(!v)continue;o.ph+=dt*rnd(3,5);o.h.aL.p.rotation.x=-1.6+Math.sin(o.ph)*.4;o.h.aR.p.rotation.x=-1.6+Math.cos(o.ph)*.4;}
     bangT-=dt;if(bangT<=0){bangT=rnd(1.2,3);if(P.x<18)sfx('bang',clamp(1-P.x/18,.1,1));}
   }
@@ -3020,6 +3045,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   if(state==='dead'&&P)animPlayer(dt);
   if(P)updateCamera(dt||.016);
   if(!FRZ44()){todTick(dt||.016);
+  renderer.shadowMap.needsUpdate=(shFrame++&1)===0;
   renderer.render(scene,camera);}}
 
 // =====================================================================
