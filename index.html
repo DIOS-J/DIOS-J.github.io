@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.5</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.6</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -877,13 +877,13 @@ const _purple=new THREE.Color(0x2e2238).convertSRGBToLinear(),_green=new THREE.C
 const _ptM=new THREE.Matrix4(),_ptN=new THREE.Matrix3(),_ptC=new THREE.Color();
 function ptBase(geo){let b=geo._ni;if(!b){b=geo.index?geo.toNonIndexed():geo.clone();b={p:b.attributes.position.array,n:b.attributes.normal?b.attributes.normal.array:null,count:b.attributes.position.count};geo._ni=b;}return b;}
 function pt(geo,color,x,y,z,sx,sy,sz,rx,ry,rz){_ptM.compose(_v.set(x,y,z),_q.setFromEuler(_e.set(rx||0,ry||0,rz||0)),_s.set(sx,sy==null?sx:sy,sz==null?sx:sz));return ptMat(geo,color,_ptM);}
-function ptMat(geo,color,M){const B0=ptBase(geo),n=B0.count,sp=B0.p,sn=B0.n;_ptN.getNormalMatrix(M);const e=M.elements,f=_ptN.elements;
+function ptMat(geo,color,M){let B0=BEV66.lv?bev66(geo,M):null;if(B0)M=_bvM66;else B0=ptBase(geo);const n=B0.count,sp=B0.p,sn=B0.n,ED=B0.ed;_ptN.getNormalMatrix(M);const e=M.elements,f=_ptN.elements;
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),a=new Float32Array(n*3),r=new Float32Array(n),c=_ptC.set(color).convertSRGBToLinear();
   for(let k=0,i=0;k<n;k++,i+=3){const X=sp[i],Y=sp[i+1],Z=sp[i+2];const px=e[0]*X+e[4]*Y+e[8]*Z+e[12],py=e[1]*X+e[5]*Y+e[9]*Z+e[13],pz=e[2]*X+e[6]*Y+e[10]*Z+e[14];pos[i]=px;pos[i+1]=py;pos[i+2]=pz;
     let ny=0;if(sn){const A=sn[i],Bn=sn[i+1],C=sn[i+2];let nx=f[0]*A+f[3]*Bn+f[6]*C,nyy=f[1]*A+f[4]*Bn+f[7]*C,nz=f[2]*A+f[5]*Bn+f[8]*C;const l=Math.sqrt(nx*nx+nyy*nyy+nz*nz)||1;nx/=l;nyy/=l;nz/=l;nor[i]=nx;nor[i+1]=nyy;nor[i+2]=nz;ny=nyy;}
     const ao=.76+.24*(ny*.5+.5),nn=1+(((k*7919)%97)/97-.5)*.07;let R=c.r*ao*nn,Gg=c.g*ao*nn,Bb=c.b*ao*nn;if(PTF){_pf[0]=R;_pf[1]=Gg;_pf[2]=Bb;PTF(px,py,pz,ny);R=_pf[0];Gg=_pf[1];Bb=_pf[2];}
     if(PTM){const v=Math.sin(px*41+PTM)*Math.sin(py*37+PTM*.7)*Math.cos(pz*43);if(v>.3||v<-.4){const tc=v>0?_purple:_green,t=Math.min(.65,Math.abs(v));R=lerp(R,tc.r,t);Gg=lerp(Gg,tc.g,t);Bb=lerp(Bb,tc.b,t);}}
-    a[i]=R;a[i+1]=Gg;a[i+2]=Bb;r[k]=PTR;}
+    if(ED&&ED[k]){const w=BEV66.ew;R*=w;Gg*=w;Bb*=w;}a[i]=R;a[i+1]=Gg;a[i+2]=Bb;r[k]=PTR;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
   g.setAttribute('color',new THREE.BufferAttribute(a,3));g.setAttribute('rough',new THREE.BufferAttribute(r,1));return g;}
 function mergeG(list){let n=0;for(const g of list)n+=g.attributes.position.count;const P3=()=>new Float32Array(n*3);const pos=P3(),nor=P3(),col=P3(),ro=new Float32Array(n);let o=0;
@@ -891,6 +891,54 @@ function mergeG(list){let n=0;for(const g of list)n+=g.attributes.position.count
     if(g.attributes.rough)ro.set(g.attributes.rough.array,o);else ro.fill(.8,o,o+c);o+=c;}
   const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));
   r.setAttribute('color',new THREE.BufferAttribute(col,3));r.setAttribute('rough',new THREE.BufferAttribute(ro,1));r.computeBoundingSphere();return r;}
+// ===================== v6.6 · Geometría procedural: cantos reales =====================
+// Regla general: toda caja que pasa por ptMat (paredes, banquetas, escalones, muebles, coches, personajes)
+// se arma con el canto biselado de su tamaño real (no escalado): 3 cm en lo grueso, menos en lo delgado.
+// El canto lleva un poco más de luz (desgaste). Sólo con Ajustes → Gráficos → Relieve: Altos.
+const BEV66=(()=>{let g='normal';try{const c=JSON.parse(localStorage.getItem('uo_cfg65')||'{}');const Q={alta:'altos',media:'normal',baja:'off',auto:'normal'};g=c.geo||Q[c.q]||'normal';}catch(e){}
+  // los cantos reales sólo en "Altos" (cuestan ~8 % de vértices y se notan poco); el relieve del suelo va en Normal y Altos
+  const L={altos:{mn:.08,mx:.5,bm:.03,k:.18}};const o=L[g];
+  const B={lv:o?1:0,geo:g,name:o?g:'off',mn:o?o.mn:9,mx:o?o.mx:9,bm:o?o.bm:0,k:o?o.k:0,ew:1.07,st:{n:0,skip:0,v:0}};
+  try{const t=JSON.parse(localStorage.getItem('uo_bev66')||'null');if(t&&B.lv)Object.assign(B,t);}catch(e){}   // solo para pruebas
+  return B;})();
+// plantilla: 24 puntos (8 esquinas × 3 ejes) y 44 triángulos (6 caras, 12 cantos, 8 esquinas)
+const _bvT66=(()=>{const sg=(c,i)=>((c>>i)&1)?1:-1,tris=[];
+  const Pq=(c,a,h,b)=>{const p=[0,0,0];for(let i=0;i<3;i++)p[i]=sg(c,i)*(h[i]-b);p[a]+=sg(c,a)*b;return p;};
+  for(let a=0;a<3;a++)for(const s of[-1,1]){const u=(a+1)%3,v=(a+2)%3,cs=[];for(let c=0;c<8;c++)if(sg(c,a)===s)cs.push(c);
+    cs.sort((A,B)=>Math.atan2(sg(A,v),sg(A,u))-Math.atan2(sg(B,v),sg(B,u)));const n=[0,0,0];n[a]=s;
+    tris.push({v:[[cs[0],a],[cs[1],a],[cs[2],a]],n,e:0},{v:[[cs[0],a],[cs[2],a],[cs[3],a]],n,e:0});}
+  for(let a=0;a<3;a++){const u=(a+1)%3,v=(a+2)%3;for(const su of[-1,1])for(const sv of[-1,1]){const cs=[];for(let c=0;c<8;c++)if(sg(c,u)===su&&sg(c,v)===sv)cs.push(c);
+    const[c1,c2]=cs,n=[0,0,0];n[u]=su*Math.SQRT1_2;n[v]=sv*Math.SQRT1_2;tris.push({v:[[c1,u],[c2,u],[c2,v]],n,e:1},{v:[[c1,u],[c2,v],[c1,v]],n,e:1});}}
+  const r3=1/Math.sqrt(3);for(let c=0;c<8;c++)tris.push({v:[[c,0],[c,1],[c,2]],n:[sg(c,0)*r3,sg(c,1)*r3,sg(c,2)*r3],e:1});
+  const h=[1,1.3,.8],b=.25;for(const t of tris){const A=Pq(t.v[0][0],t.v[0][1],h,b),B=Pq(t.v[1][0],t.v[1][1],h,b),C=Pq(t.v[2][0],t.v[2][1],h,b);
+    const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+    if((uy*vz-uz*vy)*t.n[0]+(uz*vx-ux*vz)*t.n[1]+(ux*vy-uy*vx)*t.n[2]<0){const x=t.v[1];t.v[1]=t.v[2];t.v[2]=x;}}
+  const nv=tris.length*3,idx=new Uint8Array(nv),nor=new Float32Array(nv*3),ed=new Uint8Array(nv);
+  tris.forEach((t,i)=>{for(let j=0;j<3;j++){const k=i*3+j;idx[k]=t.v[j][0]*3+t.v[j][1];nor.set(t.n,k*3);ed[k]=t.e;}});
+  return{nv,idx,nor,ed,pos:new Float32Array(nv*3),pts:new Float32Array(72)};})();
+const _bvM66=new THREE.Matrix4(),_bvI66=new WeakMap();
+function bvInfo66(geo){let r=_bvI66.get(geo);if(r!==undefined)return r;r=null;
+  if(geo&&geo.type==='BoxGeometry'&&geo.attributes&&geo.attributes.position&&geo.attributes.position.count===24){if(!geo.boundingBox)geo.computeBoundingBox();const B=geo.boundingBox;
+    r={c:[(B.min.x+B.max.x)/2,(B.min.y+B.max.y)/2,(B.min.z+B.max.z)/2],s:[B.max.x-B.min.x,B.max.y-B.min.y,B.max.z-B.min.z]};}
+  _bvI66.set(geo,r);return r;}
+// devuelve la base biselada en el espacio de la pieza ya con su tamaño real, y deja en _bvM66 la matriz sin escala
+function bev66(geo,M){if(!BEV66.lv)return null;const I=bvInfo66(geo);if(!I)return null;const e=M.elements;
+  const lx=Math.hypot(e[0],e[1],e[2]),ly=Math.hypot(e[4],e[5],e[6]),lz=Math.hypot(e[8],e[9],e[10]);if(!(lx>0&&ly>0&&lz>0))return null;
+  const sx=I.s[0]*lx,sy=I.s[1]*ly,sz=I.s[2]*lz,mn=Math.min(sx,sy,sz),mx=Math.max(sx,sy,sz);
+  if(mn<BEV66.mn||mx<BEV66.mx){BEV66.st.skip++;return null;}
+  // sin sesgo ni espejo (si los hay, la caja se queda como antes)
+  if(Math.abs(e[0]*e[4]+e[1]*e[5]+e[2]*e[6])>.02*lx*ly||Math.abs(e[0]*e[8]+e[1]*e[9]+e[2]*e[10])>.02*lx*lz||Math.abs(e[4]*e[8]+e[5]*e[9]+e[6]*e[10])>.02*ly*lz)return null;
+  if(e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])<=0)return null;
+  const T=_bvT66,b=Math.min(BEV66.bm,mn*BEV66.k),hx=sx/2-b,hy=sy/2-b,hz=sz/2-b,cx=I.c[0]*lx,cy=I.c[1]*ly,cz=I.c[2]*lz,pts=T.pts;
+  for(let c=0;c<8;c++){const X=(c&1?1:-1),Y=(c&2?1:-1),Z=(c&4?1:-1),o=c*9;
+    pts[o]=X*(hx+b)+cx;pts[o+1]=Y*hy+cy;pts[o+2]=Z*hz+cz;
+    pts[o+3]=X*hx+cx;pts[o+4]=Y*(hy+b)+cy;pts[o+5]=Z*hz+cz;
+    pts[o+6]=X*hx+cx;pts[o+7]=Y*hy+cy;pts[o+8]=Z*(hz+b)+cz;}
+  const pos=T.pos,idx=T.idx;for(let k=0,j=0;k<T.nv;k++,j+=3){const o=idx[k]*3;pos[j]=pts[o];pos[j+1]=pts[o+1];pos[j+2]=pts[o+2];}
+  const m=_bvM66.elements;m[0]=e[0]/lx;m[1]=e[1]/lx;m[2]=e[2]/lx;m[3]=0;m[4]=e[4]/ly;m[5]=e[5]/ly;m[6]=e[6]/ly;m[7]=0;
+  m[8]=e[8]/lz;m[9]=e[9]/lz;m[10]=e[10]/lz;m[11]=0;m[12]=e[12];m[13]=e[13];m[14]=e[14];m[15]=1;
+  BEV66.st.n++;BEV66.st.v+=T.nv-36;return{p:pos,n:T.nor,count:T.nv,ed:T.ed};}
+
 // manchas de sangre y suciedad sobre la ropa/piel (en manchones, no en puntos)
 function bloodify(geo,amt,seed){if(!amt)return geo;const p=geo.attributes.position,c=geo.attributes.color,blood=new THREE.Color(0x3a0303).convertSRGBToLinear();
   const a=seed*7.1,b=seed*3.3;for(let k=0;k<p.count;k+=3){const x=p.getX(k),y=p.getY(k),z=p.getZ(k);
@@ -16714,6 +16762,121 @@ function pistTick65(){if(!P)return;const d=PIST65.down;{const iv=$('inv');if(iv)
 // en la mochila la pistola va con las armas
 {const _re=renderEquip;renderEquip=function(){_re();try{const W=$('eqW');if(W&&P&&P.hasPistol&&!W.querySelector('.pist65'))W.insertAdjacentHTML('beforeend','<button class="eq pist65" disabled><small>Pistola · mantén para apuntar</small>Pistola · '+(P.ammo>0?P.ammo+' balas':'vacía')+'</button>');}catch(e){err65(e);}};}
 
+
+// ===================== v6.6 · Suelo con relieve en todo el mapa =====================
+// Una sola regla para todo lo que se pisa afuera: el relieve sale de la posición en el mundo (no de la textura),
+// así no se repite en mosaico y cada piedra, losa o adoquín tiene su propia forma, color e inclinación.
+//  1 empedrado de piedra de río · 2 adoquín rojo · 3 loseta · 4 banqueta de concreto · 5 asfalto · 6 terracería · 7 tierra
+// Cada tipo da: color (si lo reemplaza), pendiente de la superficie (luz real en cantos y juntas), sombra en las juntas
+// y rugosidad. Con lluvia el agua se junta en lo bajo (juntas, grietas, hoyos) y todo se oscurece y brilla.
+// De lejos el detalle se funde a su color promedio para no parpadear.
+const U66={on:{value:1}};
+function g66Lv(v){return v==='off'?0:v==='altos'?2:1;}
+const GL66_COM=`
+varying vec3 vWP66;varying vec3 vWN66;uniform float uG66;uniform float uWet66;uniform vec3 uSkT66;uniform vec3 uSkH66;
+float h21g(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+vec2 h22g(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
+vec3 vnd66(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);float a=h21g(i),b=h21g(i+vec2(1.,0.)),c=h21g(i+vec2(0.,1.)),d=h21g(i+vec2(1.,1.));
+ return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
+vec2 prof66(float e,float jw,float R,float H){float t=clamp((e-jw)/R,0.,1.);return vec2(H*(1.-(1.-t)*(1.-t)),(e>jw&&e<jw+R)?2.*H*(1.-t)/R:0.);}
+void tile66(vec2 p,vec2 sz,float offRow,out float e,out vec2 ge,out vec2 id){float row=floor(p.y/sz.y);vec2 q=vec2(p.x+mod(row,2.)*offRow,p.y);
+ id=vec2(floor(q.x/sz.x),row);vec2 lp=q-id*sz;float ex=min(lp.x,sz.x-lp.x),ez=min(lp.y,sz.y-lp.y);
+ if(ex<ez){e=ex;ge=vec2(lp.x<sz.x*.5?1.:-1.,0.);}else{e=ez;ge=vec2(0.,lp.y<sz.y*.5?1.:-1.);}}
+void vor66(vec2 p,float S,float jit,out float e,out vec2 ge,out vec2 cv,out vec2 id){vec2 q=p/S,ip=floor(q),fp=fract(q);float d1=9.,d2=9.;vec2 c1=vec2(0.),c2=vec2(1.);id=ip;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(float(i),float(j));vec2 r=b+.5+jit*(h22g(ip+b)-.5)-fp;float d=dot(r,r);
+  if(d<d1){d2=d1;c2=c1;d1=d;c1=r;id=ip+b;}else if(d<d2){d2=d;c2=r;}}
+ vec2 dc=c2-c1;vec2 nn=dc/max(length(dc),1e-4);e=max(dot(.5*(c1+c2),nn),0.)*S;ge=-nn;cv=c1*S;}
+vec3 sl66(vec3 c){return pow(c,vec3(2.2));}
+`;
+const GL66_MAIN=`
+vec3 g66n=vec3(0.);float g66rf=1.,g66w=0.;
+if(uG66>.5){
+ vec2 p=vWP66.xz;float fw=sqrt(length(vec2(dFdx(p.x),dFdy(p.x)))*length(vec2(dFdx(p.y),dFdy(p.y))))+1e-5;
+ float up=smoothstep(.55,.85,vWN66.y);
+ vec2 g=vec2(0.);float ao=1.,rf=1.,pud=0.,por=1.,mixc=0.;vec3 col=diffuseColor.rgb;
+#if G66K==1
+ {float e;vec2 ge,cv,id;vor66(p,.15,.6,e,ge,cv,id);
+  float rs=.15*(.55+.12*h21g(id+11.1)),dc=length(cv),er=rs-dc;if(er<e){e=er;ge=cv/max(dc,1e-4);}e=max(e,0.);
+  float lost=step(h21g(id+17.3),.03),k2=smoothstep(fw,3.*fw,.075);
+  vec2 pr=prof66(e,.008,.016,.007*(1.-lost*.8));
+  g=(pr.y*ge+(.04/(rs*rs)*cv+(h22g(id+5.1)-.5)*.14)*(1.-lost))*k2;
+  float v=h21g(id+3.7);
+  vec3 sc=v<.3?vec3(.44,.43,.41):v<.5?vec3(.34,.33,.32):v<.65?vec3(.52,.47,.41):v<.78?vec3(.56,.46,.41):v<.9?vec3(.6,.59,.56):vec3(.4,.35,.3);
+  sc=sl66(sc)*(.8+.4*vnd66(p*30.+id*7.).x);sc=mix(sc,sl66(vec3(.3,.25,.19)),lost);
+  vec3 mc=sl66(vec3(.24,.21,.17));float st=smoothstep(.008-fw,.011+fw,e);
+  float kA=smoothstep(.8*fw,2.5*fw,.075);
+  col=mix(diffuseColor.rgb*.92,mix(mc,sc,st)*(.86+.28*vnd66(p*.6).x),kA);mixc=1.;
+  float t=clamp(1.-dc/rs,0.,1.)*st;
+  ao=mix(.82,mix(.5,1.,smoothstep(.002-fw,.035+fw,e)),k2);rf=mix(1.,mix(1.05,.6,t),k2);
+  pud=(1.-smoothstep(.006,.02,e))*k2+lost*.8;por=.9;}
+#elif G66K==2
+ {float e;vec2 ge,id;tile66(p,vec2(.2,.1),.1,e,ge,id);float k2=smoothstep(2.*fw,6.*fw,.045),kA=smoothstep(.8*fw,2.5*fw,.05);
+  vec2 pr=prof66(e,.008,.012,.008);g=(pr.y*ge+(h22g(id+2.3)-.5)*.05)*k2;
+  float v=h21g(id+1.9);vec3 bc=v<.3?vec3(.62,.29,.21):v<.55?vec3(.55,.25,.18):v<.75?vec3(.68,.35,.24):v<.9?vec3(.6,.32,.25):vec3(.71,.43,.33);
+  bc=sl66(bc)*(.86+.28*vnd66(p*22.+id*3.).x);vec3 jc=sl66(vec3(.3,.26,.21));
+  float st=smoothstep(.008-fw,.01+fw,e);col=mix(diffuseColor.rgb,mix(jc,bc,st)*(.85+.3*vnd66(p*.5).x),kA);mixc=1.;
+  ao=mix(.9,mix(.5,1.,smoothstep(.004-fw,.018+fw,e)),k2);rf=mix(1.,mix(1.1,.88,st),k2);pud=(1.-smoothstep(.005,.014,e))*k2;}
+#elif G66K==3
+ {float e;vec2 ge,id;tile66(p,vec2(.375),0.,e,ge,id);float k2=smoothstep(2.*fw,6.*fw,.09);
+  vec2 pr=prof66(e,.0117,.012,.007);g=(pr.y*ge+(h22g(id+4.1)-.5)*.03)*k2;
+  ao=mix(.9,mix(.55,1.,smoothstep(.006-fw,.02+fw,e)),k2);pud=(1.-smoothstep(.008,.016,e))*k2;por=.8;}
+#elif G66K==4
+ {float e;vec2 ge,id;tile66(p,vec2(1.),0.,e,ge,id);float k2=smoothstep(2.*fw,6.*fw,.12),k1=smoothstep(2.*fw,6.*fw,.012);
+  vec2 pr=prof66(e,.0117,.022,.009);vec3 mn=vnd66(p*55.);
+  g=(pr.y*ge+(h22g(id+6.7)-.5)*.07)*k2+mn.yz*.0007*k1;
+  col*=.92+.16*h21g(id+8.2);mixc=1.;
+  ao=mix(.92,mix(.55,1.,smoothstep(.007-fw,.03+fw,e)),k2);pud=(1.-smoothstep(.009,.02,e))*k2;por=.75;}
+#elif G66K==5
+ {float k1=smoothstep(2.*fw,6.*fw,.012);vec3 an=vnd66(p*48.);g=an.yz*.0016*k1;
+  float e;vec2 ge,cv,id;vor66(p+vnd66(p*1.9).yz*.08,.9,.9,e,ge,cv,id);
+  float ms=smoothstep(.45,.6,vnd66(p*.11+3.).x),cw=.003+.007*ms,cr=(1.-smoothstep(cw,cw+1.5*fw,e))*ms;
+  g+=(e<cw+.01?(.006/(cw+.01))*ge:vec2(0.))*ms*k1;
+  vec2 pid=floor(p/5.);float pe=-1.;
+  if(h21g(pid+9.1)<.2){vec2 hs=.4+1.1*h22g(pid+2.2),c=pid*5.+1.6+1.8*h22g(pid+4.4),d=abs(p-c)-hs;pe=-max(d.x,d.y);}
+  float pin=smoothstep(-fw,fw,pe);
+  col*=(1.-.7*cr)*mix(1.,.7,pin)*(.9+.2*an.x*k1);mixc=1.;
+  ao=1.-.3*cr;rf=mix(1.,.85,pin)*(1.-.5*cr);pud=max(smoothstep(.6,.72,vnd66(p*.3+1.7).x)*(1.-pin*.5),cr);por=.35;}
+#elif G66K==6||G66K==7
+ {vec3 n1=vnd66(p*1.1),n2=vnd66(p*4.3+3.1);float k1=smoothstep(2.*fw,6.*fw,.03),kp=smoothstep(1.5*fw,4.*fw,.035),kA=smoothstep(.8*fw,2.5*fw,.035);
+  g=n1.yz*.04+n2.yz*.01*k1;
+  float S=.11;vec2 q=p/S,ip=floor(q),fp=fract(q);float best=9.,brr=.01;vec2 br=vec2(0.),bid=vec2(0.);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(float(i),float(j));vec2 cid=ip+b;if(h21g(cid+1.3)>(G66K==6?.5:.25))continue;
+   vec2 r=(b+.5+.6*(h22g(cid)-.5)-fp)*S;float rr=.015+.025*h21g(cid+7.7);float d=length(r)-rr;if(d<best){best=d;br=r;brr=rr;bid=cid;}}
+  if(best<0.){float d=length(br),hz=sqrt(max(brr*brr-d*d,0.));g+=.6*br/max(hz,.3*brr)*kp;
+   float v=h21g(bid+2.9);col=sl66(v<.35?vec3(.62,.57,.5):v<.65?vec3(.46,.42,.37):v<.85?vec3(.7,.66,.6):vec3(.52,.44,.36))*(.85+.3*n2.x);mixc=kA;ao=mix(1.,.8+.2*clamp(1.-d/brr,0.,1.),kp);}
+  else ao=1.-.35*(1.-smoothstep(0.,.01+fw,best))*kp;
+  pud=smoothstep(.36,.22,n1.x);}
+#endif
+ diffuseColor.rgb=mix(diffuseColor.rgb,col,mixc*up)*mix(1.,ao,up);
+ float wet=clamp(uWet66,0.,1.)*up;
+ if(wet>.001){float pw=clamp(pud,0.,1.)*smoothstep(.15,.6,wet);diffuseColor.rgb*=mix(1.,.62,wet*por)*mix(1.,.85,pw);rf=mix(rf,rf*.4,wet);rf=mix(rf,.1,pw);g*=1.-pw*.9;g66w=wet*(.1+.9*pw);}
+ g66n=vec3(g.x,0.,g.y)*up;g66rf=rf;
+}
+`;
+function ground66(m,K){if(!m||m.userData.g66)return;m.userData.g66=K;m.extensions=Object.assign(m.extensions||{},{derivatives:true});
+  const prev=m.onBeforeCompile,pk=m.customProgramCacheKey;
+  m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uG66=U66.on;let w={value:0};try{w=WET63;}catch(e){}sh.uniforms.uWet66=w;let su=null;try{su=TOD.sky.material.uniforms;}catch(e){}sh.uniforms.uSkT66=su&&su.top?su.top:{value:new THREE.Color(.45,.6,.8)};sh.uniforms.uSkH66=su&&su.hor?su.hor:{value:new THREE.Color(.7,.75,.8)};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP66;varying vec3 vWN66;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvWP66=(modelMatrix*vec4(transformed,1.)).xyz;vWN66=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#define G66K '+K+'\n'+GL66_COM)
+      .replace('#include <map_fragment>','#include <map_fragment>\n'+GL66_MAIN)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(uG66>.5)roughnessFactor=clamp(roughnessFactor*g66rf,.04,1.);')
+      .replace('#include <aomap_fragment>','if(uG66>.5&&g66w>.001){vec3 vv=normalize(vViewPosition);vec3 rw=(vec4(reflect(-vv,normal),0.)*viewMatrix).xyz;float F=.02+.98*pow(1.-clamp(dot(normal,vv),0.,1.),5.);vec3 sk=mix(uSkH66,uSkT66,smoothstep(0.,.7,rw.y));reflectedLight.indirectSpecular+=sk*sk*F*g66w;}\n#include <aomap_fragment>')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(uG66>.5)normal=normalize((viewMatrix*vec4(normalize(vWN66-g66n),0.)).xyz);');};
+  m.customProgramCacheKey=function(){return(pk?pk.call(this):'')+'|g66:'+K;};m.needsUpdate=true;}
+{const T=CITY.T,cob=surfMat('cob'),ter=surfMat('ter');
+  ground66(cob,1);ground66(T.adoq,2);ground66(T.pave,3);ground66(T.side,4);ground66(matAsphalt,5);ground66(ter,6);ground66(T.dirt,7);
+  for(const m of[cob,ter,T.dirt])if(matAsphalt.envMap&&!m.envMap){m.envMap=matAsphalt.envMap;m.envMapIntensity=.3;}
+  U66.on.value=g66Lv(CFG65.geo||BEV66.geo);}
+
+// ===================== v6.6 · Ajuste "Relieve" (Gráficos) =====================
+{CFG65_DEF.geo='normal';if(CFG65.geo==null)CFG65.geo=BEV66.geo;
+  Q65.alta.geo='altos';Q65.media.geo='normal';Q65.baja.geo='off';Q65.auto.geo='normal';GFXK65.geo=1;
+  const i=ROWS65.gfx.findIndex(r=>r.k==='sh');
+  ROWS65.gfx.splice(i+1,0,{k:'geo',t:'Relieve',d:'Piedras, juntas, losas y grietas en todo el suelo (cambia al instante). En Altos, además, cantos reales en paredes y muebles: eso se ve al volver a entrar.',o:[['altos','Altos'],['normal','Normal'],['off','Sin']]});
+  const _s=set65;set65=function(r,v,live){const was=CFG65.geo;_s.apply(this,arguments);U66.on.value=g66Lv(CFG65.geo);
+    if(CFG65.geo!==was&&(CFG65.geo==='altos')!==!!BEV66.lv)popText('Cantos de paredes: se aplica al volver a entrar');};}
+function geo66st(){return{nivel:BEV66.geo,suelo:U66.on.value,cantos:BEV66.lv,cajas:BEV66.st.n,sinCanto:BEV66.st.skip,vertExtra:BEV66.st.v};}
 
 camPos.set(P.x+3,3,P.z);resize();requestAnimationFrame(loop);
 </script>
