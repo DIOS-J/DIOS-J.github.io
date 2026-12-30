@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.8</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.9</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -3536,7 +3536,7 @@ function rollUp(x,z,f,w,h,col){const ch=BUILD,along=f==='N'||f==='S',o=.05,ox=f=
 function bldg(x1,z1,x2,z2,face,floors,o){o=o||{};const ch=CHK((x1+x2)/2,(z1+z2)/2),h=floors*3+.5,col=o.col||cpick(FAC_COLS);
   let fi=o.fac;if(fi==null){const r=crand();fi=r<.26?1:r<.5?2:r<.66?3:r<.72?4:0;}
   facBox(ch.FAC[fi],x1,z1,x2,z2,0,h,fi>=3?0xffffff:col);
-  const V=ch.V;PTR=.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));
+  const V=ch.V;PTR=30.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));
   if(o.tinaco!==false&&crand()<.7){const tx=cr(x1+1,x2-1),tz=cr(z1+1,z2-1);tinaco41(V,tx,h,tz);ccol(tx-.55,tz-.55,tx+.55,tz+.55,h+1.15,{y0:h,sight:false,nogrid:true});}
   if(crand()<.3)roofThing41(V,cr(x1+1,x2-1),h,cr(z1+1,z2-1));PTR=.8;
   ccol(x1,z1,x2,z2,h,{bld:true});
@@ -3907,7 +3907,7 @@ function enterable(L,f,kind,o){o=o||{};const ch=BUILD,[x1,z1,x2,z2]=L,floors=o.f
   // fachada: pisos de arriba completos; planta baja con huecos reales de puerta
   if(ok62(L,f,kind,o,floors)){U62={L,f,kind,o,floors,h,FA,cf,front,back,nsF,nsB,house,ch,nC:colliders.length,nV:V.length,nS:CITY.spots.length,nLo:CITY.loot.length};if(FB41&&!FB41.A){FB41.A=FA;FB41.col=cf;FB41.y1=3.02;FB41.h=h;}}else facBox(FA,x1,z1,x2,z2,3.02,h,cf);xFace(FA,x1,z1,z2,-1,0,3.02,cf);xFace(FA,x2,z1,z2,1,0,3.02,cf);zWall58(FA,x1,x2,back,nsB,0,3.02,cf,[[bd,bd+1]],W58.B);
   if(solidF)zWall58(FA,x1,x2,front,nsF,0,3.02,cf,[[dx,dx+dW]],W58.F);
-  PTR=.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));if(!house)V.push(pt(G.box,dkc(col,.8),(x1+x2)/2,2.85,front-nsF*.06,x2-x1,.34,.18));PTR=.8;
+  PTR=30.95;V.push(pt(G.box,roofC41(x1,z1),(x1+x2)/2,h+.02,(z1+z2)/2,x2-x1+.02,.08,z2-z1+.02));if(!house)V.push(pt(G.box,dkc(col,.8),(x1+x2)/2,2.85,front-nsF*.06,x2-x1,.34,.18));PTR=.8;
   CITY.camBoxes.push({x1,z1,x2,z2,y1:3,y2:h+.5});ccol(x1,z1,x2,z2,h,{y0:h-.3,sight:false,nogrid:true,roof:true});
   // muros por dentro (colisión y caras), techo y piso
   const ix1=x1+t,ix2=x2-t,ifz=f==='S'?z1+t:z2-t,ibz=f==='S'?z2-t:z1+t,iz1=Math.min(ifz,ibz),iz2=Math.max(ifz,ibz);
@@ -7315,7 +7315,8 @@ VC.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <commo
     else if(pat<11.5){float s=step(.7,fract((u*.7-p.y)*24.));c=mix(c,c*1.9+.05,s*.85);}
     else if(pat<12.5){vec2 q=fract(vec2(u*36.,p.y*28.))-.5;float d=length(q*vec2(1.,1.5));c=mix(c,c*vec3(2.1,1.7,1.15)+.05,(1.-smoothstep(.15,.24,d))*.9);}
     else if(pat<13.5){c*=.95+.08*vnoise(p*160.);}
-    else{float n=vnoise(p*12.);c=mix(c,c*vec3(.62,.56,.46),smoothstep(.5,.85,n)*.8);}
+    else if(pat<14.5){float n=vnoise(p*12.);c=mix(c,c*vec3(.62,.56,.46),smoothstep(.5,.85,n)*.8);}
+    else{vec2 q=p.xz;float hs=fract(sin(dot(floor(q*.125),vec2(12.9898,78.233)))*43758.55);float ra=hs>.5?q.x:q.y,rb=hs>.5?q.y:q.x;float s=fract(ra*.95+hs*3.),lap=1.-step(.045,s),edg=smoothstep(.045,.055,s)*(1.-smoothstep(.055,.08,s));float gr=vnoise(p*95.),lo=vnoise(vec3(q*.55,1.7)),pd=vnoise(vec3(q*.9,5.3)),pd2=vnoise(vec3(rb*3.1,ra*.4,2.2));c*=.92+.14*gr;c*=mix(1.,1.13,lap)*(1.-.38*edg);c=mix(c,c*vec3(.74,.7,.64),smoothstep(.5,.8,lo)*.7);c=mix(c,c*vec3(.82,.8,.76),(1.-smoothstep(0.,.02,abs(pd-.62)))*.5+smoothstep(.62,.75,pd)*.25);c=mix(c,c*1.12+.03,smoothstep(.7,.9,pd2)*.35);}
     diffuseColor.rgb=c;}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=rg;');};
 VC.needsUpdate=true;
@@ -14842,7 +14843,7 @@ function up62(d){const{L,f,kind,o,floors,h,FA,cf,front,back,nsF,nsB,house,ch}=d,
   cutCam61(b=>Math.abs(b.x1-x1)<.01&&Math.abs(b.z1-z1)<.01&&b.y1===3);
   if(cutCeil61(ch,ix1,iz1,ix2,iz2,3))for(const[a,b,c,dd]of rectsMinus61([[ix1,iz1,ix2,iz2]],[FL[0].hole]))quadA(ch.CEIL,[a,3,b],[c,3,b],[c,3,dd],[a,3,dd],[0,-1,0],[a,b,c,dd]);
   const last=FL[n-2],rc=(()=>{try{return roofC41(x1,z1);}catch(e){return 0x34322e;}})();
-  if(cutV61(ch,x1-.01,z1-.01,x2+.01,z2+.01,h-.02,h+.06)){PTR=.95;for(const[a,b,c,dd]of rectsMinus61([[x1-.01,z1-.01,x2+.01,z2+.01]],[last.hole]))V.push(pt(G.box,rc,(a+c)/2,h+.02,(b+dd)/2,c-a,.08,dd-b));PTR=.8;}
+  if(cutV61(ch,x1-.01,z1-.01,x2+.01,z2+.01,h-.02,h+.06)){PTR=30.95;for(const[a,b,c,dd]of rectsMinus61([[x1-.01,z1-.01,x2+.01,z2+.01]],[last.hole]))V.push(pt(G.box,rc,(a+c)/2,h+.02,(b+dd)/2,c-a,.08,dd-b));PTR=.8;}
   // fachada de los lados (sin ventanas: colindancias) y la franja de arriba
   xFace(FA,x1,z1,z2,-1,3.02,h,cf);xFace(FA,x2,z1,z2,1,3.02,h,cf);const yt=(floors)*3+.02;
   if(h-yt>.01){zFace(FA,x1,x2,front,nsF,yt,h,cf,x1);zFace(FA,x1,x2,back,nsB,yt,h,cf,x1);}
@@ -16277,6 +16278,105 @@ function exp68(ch,B,F){try{if(!ch||!ch.doors)return false;const fc=face41(B,F);f
 // medio ancho libre que pide una puerta de casa para que una ventana quepa junto a ella (hoja + chambrana + 15 cm)
 function dw68(ch,dr,def){try{const p=(ch.pa50||[]).find(p=>(p.t==='house'||p.t==='home')&&Math.abs(p.cx-dr.x)<.05&&Math.abs(p.cz-dr.z)<.05);return p?p.w/2+.23:def;}catch(e){return def;}}
 function fac68st(){return Object.assign({liso:FAC68.liso,err:FAC68.err},FAC68.st,{v67:fac67st()});}
+// ---------- v6.9 azoteas y pretiles con espesor; la portada de la Catedral ----------
+// Misma regla de profundidad que los vanos, ahora en la orilla de arriba de cada casa (hasta 4 pisos):
+//  · Pretil donde la azotea queda al aire: además de la cara a la calle, en las caras que no pegan con un vecino igual
+//    o más alto (al vecino más bajo sí se le ve el pretil). Se deja libre donde llega una escalera.
+//  · Donde no hay pretil, la losa se ve: borde de losa que vuela 5 cm y sobresale 1.5 cm del piso de la azotea.
+//  · Por dentro: chaflán de impermeabilizante en la base del pretil, coladera y gárgola (tubo de PVC, o canal de cantera
+//    en el Centro) que saca el agua a la calle; parches de impermeabilizante en las azoteas de casa.
+//  · La superficie de toda azotea: impermeabilizante en rollos (traslapes cada metro), gránulo, sol y charcos secos;
+//    va en el sombreador (dibujo 15 en la rugosidad), sin geometría.
+//  · Ningún árbol queda plantado frente a una puerta (se recorre de lado).
+//  · La Catedral: ya no lleva puerta de aparador; portada de cantera (pilastras, arco de medio punto, cornisa) con
+//    puertas de madera de tableros, metidas en la portada.
+// Con Relieve "Sin" no se agrega nada de esto (queda como en la 6.8).
+var ROOF69={err:null,st:{casas:0,pretiles:0,bordes:0,chaflanes:0,gargolas:0,parches:0,escaleras:0,portadas:0,arbolesMovidos:0}};
+// chaflán: prisma de 10×10 cm a lo largo (x), del muro (z=0) hacia adentro (z<0)
+G.chf69=(()=>{const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(.1,0);s.lineTo(0,.1);s.lineTo(0,0);
+  // extruido en z y girado: el largo queda en x (-0.5 a 0.5) y la sección en (z de -0.1 a 0, y de 0 a 0.1)
+  return new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false}).rotateY(Math.PI/2).translate(-.5,0,0);})();
+// gárgola de PVC: tubo de 10 cm, de 10 cm dentro del pretil a 30 cm afuera
+G.gar69=new THREE.CylinderGeometry(.5,.5,1,6,1,true).rotateX(Math.PI/2);
+// tímpano del arco: medio disco (arriba)
+G.hd69=new THREE.CylinderGeometry(1,1,1,14,1,false,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2);
+function roof69(ch){const L=ch.bl41;if(!L||!L.length||!FAC67||!FAC67.on)return;
+  const r=ch.r,tipo=FAROL_K[ch.kind]?'centro':colTipo(ch),k=ch.kind,E0=ED41[tipo]||ED41.fracc,pretOK=!!PRET_K[k],lad=CITY.ladders.filter(l=>l.ch===ch);
+  for(const B of L){const h=B.h;if(!(h>2&&h<=13.6))continue;const V=CHK((B.x1+B.x2)/2,(B.z1+B.z2)/2).V,D=DET41();
+    let E=E0;if(k==='ofi')E={ph:.9,pp:1};else if(k==='ind')E=Object.assign({},E0);
+    const brick=B.fi===3||B.fi===4,block=B.fi===5,wallC=block?0x86827c:brick?0x9c7a64:dkc(B.col,.85),trimC=tipo==='centro'?0xc4ad85:0xcdc6b6;
+    const corn=tipo==='centro'||h41(B.x2,B.z1,48)<(E.corn||0),hasP=pretOK&&!block&&!B.cut&&h41(B.x1,B.z1,50)<E.pp,ph=E.ph||.5;
+    const rc=roofC41(B.x1,B.z1),edgeC=block||tipo==='popular'?0x9a968e:wallC,yR=h+.06;
+    const exposed=F=>F===B.face||exp68(ch,B,F)||(F==='W'&&Math.abs(B.x1-r.x0)<.6)||(F==='E'&&Math.abs(B.x2-r.x1)<.6)||(F==='S'&&Math.abs(B.z1-r.z0)<.6)||(F==='N'&&Math.abs(B.z2-r.z1)<.6);
+    // qué hay junto a cada cara: nada / un vecino más bajo (se ve la orilla) / un vecino igual o más alto (muro compartido)
+    const side=F=>{const fc=face41(B,F);for(const O of L){if(O===B||(O.ly||0)!==(B.ly||0))continue;let t=false,ov=0;
+        if(F==='N'&&Math.abs(O.z1-B.z2)<.6){t=true;ov=Math.min(O.x2,B.x2)-Math.max(O.x1,B.x1);}
+        else if(F==='S'&&Math.abs(O.z2-B.z1)<.6){t=true;ov=Math.min(O.x2,B.x2)-Math.max(O.x1,B.x1);}
+        else if(F==='E'&&Math.abs(O.x1-B.x2)<.6){t=true;ov=Math.min(O.z2,B.z2)-Math.max(O.z1,B.z1);}
+        else if(F==='W'&&Math.abs(O.x2-B.x1)<.6){t=true;ov=Math.min(O.z2,B.z2)-Math.max(O.z1,B.z1);}
+        if(t&&ov>fc.W*.5&&O.h>=h-.3)return'pegado';}return'aire';};
+    ROOF69.st.casas++;let anyP=false;
+    for(const F of['N','S','E','W']){const fc=face41(B,F),ex=exposed(F),sd=ex?'calle':side(F);if(sd==='pegado')continue;
+      const pret=hasP&&(ex||h<=10);
+      if(pret&&!ex){// pretil nuevo: en tramos, con hueco donde llega una escalera
+        const gaps=lad.filter(l=>fc.on(l.tx,l.tz,1.2)).map(l=>fc.U(l.tx,l.tz)).filter(u=>u>-.5&&u<fc.W+.5).sort((a,b)=>a-b);
+        let a=0;const segs=[];for(const g of gaps){if(g-.65>a+.05)segs.push([a,g-.65]);a=Math.max(a,g+.65);ROOF69.st.escaleras++;}if(fc.W-a>.05)segs.push([a,fc.W]);
+        for(const[u0,u1]of segs){const w=u1-u0,um=(u0+u1)/2;PTR=.95;fbox41(V,fc,wallC,um,h+ph/2,-.08,w,ph,.16);PTR=.85;fbox41(V,fc,trimC,um,h+ph+.03,-.04,w+.06,.06,.26);
+          if(h<=13.6){const[a1,b1]=fc.P(u0,-.16),[c1,d1]=fc.P(u1,0);ccol(a1,b1,c1,d1,h+ph,{y0:h,sight:false,nogrid:true,pret:true});}
+          ROOF69.st.pretiles++;}}
+      if(pret){anyP=true;// chaflán por dentro (de impermeabilizante: el color de la azotea)
+        const[x,z]=fc.P(fc.W/2,-.16);PTR=30.95;D.push(ptD(G.chf69,rc,x,yR,z,Math.max(.1,fc.W-.34),1,1,0,FYAW41[F],0));ROOF69.st.chaflanes++;}
+      else if(!corn){// borde de losa: vuela 5 cm y deja un labio de 1.5 cm sobre la azotea
+        PTR=.9;fbox41(V,fc,edgeC,fc.W/2,h-.0125,.015,fc.W+.1,.175,.07);ROOF69.st.bordes++;}}
+    // gárgolas al frente: una por cada 7 m, empezando por las orillas; con su coladera por dentro
+    if(exposed(B.face)){const fc=face41(B,B.face),W=fc.W,us=W<7?[.45]:[.45,W-.45],ladU=lad.filter(l=>fc.on(l.x,l.z,1.2)).map(l=>fc.U(l.x,l.z));
+      const dIn=hasP?-.16:0;
+      for(const u of us){if(ladU.some(q=>Math.abs(q-u)<.9))continue;const[x,z]=fc.P(u,.1),[xi,zi]=fc.P(u,dIn-.3);
+        if(tipo==='centro'){PTR=.85;const[xc,zc]=fc.P(u,.2);D.push(ptD(G.box,trimC,xc,yR+.05,zc,fc.ax?.2:.6,.12,fc.ax?.6:.2));PTR=.6;D.push(ptD(G.box,0x2a2824,xc,yR+.095,zc,fc.ax?.1:.62,.04,fc.ax?.62:.1));}
+        else{PTR=.5;D.push(ptD(G.gar69,h41(u,B.z1,69)<.6?0xc8c8c0:0xa05a32,x,yR+.07,z,.1,.1,.4,0,FYAW41[B.face],0));}
+        PTR=.7;D.push(ptD(G.box,0x1c1b1a,xi,yR+.004,zi,.22,.012,.22));ROOF69.st.gargolas++;}}
+    // parches de impermeabilizante (casas)
+    if(h<=7&&tipo!=='centro'){const n=1+Math.floor(h41(B.x1,B.z2,691)*3),wx=B.x2-B.x1,wz=B.z2-B.z1;
+      for(let i=0;i<n;i++){const a=.6+h41(B.x1+i,B.z1,692)*1.2,b=.5+h41(B.x1,B.z1+i,693)*1.0;if(wx<a+1||wz<b+1)continue;
+        const x=B.x1+.5+a/2+h41(B.x2+i,B.z1,694)*(wx-a-1),z=B.z1+.5+b/2+h41(B.x1,B.z2+i,695)*(wz-b-1);
+        PTR=30.95;D.push(ptD(G.box,dkc(rc,h41(x,z,696)<.5?.82:1.12),x,yR+.003,z,a,.008,b));ROOF69.st.parches++;}}}
+  PTR=.8;}
+{const _e=edges41;edges41=function(ch){_e.apply(this,arguments);try{const L=ch.bl41;if(!L||!L.length)return;
+  if(!L.some(b=>b.ly)){roof69(ch);return;}
+  const lv={};for(const b of L)if(b.ly)(lv[b.ly]=lv[b.ly]||[]).push(b);
+  try{ch.bl41=L.filter(b=>!b.ly);roof69(ch);for(const y in lv){ch.bl41=lv[y].map(b=>Object.assign({},b,{ly:0}));lift41(ch,+y,()=>roof69(ch));}}finally{ch.bl41=L;}}
+  catch(e){ROOF69.err=String(e).slice(0,200);}};}
+// la portada de la Catedral (la puerta grande de la plaza): en lugar del aparador de aluminio
+function church69(p){const{cx,cz,f,w,y2}=p,F=f,Vb=BUILD.V,D=DET41(),st=0xc9ad8c,stD=0xa88e70,wood=0x4a2c18;
+  // quitar el tablero de aparador (queda en cero) y poner las dos hojas de madera
+  try{const A=p.A68,i0=p.i68;if(A&&i0!=null){const x=A.p[i0],y=A.p[i0+1],z=A.p[i0+2];for(let i=i0;i<i0+18&&i<A.p.length;i+=3){A.p[i]=x;A.p[i+1]=y;A.p[i+2]=z;}}}catch(e){}
+  const hw=w/2,lw=hw-.03;PTR=.75;
+  for(const s of[-1,1]){const lx=s*(hw/2);put50(Vb,G50.box,wood,cx,cz,F,lx,y2/2,.05,lw,y2,.08);
+    PTR=.7;for(let r=0;r<3;r++)for(const c of[-1,1])put50(D,G50.box,dkc(wood,.78),cx,cz,F,lx+c*lw*.24,.45+r*(y2-.7)/3+(y2-.7)/6,.095,lw*.38,(y2-.7)/3-.22,.02);
+    PTR=.3;put50(D,G50.box,0x2a2622,cx,cz,F,s*.22,y2*.45,.11,.1,.1,.04);PTR=.75;}
+  put50(Vb,G50.box,dkc(wood,.7),cx,cz,F,0,y2/2,.095,.05,y2,.02);
+  // portada: pilastras con basa y capitel, arco de dovelas, tímpano y cornisa; sobresale 40 cm del muro
+  PTR=.9;const R=hw,rO=hw+.38,yA=y2;
+  for(const s of[-1,1]){const lx=s*(hw+.25);put50(Vb,G50.box,st,cx,cz,F,lx,(yA+.1)/2,.2,.5,yA+.1,.4);put50(Vb,G50.box,stD,cx,cz,F,lx,.25,.22,.62,.5,.46);
+    put50(Vb,G50.box,stD,cx,cz,F,lx,yA+.12,.22,.62,.2,.46);
+    const a=wp50(cx,cz,F,lx-.31,0),b=wp50(cx,cz,F,lx+.31,.46);ccol(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),yA+.2,{sight:false,nogrid:true});}
+  for(let i=0;i<9;i++){const a=(i+.5)/9*Math.PI,rm=(R+rO)/2,lx=Math.cos(a)*rm,ly=yA+.2+Math.sin(a)*rm;
+    put50(Vb,G50.box,i===4?stD:st,cx,cz,F,lx,ly,.2,.34,rO-R+.02,.4,0,a-Math.PI/2);}
+  put50(Vb,G50.hd69||G.hd69,0x3a2618,cx,cz,F,0,yA+.2,.03,R,R,.04);put50(Vb,G50.box,dkc(wood,.85),cx,cz,F,0,yA+.1,.04,w+.02,.2,.06);
+  PTR=.3;put50(D,G.sph,0xb8c4d0,cx,cz,F,0,yA+.2+R*.55,.07,.28,.28,.04);PTR=.9;
+  const yC=yA+.2+rO+.18;put50(Vb,G50.box,st,cx,cz,F,0,yC,.24,w+1.5,.24,.5);put50(Vb,G50.box,stD,cx,cz,F,0,yC+.18,.28,w+1.7,.12,.58);
+  // escalón del atrio
+  PTR=.95;put50(Vb,G50.box,stD,cx,cz,F,0,.03,.75,w+1.6,.06,1.3);
+  PTR=.8;ROOF69.st.portadas++;}
+{const _pn=panel50;panel50=function(D,VG,p,ch){try{if(p&&p.t==='shop'&&ch&&ch.doors&&ch.doors.some(d=>d.kind==='church'&&Math.abs(d.x-p.cx)<.05&&Math.abs(d.z-p.cz)<.05)){church69(p);return;}}catch(e){ROOF69.err=String(e).slice(0,200);}
+  return _pn.apply(this,arguments);};}
+// ningún árbol frente a una puerta (casa, local, cochera, iglesia): se recorre de lado lo justo para dejar libre el paso.
+// Se recorre en lugar de quitarlo para que el resto de la cuadra salga igual (mismos números al azar).
+{const _t=treeAt;treeAt=function(x,z,big){try{const ch=BUILD;if(ch&&ch.doors&&FAC67&&FAC67.on)for(const d of ch.doors){const n={N:[0,1],S:[0,-1],E:[1,0],W:[-1,0]}[d.f];if(!n)continue;
+    const tx=-n[1],tz=n[0],ox=x-d.x,oz=z-d.z,dn=ox*n[0]+oz*n[1],dt=ox*tx+oz*tz,hw=(d.w||(d.kind==='church'||d.kind==='shop'?3:d.kind==='garage'?2.5:1.2))/2+.9;
+    if(dn>-.2&&dn<3&&Math.abs(dt)<hw){const s=dt>=0?1:-1,mv=s*(hw+.1)-dt;x+=tx*mv;z+=tz*mv;ROOF69.st.arbolesMovidos++;}}}catch(e){}
+  return _t.call(this,x,z,big);};}
+function roof69st(){return Object.assign({err:ROOF69.err},ROOF69.st);}
 // ---------- al final: las cuadras que ya estaban armadas se vuelven a armar con todo esto ----------
 try{const t0=performance.now(),L=CITY.chunks.filter(c=>c.g);for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();UP62.rb={n:L.length,ms:Math.round(performance.now()-t0)};if(typeof D60!=='undefined')D60.rb=UP62.rb;}catch(e){err63(e);}
 
