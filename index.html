@@ -236,7 +236,7 @@ html.rot90 body *{touch-action:none!important}
 <div class="screen" id="menu">
   <div class="card">
     <div class="tape"></div>
-    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.7</div>
+    <div class="eyebrow">Acto 1 · Del restaurante a casa · Prototipo 6.8</div>
     <h1>Una <em>oportunidad</em></h1>
     <p class="lead" id="leadT">Viernes, a mediodía: la hora de la comida apenas empieza. Eres el chef de El Fogón. Algo está pasando en el comedor. Tu esposa y tu hija te esperan en casa, del otro lado de la ciudad… y no hay mapa. Cada partida es una ciudad distinta: nunca te la vas a aprender.</p>
     <div class="chars" id="chars"></div>
@@ -3329,6 +3329,7 @@ function facadeCanvas(kind,lit,bars){const n=256,c=mkC(n),h=mkC(n),g=c.getContex
   // escurrimientos y mugre
   for(let k=0;k<9;k++){const x=Math.random()*n,w=2+Math.random()*5;const gr=g.createLinearGradient(0,0,0,n);gr.addColorStop(0,'rgba(40,32,24,.0)');gr.addColorStop(.4,'rgba(40,32,24,.22)');gr.addColorStop(1,'rgba(40,32,24,.05)');g.fillStyle=gr;g.fillRect(x,Math.random()*n*.4,w,n);}
   grime(g,n,22);
+  const cL=mkC(n),hL=mkC(n);cL.getContext('2d').drawImage(c,0,0);hL.getContext('2d').drawImage(h,0,0);
   // ventana: de 0.85 m a 2.35 m del piso del nivel, 1.3 m de ancho, centrada
   const wx0=n*(.85/3),wx1=n*(2.15/3),wy0=n*(1-2.35/3),wy1=n*(1-.85/3);
   g.fillStyle='#3a3836';g.fillRect(wx0-7,wy0-7,wx1-wx0+14,wy1-wy0+14);hg.fillStyle='#fff';hg.fillRect(wx0-7,wy0-7,wx1-wx0+14,wy1-wy0+14);
@@ -3342,9 +3343,9 @@ function facadeCanvas(kind,lit,bars){const n=256,c=mkC(n),h=mkC(n),g=c.getContex
     eg.fillStyle='rgba(30,10,0,.75)';eg.fillRect(wx0,wy0,(wx1-wx0)*.28,wy1-wy0);eg.fillRect(wx1-(wx1-wx0)*.24,wy0,(wx1-wx0)*.24,wy1-wy0);
     if(Math.random()<.5){eg.fillStyle='rgba(0,0,0,.85)';eg.beginPath();eg.ellipse((wx0+wx1)/2+10,wy1-22,9,22,0,0,Math.PI*2);eg.fill();}
     if(bars){eg.fillStyle='#000';for(let x=wx0+8;x<wx1;x+=13)eg.fillRect(x,wy0-4,3,wy1-wy0+8);}}
-  return{c,h,e};}
+  return{c,h,e,cL,hL};}
 function cityMat(cv,size,o){const m=new THREE.MeshStandardMaterial(Object.assign({map:tex(cv.c,size),normalMap:tex(normalFrom(cv.h,3),size,false),roughness:.92,metalness:0,vertexColors:true},o||{}));
-  if(cv.e){m.emissiveMap=tex(cv.e,size);m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=1.1;}m.normalScale.set(.8,.8);return m;}
+  if(cv.e){m.emissiveMap=tex(cv.e,size);m.emissive=new THREE.Color(0xffffff);m.emissiveIntensity=1.1;}m.normalScale.set(.8,.8);m._cv=cv;return m;}
 function atlas(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
 const SHOP_NAMES=['FARMACIA','ABARROTES','EL FOGÓN','FERRETERÍA','PAPELERÍA','ESTÉTICA','CARNICERÍA','PANADERÍA','LAVANDERÍA','TORTILLERÍA','ÓPTICA','BANCO','REFACCIONES','GASOLINA','CELULARES','CLÍNICA',
@@ -6530,7 +6531,7 @@ function edges41(ch){const L=ch.bl41;if(!L||!L.length)return;const r=ch.r,tipo=F
   for(const B of L){const V=CHK((B.x1+B.x2)/2,(B.z1+B.z2)/2).V,D=DET41(),h=B.h,floors=Math.max(1,Math.round((h-.5)/3)),s=Math.round(B.x1*7+B.z1*13);
     let E=E0;if(k==='ofi')E={ph:.9,pp:1,rj:0,bp:0,sill:0xb8b4ac};else if(k==='ind')E=Object.assign({},E0,{rj:0,bp:0});
     const brick=B.fi===3||B.fi===4,block=B.fi===5,bars=B.fi===2||B.fi===4,wallC=block?0x86827c:brick?0x9c7a64:dkc(B.col,.85);
-    const exposed=F=>F===B.face||(F==='W'&&Math.abs(B.x1-r.x0)<.6)||(F==='E'&&Math.abs(B.x2-r.x1)<.6)||(F==='S'&&Math.abs(B.z1-r.z0)<.6)||(F==='N'&&Math.abs(B.z2-r.z1)<.6);
+    const exposed=F=>F===B.face||exp68(ch,B,F)||(F==='W'&&Math.abs(B.x1-r.x0)<.6)||(F==='E'&&Math.abs(B.x2-r.x1)<.6)||(F==='S'&&Math.abs(B.z1-r.z0)<.6)||(F==='N'&&Math.abs(B.z2-r.z1)<.6);
     const faces=['N','S','E','W'].filter(exposed).map(F=>face41(B,F));
     const balB=!B.shop||B.ent||tipo==='centro'?h41(B.x1,B.z1,46)<E.bp:false,rejB=h41(B.x1,B.z2,47)<(block?.5:E.rj),corn=tipo==='centro'||h41(B.x2,B.z1,48)<(E.corn||0);
     const rejC=tipo==='centro'?0x16181a:[0x1a1a1a,0x1a1a1a,0xd8d8d0,0x2a4a2a,0x5a5e62,0x7a2a1e][Math.floor(h41(B.x2,B.z2,49)*6)],balC=tipo==='centro'?0x1e2420:rejC;
@@ -6548,7 +6549,7 @@ function edges41(ch){const L=ch.bl41;if(!L||!L.length)return;const r=ch.r,tipo=F
     plinth67(D,B,faces,tipo,k,ch,brick,block);
     // ventanas: repisón, protección, balcón
     for(const fc of faces){const front=fc.F===B.face;
-      const doorU=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>[fc.U(dr.x,dr.z),dr.kind==='shop'?3.6:dr.kind==='garage'?(dr.w||2.5)/2+.3:dr.kind==='house'?1.6:dr.kind==='open'?2:.9]);
+      const doorU=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>[fc.U(dr.x,dr.z),dr.kind==='shop'?3.6:dr.kind==='garage'?(dr.w||2.5)/2+.3:dr.kind==='house'||dr.kind==='home'?dw68(ch,dr,dr.kind==='house'?1.6:.9):dr.kind==='open'?2:.9]);
       const ladU=lad.filter(l=>fc.on(l.x,l.z,1)&&fc.on(l.tx,l.tz,1)).map(l=>fc.U(l.x,l.z));
       for(let kx=0;3*kx+2.15<=fc.W+.01;kx++){const u=3*kx+1.5;if(ladU.some(q=>Math.abs(q-u)<1.1))continue;
         for(let f=0;f<floors;f++){const y0=3*f;if(y0+2.4>h)break;
@@ -9747,11 +9748,11 @@ function win50(ch){const L=ch.bl41||[];if(!BUILD||!BUILD.VG)return;const D=DET41
   const lad=CITY.ladders.filter(l=>l.ch===ch),wins=[];
   for(const B of L){const h=B.h,floors=Math.max(1,Math.round((h-.5)/3));let E=E0;if(k==='ofi'||k==='ind')E={bp:0};
     const block=B.fi===5,bars=B.fi===2||B.fi===4,lit=B.fi===1||B.fi===4,S=style50(B,tipo,k,block);
-    const exposed=F=>F===B.face||(F==='W'&&Math.abs(B.x1-r.x0)<.6)||(F==='E'&&Math.abs(B.x2-r.x1)<.6)||(F==='S'&&Math.abs(B.z1-r.z0)<.6)||(F==='N'&&Math.abs(B.z2-r.z1)<.6);
+    const exposed=F=>F===B.face||exp68(ch,B,F)||(F==='W'&&Math.abs(B.x1-r.x0)<.6)||(F==='E'&&Math.abs(B.x2-r.x1)<.6)||(F==='S'&&Math.abs(B.z1-r.z0)<.6)||(F==='N'&&Math.abs(B.z2-r.z1)<.6);
     const faces=['N','S','E','W'].filter(exposed).map(F=>face41(B,F));
     const balB=!B.shop||B.ent||tipo==='centro'?h41(B.x1,B.z1,46)<E.bp:false;
     for(const fc of faces){const front=fc.F===B.face;
-      const doorU=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>[fc.U(dr.x,dr.z),dr.kind==='shop'?3.6:dr.kind==='garage'?(dr.w||2.5)/2+.3:dr.kind==='house'?1.6:dr.kind==='open'?2:.9]);
+      const doorU=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>[fc.U(dr.x,dr.z),dr.kind==='shop'?3.6:dr.kind==='garage'?(dr.w||2.5)/2+.3:dr.kind==='house'||dr.kind==='home'?dw68(ch,dr,dr.kind==='house'?1.6:.9):dr.kind==='open'?2:.9]);
       const ladU=lad.filter(l=>fc.on(l.x,l.z,1)&&fc.on(l.tx,l.tz,1)).map(l=>fc.U(l.x,l.z));
       const busy=doorU.map(([q,w])=>[q,Math.min(w,1.2)]).concat(ladU.map(q=>[q,.8]));
       for(let kx=0;3*kx+2.15<=fc.W+.01;kx++){const u=3*kx+1.5;if(ladU.some(q=>Math.abs(q-u)<1.1))continue;
@@ -16134,7 +16135,7 @@ function dep67(B,tipo,k,block){if(!FAC67||!FAC67.on||!B||!B.q67)return 0;if(bloc
 // 1) al armar un edificio se anota dónde quedaron sus cuatro caras en la malla de fachada
 let CUR67=null;
 {const _f=facBox;facBox=function(A,x1,z1,x2,z2,y1,y2,col){
-  if(CUR67===null&&FB41&&!FB41.A&&!LIFT41&&BUILD&&BUILD.FAC&&BUILD.FAC.indexOf(A)>=0&&A.c.length===A.p.length)CUR67={A,v0:A.p.length/3,y1,y2,col};
+  if(CUR67===null&&FB41&&!FB41.A&&BUILD&&BUILD.FAC&&BUILD.FAC.indexOf(A)>=0&&A.c.length===A.p.length)CUR67={A,v0:A.p.length/3,y1,y2,col,ly:typeof LIFT41==='number'?LIFT41:0};
   return _f.apply(this,arguments);};}
 function wrapB67(fn){return function(){const ch=BUILD,n=ch&&ch.bl41?ch.bl41.length:-1,prev=CUR67;CUR67=null;
   try{return fn.apply(this,arguments);}finally{try{if(CUR67&&CUR67.A&&n>=0&&ch.bl41.length>n){const B=ch.bl41[ch.bl41.length-1];B.q67=CUR67;}}catch(e){}CUR67=prev;}};}
@@ -16155,7 +16156,7 @@ const keep67=(geo,lz)=>geo===G50.moC||geo===G50.moT||geo===G50.moCd||geo===G50.m
   if(S){a[6]=lx*S.kx;a[9]=sx*S.kx;a[7]=S.yb-S.e+(ly-S.yb)*S.ky;a[10]=sy*S.ky;}
   if(!keep67(geo,lz))a[8]=lz-REC67;return _p.apply(this,a);};}
 function hole67(cx,cz,F,ya,yb,hw){const B=B67;if(!B||!D67)return false;try{const fc=face41(B,F);if(!fc.on(cx,cz,.05))return false;const u=fc.U(cx,cz);
-  if(u-hw<.05||u+hw>fc.W-.05||yb>B.q67.y2-.05||ya<B.q67.y1+.02){FAC67.st.sinHueco++;return false;}
+  if(u-hw<.05||u+hw>fc.W-.05||yb>B.q67.y2-.05||ya<B.q67.y1+.02){FAC67.st.sinHueco++;(B.bd67=B.bd67||[]).push({F,uc:Math.floor(u/3)*3+1.5,fl:Math.floor((ya+.2)/3)*3});return false;}
   (B.h67=B.h67||[]).push({F,u0:u-hw,u1:u+hw,y0:ya,y1:yb,d:D67});return true;}catch(e){return false;}}
 function inset67(fn,w,ya,h,e){const hw=w/2+e;return function(D,VG,cx,cz,F,y0){if(!hole67(cx,cz,F,y0+ya-e,y0+ya+h+e,hw))return fn.apply(this,arguments);
   const ch=BUILD,nL=ch&&ch.w58F?ch.w58F.length:0,d=D67,o=REC67,os=SC67;REC67=d;SC67=e?{yb:y0+ya,e,kx:(w+2*e)/w,ky:(h+2*e)/h}:null;
@@ -16163,32 +16164,41 @@ function inset67(fn,w,ya,h,e){const hw=w/2+e;return function(D,VG,cx,cz,F,y0){if
     try{const L=ch&&ch.w58F;if(L)for(let i=nL;i<L.length;i++){L[i].cx-=N67[F][0]*d;L[i].cz-=N67[F][1]*d;}}catch(e2){}}};}
 window50=inset67(window50,WW50,.85,WH50,.08);balDoor50=inset67(balDoor50,1.28,.1,2.2,0);
 // 4) con la lista de huecos de cada edificio, la cara se vuelve a armar: muro alrededor, derrame y fondo
-function face67(B){const q=B.q67,A=q.A,col=q.col,byF={};for(const h of B.h67)(byF[h.F]=byF[h.F]||[]).push(h);
-  const v0=A.p.length/3;
+function face67(B){const q=B.q67,A=q.A,col=q.col,byF={},bd={};for(const h of B.h67)(byF[h.F]=byF[h.F]||[]).push(h);
+  for(const b of B.bd67||[])(bd[b.F]=bd[b.F]||[]).push(b);
+  const v0=A.p.length/3,ly=q.ly||0,S68=typeof FAC68!=='undefined'?FAC68.st:{},RL=S68.lisas!=null&&FAC68.liso?8.9:.9,RW=.9;
   for(const F in byF){const fc=face41(B,F),n=N67[F],H=byF[F],W=fc.W,Y1=q.y1,Y2=q.y2;
     // quitar el paño entero (queda en cero: dos triángulos sin área)
-    const P=(u,d,y)=>{const[x,z]=fc.P(u,d);return[x,y,z];},m=(i,v)=>Math.abs(A.p[i]-v[0])<.002&&Math.abs(A.p[i+1]-v[1])<.002&&Math.abs(A.p[i+2]-v[2])<.002,a0=P(0,0,Y1),c0=P(W,0,Y2);
+    const P=(u,d,y)=>{const[x,z]=fc.P(u,d);return[x,y,z];},m=(i,v)=>Math.abs(A.p[i]-v[0])<.002&&Math.abs(A.p[i+1]-v[1])<.002&&Math.abs(A.p[i+2]-v[2])<.002,a0=P(0,0,Y1+ly),c0=P(W,0,Y2+ly);
     // la cara debe seguir donde se anotó (si otra cosa movió la lista, se busca; si no está, esa cara se queda como estaba)
     let i0=(q.v0+6*Q67[F])*3;if(!(m(i0,a0)&&m(i0+6,c0))){i0=-1;for(let i=0;i+17<A.p.length;i+=18)if(m(i,a0)&&m(i+6,c0)){i0=i;break;}}
     if(i0<0){FAC67.st.sinHueco+=H.length;continue;}
     {const px=A.p[i0],py=A.p[i0+1],pz=A.p[i0+2];for(let k=0;k<18;k+=3){A.p[i0+k]=px;A.p[i0+k+1]=py;A.p[i0+k+2]=pz;}}
     const nn=[n[0],0,n[1]],t=fc.ax?[F==='N'?1:-1,0,0]:[0,0,F==='E'?-1:1];
+    // v6.8: el muro de una cara con huecos va liso (sin la ventana pintada de la textura); solo donde quedó una ventana
+    // sin hueco (pegada a la esquina o al pretil) se deja su ventana pintada detrás, para que su vidrio no muestre muro
+    const R=H.slice();for(const b of bd[F]||[]){const u0=Math.max(0,b.uc-.79),u1=Math.min(W,b.uc+.79),y0=Math.max(Y1,b.fl+.7),y1=Math.min(Y2,b.fl+2.43);
+      if(u1-u0>.05&&y1-y0>.05&&!H.some(h=>h.u0<u1&&h.u1>u0&&h.y0<y1&&h.y1>y0))R.push({u0,u1,y0,y1,pt:1});}
     // muro con huecos: bandas horizontales; en cada banda, los tramos entre huecos
-    const ys=[Y1,Y2];for(const h of H)ys.push(h.y0,h.y1);ys.sort((a,b)=>a-b);
+    const ys=[Y1,Y2];for(const h of R)ys.push(h.y0,h.y1);ys.sort((a,b)=>a-b);
     for(let i=0;i+1<ys.length;i++){const ya=ys[i],yb=ys[i+1];if(yb-ya<.004)continue;let a=0;
-      for(const h of H.filter(h=>h.y0<=ya+.001&&h.y1>=yb-.001).sort((p,r)=>p.u0-r.u0)){if(h.u0-a>.004)quadA(A,P(a,0,ya),P(h.u0,0,ya),P(h.u0,0,yb),P(a,0,yb),nn,[a,ya,h.u0,yb],col);a=Math.max(a,h.u1);}
-      if(W-a>.004)quadA(A,P(a,0,ya),P(W,0,ya),P(W,0,yb),P(a,0,yb),nn,[a,ya,W,yb],col);}
-    // cada hueco: fondo (la misma textura, metida), jambas, cerramiento y piso del hueco
-    // el techo del hueco solo recibe luz rebotada; las jambas, poca; el piso del hueco, casi toda
+      for(const h of R.filter(h=>h.y0<=ya+.001&&h.y1>=yb-.001).sort((p,r)=>p.u0-r.u0)){
+        if(h.u0-a>.004)quadA(A,P(a,0,ya),P(h.u0,0,ya),P(h.u0,0,yb),P(a,0,yb),nn,[a,ya,h.u0,yb],col,RL);
+        if(h.pt){const s=Math.max(a,h.u0);if(h.u1-s>.004){quadA(A,P(s,0,ya),P(h.u1,0,ya),P(h.u1,0,yb),P(s,0,yb),nn,[s,ya,h.u1,yb],col,RW);S68.fondos++;}}
+        a=Math.max(a,h.u1);}
+      if(W-a>.004)quadA(A,P(a,0,ya),P(W,0,ya),P(W,0,yb),P(a,0,yb),nn,[a,ya,W,yb],col,RL);}
+    // cada hueco: fondo (la textura con la ventana pintada: lo oscuro de adentro y la luz de noche), jambas, cerramiento y piso
+    // el techo del hueco solo recibe luz rebotada; las jambas, poca; el piso del hueco, casi toda.
+    // En las puertas no hay fondo (la hoja lo tapa) ni piso (va el umbral de cemento)
     const cR=dkc(col,.66),cH=dkc(col,.42),cS=dkc(col,.88),cB=dkc(col,.72);
     for(const h of H){const{u0,u1,y0,y1,d}=h,fl=Math.floor((y0+.01)/3)*3,uj=Math.floor(u0/3)*3+.1;
-      quadA(A,P(u0,-d,y0),P(u1,-d,y0),P(u1,-d,y1),P(u0,-d,y1),nn,[u0,y0,u1,y1],cB);
-      quadA(A,P(u0,0,y0),P(u0,-d,y0),P(u0,-d,y1),P(u0,0,y1),t,[uj,y0,uj+d,y1],cR);
-      quadA(A,P(u1,-d,y0),P(u1,0,y0),P(u1,0,y1),P(u1,-d,y1),[-t[0],0,-t[2]],[uj,y0,uj+d,y1],cR);
-      quadA(A,P(u0,-d,y1),P(u1,-d,y1),P(u1,0,y1),P(u0,0,y1),[0,-1,0],[u0,fl+2.52,u1,fl+2.52+d],cH);
-      quadA(A,P(u0,0,y0),P(u1,0,y0),P(u1,-d,y0),P(u0,-d,y0),[0,1,0],[u0,fl+.2,u1,fl+.2+d],cS);
+      if(!h.door)quadA(A,P(u0,-d,y0),P(u1,-d,y0),P(u1,-d,y1),P(u0,-d,y1),nn,[u0,y0,u1,y1],cB,RW);
+      quadA(A,P(u0,0,y0),P(u0,-d,y0),P(u0,-d,y1),P(u0,0,y1),t,[uj,y0,uj+d,y1],cR,RL);
+      quadA(A,P(u1,-d,y0),P(u1,0,y0),P(u1,0,y1),P(u1,-d,y1),[-t[0],0,-t[2]],[uj,y0,uj+d,y1],cR,RL);
+      quadA(A,P(u0,-d,y1),P(u1,-d,y1),P(u1,0,y1),P(u0,0,y1),[0,-1,0],[u0,fl+2.52,u1,fl+2.52+d],cH,RL);
+      if(!h.door)quadA(A,P(u0,0,y0),P(u1,0,y0),P(u1,-d,y0),P(u0,-d,y0),[0,1,0],[u0,fl+.2,u1,fl+.2+d],cS,RL);
       FAC67.st.huecos++;}
-    FAC67.st.caras++;}
+    FAC67.st.caras++;if(RL>5)S68.lisas++;}
   FAC67.st.vExtra+=A.p.length/3-v0;}
 {const _w=win50;win50=function(ch){B67=null;D67=0;try{return _w.apply(this,arguments);}finally{B67=null;D67=0;
   try{for(const B of ch.bl41||[])if(B.q67&&B.h67&&B.h67.length){face67(B);B.h67=null;}}catch(e){FAC67.err=String(e&&e.stack||e).slice(0,300);}}};}
@@ -16199,12 +16209,74 @@ function plinth67(D,B,faces,tipo,k,ch,brick,block){
   if(block)return;const Z=ZOC67[k==='ofi'||k==='ind'?'ind':tipo]||ZOC67.fracc,hz=Z[0]+(h41(B.x1,B.z1,90)-.5)*.08,
     col=Z[1]!=null?Z[1]:brick?0x8e8a84:dkc(B.col,.5+h41(B.x2,B.z1,91)*.12),t=Z[2];
   for(const fc of faces){if((B.shop||B.ent)&&fc.F===B.face)continue;
-    const cut=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>{const u=fc.U(dr.x,dr.z),w=dr.kind==='garage'?(dr.w||2.5)/2+.05:dr.kind==='open'?1.1:dr.kind==='shop'?3.4:.62;return[u-w,u+w];}).sort((a,b)=>a[0]-b[0]);
+    const cut=ch.doors.filter(dr=>dr.f===fc.F&&fc.on(dr.x,dr.z)).map(dr=>{const u=fc.U(dr.x,dr.z),pp=(ch.pa50||[]).find(p=>(p.t==='house'||p.t==='home')&&Math.abs(p.cx-dr.x)<.05&&Math.abs(p.cz-dr.z)<.05),w=pp?pp.w/2+.08:dr.kind==='garage'?(dr.w||2.5)/2+.05:dr.kind==='open'?1.1:dr.kind==='shop'?3.4:.62;return[u-w,u+w];}).sort((a,b)=>a[0]-b[0]);
     let a=0;const seg=(p,q)=>{if(q-p<.25)return;PTR=.9;fbox41(D,fc,col,(p+q)/2,hz/2,t/2,q-p,hz,t);PTR=.85;fbox41(D,fc,dkc(col,1.12),(p+q)/2,hz+.012,t/2+.006,q-p,.024,t+.012);FAC67.st.zocalos++;};
     for(const[p,q]of cut){seg(a,Math.max(a,p));a=Math.max(a,q);}seg(a,fc.W);}
   PTR=.8;}
 function fac67st(){return Object.assign({on:FAC67.on,err:FAC67.err||null},FAC67.st);}
 
+// ---------- v6.8 vanos de calle y fachadas en general ----------
+// Una sola regla para todo vano de fachada: es un hueco de verdad en el muro.
+//  · Puertas de calle (casa, departamento, lado, atrás, hogar): la hoja y sus tableros quedan metidos con su derrame;
+//    la chambrana (moldura) y el medidor quedan en el paño; abajo, un umbral de cemento. Las cortinas de local y de
+//    cochera se quedan al paño, como se montan de verdad (el cajón y las guías van por fuera del muro).
+//  · El muro de una cara con huecos va liso: la ventana pintada de la textura solo se ve en el fondo de cada hueco
+//    (es lo oscuro de adentro y la luz de noche). Ya no hay ventanas pintadas planas junto a las puertas.
+//  · La loma: ventanas, marcos de puerta, medidores y servicios de las casas en terraza se arman a ras y se suben
+//    completos con su casa (antes quedaban 3 m abajo, enterrados), y sus fachadas también llevan huecos.
+// Con Relieve "Sin" no hay huecos ni muro liso; lo de la loma se arregla siempre.
+var FAC68={liso:false,err:null,st:{puertas:0,sinPuerta:0,lomaPasadas:0,lomaVentanas:0,fondos:0,lisas:0}};
+// 1) la textura lisa de cada fachada (la misma pared, mismas manchas, sin la ventana) y el shader que la escoge
+//    donde el vértice viene marcado (rugosidad + 8: la fachada no usa ese dato para otra cosa)
+function liso68(m){const cv=m&&m._cv;if(!cv||!cv.cL||m._l68)return false;m._l68=1;
+  const U={mapL:{value:tex(cv.cL,3)},normalMapL:{value:tex(normalFrom(cv.hL,3),3,false)}},prev=m.onBeforeCompile,C=THREE.ShaderChunk;
+  m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float rough;\nvarying float vPl68;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPl68=step(5.,rough);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPl68;\nuniform sampler2D mapL;\nuniform sampler2D normalMapL;')
+      .replace('#include <map_fragment>',C.map_fragment.replace('texture2D( map, vUv )','mix( texture2D( map, vUv ), texture2D( mapL, vUv ), vPl68 )'))
+      .replace('#include <normal_fragment_maps>',C.normal_fragment_maps.split('texture2D( normalMap, vUv )').join('mix( texture2D( normalMap, vUv ), texture2D( normalMapL, vUv ), vPl68 )'))
+      .replace('#include <emissivemap_fragment>',C.emissivemap_fragment.replace('totalEmissiveRadiance *= emissiveColor.rgb;','totalEmissiveRadiance *= emissiveColor.rgb * ( 1.0 - vPl68 );'));};
+  m.customProgramCacheKey=()=>'grime68';m.needsUpdate=true;return true;}
+try{let n=0;if(FAC67&&FAC67.on)for(const m of CITY.T.fac)if(liso68(m))n++;FAC68.liso=n===CITY.T.fac.length;}catch(e){FAC68.err=String(e).slice(0,200);FAC68.liso=false;}
+// los apagones usan copias de estos materiales: que la copia también sepa escoger la textura lisa
+{const _bo=boMats;boMats=function(){const M=_bo.apply(this,arguments);try{for(const f of CITY.T.fac){const o=M.get(f);if(o&&o!==f&&!o._l68b){o._l68b=1;o.onBeforeCompile=f.onBeforeCompile;o.customProgramCacheKey=f.customProgramCacheKey;o.needsUpdate=true;}}}catch(e){}return M;};}
+// 2) cada tablero de puerta anota en qué nivel de la loma se armó y dónde quedó su hoja en la malla
+{const _pa=panelA;panelA=function(A){const ch=BUILD,n=ch&&ch.pa50?ch.pa50.length:-1,i=A&&A.p?A.p.length:0,r=_pa.apply(this,arguments);
+  try{if(n>=0&&ch.pa50.length>n){const p=ch.pa50[ch.pa50.length-1];p.ly68=typeof LIFT41==='number'?LIFT41:0;p.A68=A;p.i68=i;}}catch(e){}return r;};}
+// 3) la loma: el vestido de las fachadas (ventanas, puertas, medidores, servicios, huecos) se arma a ras y se sube
+{const _w=win50;win50=function(ch){const L=ch&&ch.bl41;if(!L||!L.some(b=>b.ly)||typeof lift41!=='function')return _w.apply(this,arguments);
+  const pa=ch.pa50||[],lv={},paOf=y=>pa.filter(p=>(p.ly68||0)===y);for(const b of L)if(b.ly)(lv[b.ly]=lv[b.ly]||[]).push(b);
+  try{ch.bl41=L.filter(b=>!b.ly);ch.pa50=paOf(0);_w.call(this,ch);
+    for(const k in lv){const y=+k,nw=ch.w58F?ch.w58F.length:0;ch.bl41=lv[k].map(b=>Object.assign({},b,{ly:0}));ch.pa50=paOf(y);
+      lift41(ch,y,()=>_w.call(this,ch));FAC68.st.lomaPasadas++;
+      if(ch.w58F)for(let i=nw;i<ch.w58F.length;i++){const w=ch.w58F[i];w.y0+=y;w.yb+=y;FAC68.st.lomaVentanas++;}}}
+  finally{ch.bl41=L;ch.pa50=pa;pa.length=0;}};}
+// 4) puertas de calle metidas: se abre el hueco en la cara del edificio y la hoja con sus tableros entra al fondo
+const UMB68={centro:0xb9a684,barrio:0x9a968e,piel:0x9a968e,popular:0x8e8a84,fracc:0xa8a49c};
+let DR68=null;
+{const _p=put50;put50=function(L,geo,col,cx,cz,F,lx,ly,lz){const R=DR68;
+  if(R&&Math.abs(lx)<R.hw-.001&&ly<R.y2){const a=Array.prototype.slice.call(arguments);a[8]=lz-R.d;return _p.apply(this,a);}
+  return _p.apply(this,arguments);};}
+function door68(p,ch){if(!FAC67||!FAC67.on||!(p.t==='house'||p.t==='home'))return null;
+  const tipo=FAROL_K[ch.kind]?'centro':colTipo(ch),k=ch.kind,hw=p.w/2;
+  for(const B of ch.bl41||[]){if(!B.q67||B.ent)continue;const fc=face41(B,p.f);if(!fc.on(p.cx,p.cz,.06))continue;const u=fc.U(p.cx,p.cz);
+    if(u<-.01||u>fc.W+.01)continue;
+    if(u-hw<.05||u+hw>fc.W-.05||p.y2>B.q67.y2-.05||(p.y1||0)<B.q67.y1-.01){FAC68.st.sinPuerta++;return null;}
+    const d=dep67(B,tipo,k,B.fi===5);if(!d)return null;
+    (B.h67=B.h67||[]).push({F:p.f,u0:u-hw,u1:u+hw,y0:B.q67.y1+.065,y1:p.y2,d,door:true});return{d,hw,tipo};}
+  return null;}
+{const _pn=panel50;panel50=function(D,VG,p,ch,wins){let r=null;try{r=door68(p,ch);}catch(e){FAC68.err=String(e).slice(0,200);}
+  if(!r)return _pn.apply(this,arguments);
+  const n=N67[p.f],o=DR68;DR68={d:r.d,hw:r.hw,y2:p.y2};
+  try{_pn.apply(this,arguments);}finally{DR68=o;}
+  try{const A=p.A68,i0=p.i68;if(A&&i0!=null)for(let i=i0;i<i0+18&&i<A.p.length;i+=3){A.p[i]-=n[0]*r.d;A.p[i+2]-=n[1]*r.d;}}catch(e){}
+  PTR=.6;put50(D,G50.box,UMB68[r.tipo]||0x9a968e,p.cx,p.cz,p.f,0,.035,.03-r.d/2,p.w+.02,.07,r.d+.06);PTR=.8;FAC68.st.puertas++;};}
+// una cara con puerta (que no esté pegada a la esquina) da a la calle o a un paso: se viste como fachada.
+// Declarada como función para que ya exista cuando las orillas se arman por primera vez.
+function exp68(ch,B,F){try{if(!ch||!ch.doors)return false;const fc=face41(B,F);for(const dr of ch.doors){if(dr.f!==F||!fc.on(dr.x,dr.z,.1))continue;const u=fc.U(dr.x,dr.z);if(u>.3&&u<fc.W-.3)return true;}}catch(e){}return false;}
+// medio ancho libre que pide una puerta de casa para que una ventana quepa junto a ella (hoja + chambrana + 15 cm)
+function dw68(ch,dr,def){try{const p=(ch.pa50||[]).find(p=>(p.t==='house'||p.t==='home')&&Math.abs(p.cx-dr.x)<.05&&Math.abs(p.cz-dr.z)<.05);return p?p.w/2+.23:def;}catch(e){return def;}}
+function fac68st(){return Object.assign({liso:FAC68.liso,err:FAC68.err},FAC68.st,{v67:fac67st()});}
 // ---------- al final: las cuadras que ya estaban armadas se vuelven a armar con todo esto ----------
 try{const t0=performance.now(),L=CITY.chunks.filter(c=>c.g);for(const c of L)dropChunk(c);for(const c of L)buildChunk(c,true);rebuildGrid();UP62.rb={n:L.length,ms:Math.round(performance.now()-t0)};if(typeof D60!=='undefined')D60.rb=UP62.rb;}catch(e){err63(e);}
 
